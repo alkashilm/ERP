@@ -33,6 +33,7 @@ import { BaseOptionComponent } from "@html_builder/core/base_option_component";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { WebsiteBuilder } from "@website/builder/website_builder";
+import { WebsiteSavePlugin } from "@website/builder/plugins/website_save_plugin";
 
 defineWebsiteModels();
 
@@ -543,12 +544,12 @@ test("attempt to prevent closing window with unsaved changes", async () => {
         }
     }
     const deferSave = Promise.withResolvers();
-    addPlugin(
-        class extends Plugin {
-            static id = "test";
-            resources = { on_ready_to_save_document_handlers: () => deferSave.promise };
-        }
-    );
+    patchWithCleanup(WebsiteSavePlugin.prototype, {
+        async saveElements(...args) {
+            await deferSave.promise;
+            return await super.saveElements(...args);
+        },
+    });
     setupSaveAndReloadIframe();
     const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleContent);
 
