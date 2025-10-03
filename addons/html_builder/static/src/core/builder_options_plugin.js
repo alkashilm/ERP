@@ -69,7 +69,6 @@ import { omit } from "@web/core/utils/objects";
 
 /**
  * @typedef {((containers: BuilderOptionContainer[]) => void)[]} on_current_options_containers_changed_handlers
- * @typedef {((newTargetEl: HTMLElement) => void)[]} on_will_restore_containers_handlers
  *
  * @typedef {((el: HTMLElement) => [] | BuilderButtonDescriptor[])[]} options_container_top_buttons_providers
  *
@@ -96,6 +95,8 @@ import { omit } from "@web/core/utils/objects";
  * @typedef {CSSSelector[]} no_parent_containers
  * @typedef {((el: HTMLElement) => boolean | undefined)[]} should_keep_overlay_options_predicates
  * @typedef {{[key: string]: string}[]} builder_options_render_context
+ * @typedef {((scrollDestination: HTMLElement) => HTMLElement)[]} reveal_target_destination_processors
+ * @typedef {((targetEl: HTMLElement) => void)[]} on_target_revealed_handlers
  */
 /**
  * @typedef {((
@@ -169,6 +170,17 @@ export class BuilderOptionsPlugin extends Plugin {
                 });
             }
             return buttons;
+        },
+        on_target_revealed_handlers: (targetEl) => {
+            this.updateContainers(targetEl, { forceUpdate: true });
+            let scrollDestination = targetEl;
+            for (const p of this.getResource("reveal_target_destination_processors")) {
+                scrollDestination = p(scrollDestination);
+            }
+            if (!isElementInViewport(scrollDestination)) {
+                // Firefox mis-scrolls with block "center" on tall snippets; keep "start".
+                scrollDestination.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
         },
     };
 
@@ -524,13 +536,7 @@ export class BuilderOptionsPlugin extends Plugin {
                 targetEl = nextTarget;
             }
             if (targetEl) {
-                this.trigger("on_will_restore_containers_handlers", targetEl);
-                this.updateContainers(targetEl, { forceUpdate: true });
-                // Scroll to the target if not visible.
-                if (!isElementInViewport(targetEl)) {
-                    // Firefox mis-scrolls with block "center" on tall snippets; keep "start".
-                    targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
+                this.trigger("on_target_revealed_handlers", targetEl);
             } else {
                 this.deactivateContainers();
             }
