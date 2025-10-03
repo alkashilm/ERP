@@ -23,6 +23,14 @@ export class SnippetViewer extends Component {
         this.backendDirection = localization.direction;
     }
 
+    /**
+     * @param {HTMLElement} snippetContent
+     * @returns {{keyClass: string, title: string, Component: Component?, props: Object?, content: import("@web/core/utils/html").Markup?}[]}
+     */
+    getPrefixIcons(snippetContent) {
+        return [];
+    }
+
     getRenameBtnLabel(snippetName) {
         return _t("Rename %(snippetName)s", { snippetName });
     }
