@@ -32,7 +32,7 @@ export class DeliveryDatePicker extends Interaction {
                         this.deliveryRadio.click();
                     },
                     onApply: async (deliveryDate) => {
-                        await this.waitFor(rpc('/website_sale/set_delivery_date', {
+                        await this.waitFor(rpc('/website_sale_stock/set_delivery_date', {
                             delivery_date: formatDate(deliveryDate, { format: 'yyyy-MM-dd' }),
                         }));
                     },
