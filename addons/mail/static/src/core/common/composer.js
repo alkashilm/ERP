@@ -594,8 +594,15 @@ export class Composer extends Component {
                     : allRecipients.map((recipient) => recipient.persona.id),
             default_res_ids: [this.thread.id],
             default_subtype_xmlid: this.props.type === "note" ? "mail.mt_note" : "mail.mt_comment",
+<<<<<<< 7afb30a0a2fae17e7a81b889d7993aa8f9b575a7
             clicked_on_full_composer: true,
             // Changed in 18.2+: finally get rid of autofollow, following should be done manually
+||||||| 70dbc94f98b50bb6307d3845667b98cbe6f6f40d
+            mail_post_autofollow: this.thread.hasWriteAccess,
+=======
+            mail_post_autofollow: this.thread.hasWriteAccess,
+            body_contains_signature_only: !body || body.trim().length === 0,
+>>>>>>> 330e5fe49c6809b027107d966a5417e165135241
         };
         const action = {
             name: this.props.type === "note" ? _t("Log note") : _t("Compose Email"),
