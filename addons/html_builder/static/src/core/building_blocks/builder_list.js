@@ -1,4 +1,4 @@
-import { useRef } from "@web/owl2/utils";
+import { useLayoutEffect, useRef } from "@web/owl2/utils";
 import { BuilderComponent } from "@html_builder/core/building_blocks/builder_component";
 import { BuilderListDialog } from "@html_builder/core/building_blocks/builder_list_dialog";
 import {
@@ -12,6 +12,9 @@ import { _t } from "@web/core/l10n/translation";
 import { SelectMenu } from "@web/core/select_menu/select_menu";
 import { useSortable } from "@web/core/utils/sortable_owl";
 import { useService } from "@web/core/utils/hooks";
+import { useDebounced } from "@web/core/utils/timing";
+
+const LIMIT = 20;
 
 export class BuilderList extends Component {
     static template = "html_builder.BuilderList";
@@ -70,11 +73,45 @@ export class BuilderList extends Component {
         this.commit = commit;
         this.preview = preview;
         this.allRecords = this.formatRawValue(this.props.records);
+        this.state.limit = LIMIT;
+        this.state.isLoadingMore = false;
+        this.tableRef = useRef("table");
+        this.sentinelRef = useRef("sentinel");
+        this.debouncedLoadMore = useDebounced(() => {
+            this.state.limit += LIMIT;
+            this.state.isLoadingMore = false;
+        }, 250);
+
+        useLayoutEffect(
+            (sentinelEl) => {
+                if (!sentinelEl) {
+                    return;
+                }
+                const observer = new IntersectionObserver(
+                    ([entry]) => {
+                        if (entry.isIntersecting) {
+                            this.state.isLoadingMore = true;
+                            this.debouncedLoadMore();
+                        }
+                    },
+                    {
+                        root: this.tableRef.el.parentElement,
+                        threshold: 1.0,
+                        rootMargin: "100px",
+                    }
+                );
+                observer.observe(sentinelEl);
+                return () => {
+                    observer.disconnect();
+                };
+            },
+            () => [this.sentinelRef.el]
+        );
 
         if (this.props.sortable) {
             useSortable({
                 enable: () => this.props.sortable,
-                ref: useRef("table"),
+                ref: this.tableRef,
                 elements: ".o_row_draggable",
                 handle: ".o_handle_cell",
                 cursor: "grabbing",
@@ -85,6 +122,14 @@ export class BuilderList extends Component {
                 },
             });
         }
+    }
+
+    get cappedItems() {
+        return this.getIncludedRecords().slice(0, this.state.limit);
+    }
+
+    get hasMoreItems() {
+        return this.cappedItems.length < this.getIncludedRecords().length;
     }
 
     validateProps() {
