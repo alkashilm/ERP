@@ -253,16 +253,16 @@ class TestWebsiteSaleImage(HttpCaseWithWebsiteUser):
         }, {
             'name': 'Variant image',
             'image_1920': blue_image,
-            'product_variant_id': product.id,
+            'product_variant_ids': [Command.link(product.id)],
         }])
 
         template_image = product_image.filtered(lambda i: i.name == 'Template image')
         variant_image = product_image.filtered(lambda i: i.name == 'Variant image')
 
         self.assertEqual(template_image.product_tmpl_id.id, template.id)
-        self.assertFalse(template_image.product_variant_id.id)
+        self.assertFalse(template_image.product_variant_ids[:1].id)
         self.assertFalse(variant_image.product_tmpl_id.id)
-        self.assertEqual(variant_image.product_variant_id.id, product.id)
+        self.assertEqual(variant_image.product_variant_ids[:1].id, product.id)
 
     def test_02_image_holder(self):
         image = _create_image(color='#FF0000', dims=(800, 500))
