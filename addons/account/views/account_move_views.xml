@@ -1121,7 +1121,8 @@
                                         <label for="invoice_date_due"/>
                                         <field name="invoice_date_due"
                                             force_save="1"
-                                            placeholder="Date"/>
+                                            placeholder="Date"
+                                            decoration-danger="invoice_date_due and invoice_date_due &lt; context_today().strftime('%Y-%m-%d') and payment_state not in ('paid', 'in_payment', 'reversed')"/>
                                     </div>
                                     <div class="o_col">
                                         <label for="invoice_payment_term_id"
