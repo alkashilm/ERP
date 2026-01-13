@@ -533,7 +533,7 @@ class ProductTemplate(models.Model):
         self.ensure_one()
 
         combination = combination or self.env["product.template.attribute.value"]
-        website = request.website.with_context(self.env.context)
+        website = self.env["website"].get_current_website()
         uom = self.env["uom.uom"].browse(uom_id) or self.uom_id
 
         if not product_id and not combination and not only_template:
@@ -998,8 +998,7 @@ class ProductTemplate(models.Model):
                 data["image_url"] = "/web/image/product.template/%s/image_128" % data["id"]
             if with_category and categ_ids:
                 data["category"] = (
-                    self
-                    .env["ir.ui.view"]
+                    current_website
                     .sudo()
                     ._render_template(
                         "website_sale.product_category_extra_link",
@@ -1079,7 +1078,7 @@ class ProductTemplate(models.Model):
             product_or_template, quantity, date, currency, pricelist, **kwargs
         )
 
-        if website := self.env['website'].get_current_website(fallback=False):
+        if website := self.env["website"].get_current_website(fallback=False):
             product_taxes = product_or_template.sudo().taxes_id._filter_taxes_by_company(
                 self.env.company
             )
