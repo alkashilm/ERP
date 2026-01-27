@@ -396,6 +396,9 @@ class TestCreateEvents(TestCommon):
         mock_get_events.return_value = ([], None)
 
         # Synchronize local event with Outlook after updating it locally.
+        # Set user's microsoft_last_sync_date to now() to capture the event with the domain in
+        # _extend_microsoft_domain.
+        self.organizer_user.microsoft_last_sync_date = fields.datetime.now()
         self.organizer_user.with_user(self.organizer_user).sudo()._sync_microsoft_calendar()
         self.call_post_commit_hooks()
         event.invalidate_recordset()
@@ -780,6 +783,77 @@ class TestCreateEvents(TestCommon):
             event.invalidate_recordset()
             mock_insert.assert_called_once()
             self.assertEqual(mock_insert.call_args[0][0]['subject'], event.name)
+
+
+class TestCreateEventsFirstSync(TestCommon):
+    @patch.object(User, '_get_microsoft_calendar_token')
+    @patch.object(MicrosoftCalendarService, 'get_events')
+    @patch.object(MicrosoftCalendarService, 'insert')
+    def test_first_sync_with_recent_calendar_events_only(self, mock_insert, mock_get_events, mock_get_microsoft_calendar_token):
+        """
+        If the user created events in Odoo before enabling Outlook synchronization, we should only insert
+        recently updated events to Outlook on the first sync to prevent triggering notifications for attendees on Outlook's side.
+        """
+        CalendarEvent = self.env["calendar.event"].with_user(self.organizer_user)
+        vals_list = self.simple_event_values
+        for date_field in ['start', 'stop']:
+            vals_list[date_field] = vals_list[date_field].replace(year=datetime.now().year)
+
+        # Setup t=0, t=-2h, t=+2h.
+        t_now = datetime.now()
+        t_minus_2h = t_now - timedelta(hours=2)
+        t_plus_2h = t_now + timedelta(hours=2)
+
+        # Create past, present, and future write_date, non-synced events.
+        # For the past event, we do not have a token.
+        mock_get_microsoft_calendar_token.return_value = None
+        self.patch(self.env.cr, 'now', lambda: t_minus_2h)
+        event_t_minus_2h = CalendarEvent.create(vals_list)
+        self.call_post_commit_hooks()
+
+        # Assert insert was not called without a microsoft_calendar_token.
+        mock_insert.assert_not_called()
+
+        # Because we do not have a token (first sync not yet done), clear() the postcommit deque here
+        # to not _microsoft_insert with a token at a later time in this test.
+        self.env.cr.postcommit._funcs.clear()
+
+        self.patch(self.env.cr, 'now', lambda: t_now)
+        event_t_now = CalendarEvent.create(vals_list)
+
+        self.patch(self.env.cr, 'now', lambda: t_plus_2h)
+        event_t_plus_2h = CalendarEvent.create(vals_list)
+
+        # Reset to 't_now', not datetime.now(). It can be either, but doing this will not affect _extend_microsoft_domain.
+        self.patch(self.env.cr, 'now', lambda: t_now)
+
+        # Set up syncing return values.
+        event_id = "123"
+        event_iCalUId = "456"
+        mock_insert.return_value = (event_id, event_iCalUId)
+        mock_get_events.return_value = ([], None)
+
+        # Only now we set a token for the user to mimic a synced calendar.
+        mock_get_microsoft_calendar_token.return_value = f"TOKEN_FOR_USER_{self.organizer_user.id}"
+        self.organizer_user.with_user(self.organizer_user).sudo().restart_microsoft_synchronization()
+        self.organizer_user.with_user(self.organizer_user).sudo()._sync_microsoft_calendar()
+        self.call_post_commit_hooks()
+
+        # Assert insert was called with a microsoft_calendar_token.
+        mock_insert.assert_called()
+
+        event_t_minus_2h.invalidate_recordset()
+        event_t_now.invalidate_recordset()
+        event_t_plus_2h.invalidate_recordset()
+
+        # This should only sync the two events with write_dates t=0 and t=+2h.
+        # t=-2h should be omitted.
+        error_msg_past_event_do_not_sync = "This event should not be synced. It was created too long ago before the first sync."
+        error_msg_event_sync_not_successful = "This event should be synced. It was created or written to recently."
+
+        self.assertEqual(event_t_minus_2h.microsoft_id, False, error_msg_past_event_do_not_sync)
+        self.assertEqual(event_t_now.microsoft_id, "123", error_msg_event_sync_not_successful)
+        self.assertEqual(event_t_plus_2h.microsoft_id, "123", error_msg_event_sync_not_successful)
 
 class TestSyncOdoo2MicrosoftMail(TestCommon, MailCommon):
     @classmethod

@@ -12,7 +12,6 @@ from odoo.tools import mute_logger
 
 from odoo.addons.microsoft_calendar.models.microsoft_sync import MicrosoftSync
 
-
 def mock_get_token(user):
     return f"TOKEN_FOR_USER_{user.id}"
 
