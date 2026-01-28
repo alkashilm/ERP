@@ -164,6 +164,8 @@ export class FormOptionPlugin extends Plugin {
             SetMultipleFilesAction,
             ToggleAllowEmptyAction,
             SetEmptyPlaceholderAction,
+            ToggleCharacterLimitAction,
+            SetCharacterLimitAction,
         },
         content_not_editable_selectors: ".s_website_form form",
         content_editable_selectors: [
@@ -1423,6 +1425,41 @@ export class SetDefaultErrorMessageAction extends BuilderAction {
             between,
             type
         );
+    }
+}
+/**
+ * Sets the character limit on input fields.
+ */
+export class SetCharacterLimitAction extends BuilderAction {
+    static id = "setCharacterLimit";
+    apply({ editingElement: inputEl, params: { attribute: attr }, value }) {
+        if (attr === "maxlength") {
+            const min = parseInt(inputEl.getAttribute("minlength"));
+            inputEl.setAttribute("maxlength", Math.max(parseInt(value), min));
+        } else if (attr === "minlength") {
+            const max = parseInt(inputEl.getAttribute("maxlength"));
+            inputEl.setAttribute("minlength", Math.min(parseInt(value), max));
+        }
+    }
+}
+/**
+ * Toggles the character limit on input fields.
+ */
+export class ToggleCharacterLimitAction extends BuilderAction {
+    static id = "toggleCharacterLimit";
+    setup() {
+        this.preview = false;
+    }
+    apply({ editingElement: inputEl }) {
+        inputEl.setAttribute("maxlength", 100);
+        inputEl.setAttribute("minlength", 0);
+    }
+    clean({ editingElement: inputEl }) {
+        inputEl.removeAttribute("maxlength");
+        inputEl.removeAttribute("minlength");
+    }
+    isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        return inputEl.hasAttribute("maxlength") && inputEl.hasAttribute("minlength");
     }
 }
 
