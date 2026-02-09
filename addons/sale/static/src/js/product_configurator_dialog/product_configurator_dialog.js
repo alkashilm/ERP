@@ -2,6 +2,7 @@ import { Component, onWillStart, useState, useSubEnv } from "@odoo/owl";
 import { Dialog } from '@web/core/dialog/dialog';
 import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
+import { useFormViewInDialog } from "@web/views/form/form_controller";
 import { ProductList } from "../product_list/product_list";
 
 export class ProductConfiguratorDialog extends Component {
@@ -90,6 +91,8 @@ export class ProductConfiguratorDialog extends Component {
             // Use the currency id retrieved from the server if none was provided in the props.
             this.currency.id ??= currency_id;
         });
+
+        useFormViewInDialog();
     }
 
     //--------------------------------------------------------------------------
