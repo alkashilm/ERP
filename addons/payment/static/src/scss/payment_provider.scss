@@ -18,3 +18,9 @@
         color: #f0ad4e;
     }
 }
+.o_field_many2many_image_tags {
+  .o_avatar {
+    max-height: 32px;
+    aspect-ratio: 3/2;
+  }
+}

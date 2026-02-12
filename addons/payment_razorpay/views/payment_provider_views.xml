@@ -6,7 +6,17 @@
         <field name="model">payment.provider</field>
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
-            <group name="provider_credentials" position="before">
+            <sheet position="before">
+                <div invisible="code != 'razorpay' or razorpay_account_id">
+                    <button
+                        string="Connect"
+                        type="object"
+                        name="action_start_onboarding"
+                        class="btn-primary"
+                    />
+                </div>
+            </sheet>
+            <group name="provider_config" position="before">
                 <div class="text-muted mb-2" invisible="not razorpay_account_id">
                     This provider is linked with your Razorpay account.
                 </div>
@@ -33,13 +43,13 @@
                     <field
                         name="razorpay_key_id"
                         string="Key Id"
-                        decoration-muted="razorpay_account_id"
+                        readonly="razorpay_account_id"
                     />
                     <field
                         name="razorpay_key_secret"
                         string="Key Secret"
+                        readonly="razorpay_account_id"
                         password="True"
-                        decoration-muted="razorpay_account_id"
                     />
                     <label for="razorpay_webhook_secret"/>
                     <div class="o_row">
@@ -56,10 +66,7 @@
                             invisible="not razorpay_account_id or razorpay_webhook_secret"
                         />
                     </div>
-                </group>
-            </group>
-            <group name="provider_credentials" position="after">
-                <div
+                    <div
                     class="alert alert-warning"
                     role="alert"
                     invisible="code != 'razorpay' or not razorpay_key_id or razorpay_account_id"
@@ -68,14 +75,7 @@
                     deprecated. Click the "Connect" button below to use the recommended OAuth
                     method.
                 </div>
-                <div invisible="code != 'razorpay' or razorpay_account_id">
-                    <button
-                        string="Connect"
-                        type="object"
-                        name="action_start_onboarding"
-                        class="btn-primary"
-                    />
-                </div>
+                </group>
             </group>
             <field name="allow_tokenization" position="after">
                 <div invisible="code != 'razorpay' or not allow_tokenization" colspan="2">
