@@ -1,0 +1,61 @@
+<templates>
+    <t t-name="mail.HybridFluidTable">
+        <table t-att="this.renderAttributes()">
+            <t t-foreach="this.rows" t-as="row" t-key="row_index">
+                <t t-call="{{row.template}}"
+                    t-call-context="row.renderContext(nodePositionManager)"/>
+            </t>
+        </table>
+    </t>
+    <t t-name="mail.HybridFluidResponsiveRow">
+        <tr>
+            <td>
+                <t t-foreach="this.cells" t-as="cell" t-key="cell_index">
+                    <div t-att="this.renderAttributes('div')">
+                        <!-- TODO EGGMAIL: may be another strategy here -->
+                        <table>
+                            <tr t-att="this.renderAttributes()">
+                                <t t-call="{{cell.template}}"
+                                    t-call-context="cell.renderContext(nodePositionManager)"/>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </td>
+        </tr>
+    </t>
+    <t t-name="mail.HybridFluidRow">
+        <tr t-att="this.renderAttributes()">
+            <t t-foreach="this.cells" t-as="cell" t-key="cell_index">
+                <t t-call="{{cell.template}}"
+                    t-call-context="cell.renderContext(nodePositionManager)"/>
+            </t>
+        </tr>
+    </t>
+    <t t-name="mail.HybridFluidEmptyCell">
+        <!-- height 0, should be invisible in mobile mode, else behave like a responsive cell -->
+        <td t-att="this.renderAttributes()"/>
+    </t>
+    <t t-name="mail.HybridFluidResponsiveCell">
+        <!-- max-width px, width 100% -->
+        <td t-att="this.renderAttributes()">
+            <t t-call="{{nodePositionManager.template}}"
+                t-call-context="nodePositionManager.renderContext(this.childNodes)"/>
+        </td>
+    </t>
+    <t t-name="mail.HybridFluidStaticCell">
+        <!-- width px, max-width 100% -->
+        <td t-att="this.renderAttributes()">
+            <t t-call="{{nodePositionManager.template}}"
+                t-call-context="nodePositionManager.renderContext(this.childNodes)"/>
+        </td>
+    </t>
+    <t t-name="mail.HybridFluidCell">
+        <!-- no specification on the cell, fill the remaining space evenly with other cells
+        of the same type -->
+        <td t-att="this.renderAttributes()">
+            <t t-call="{{nodePositionManager.template}}"
+                t-call-context="nodePositionManager.renderContext(this.childNodes)"/>
+        </td>
+    </t>
+</templates>

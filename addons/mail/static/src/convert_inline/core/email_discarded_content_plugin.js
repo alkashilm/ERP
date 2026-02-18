@@ -9,7 +9,7 @@ import { registry } from "@web/core/registry";
  * TODO EGGMAIL: warn the user if content deemed "important" is discarded? Only
  * enable in debug? Only use in tests?
  */
-export class EmailDiscardedContentPlugin extends Plugin {
+export class DiscardedContentPlugin extends Plugin {
     static id = "trash";
     static shared = ["add"];
 
@@ -24,5 +24,5 @@ export class EmailDiscardedContentPlugin extends Plugin {
 }
 
 registry
-    .category("mail-html-conversion-plugins")
-    .add(EmailDiscardedContentPlugin.id, EmailDiscardedContentPlugin);
+    .category("mail-html-conversion-core-plugins")
+    .add(DiscardedContentPlugin.id, DiscardedContentPlugin);

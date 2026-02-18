@@ -2,22 +2,17 @@ import { registry } from "@web/core/registry";
 import { Plugin } from "../plugin";
 import { getImageSrc } from "@html_editor/utils/image";
 import { loadImage } from "@html_editor/utils/image_processing";
-import { useShorthands } from "@mail/convert_inline/plugins/hooks";
+import { useShorthands } from "@mail/convert_inline/core/hooks";
 
-export class EmailImagePlugin extends Plugin {
+export class ImagePlugin extends Plugin {
     static id = "image";
-    static dependencies = ["computeStyle"];
+    static dependencies = ["layoutSnapshotCache"];
     resources = {
         load_reference_content_handlers: () => this.loadImages(this.config.reference),
     };
 
     setup() {
-        useShorthands(this, "computeStyle", [
-            "getComputedStyle",
-            "getHeight",
-            "getStylePropertyValue",
-            "getWidth",
-        ]);
+        useShorthands(this, "layoutSnapshotCache", ["getComputedStyle", "getStylePropertyValue"]);
     }
 
     /**
@@ -44,4 +39,4 @@ export class EmailImagePlugin extends Plugin {
     // TODO EGGMAIL: fontToImg
 }
 
-registry.category("mail-html-conversion-plugins").add(EmailImagePlugin.id, EmailImagePlugin);
+registry.category("mail-html-conversion-core-plugins").add(ImagePlugin.id, ImagePlugin);

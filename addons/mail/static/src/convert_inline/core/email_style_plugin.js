@@ -3,26 +3,15 @@ import { withSequence } from "@html_editor/utils/resource";
 import { parseCssText, parseSelector } from "@mail/convert_inline/css_parsers";
 import { splitSelectorList } from "@mail/convert_inline/style_utils";
 import { registry } from "@web/core/registry";
-import { useShorthands } from "@mail/convert_inline/plugins/hooks";
+import { useShorthands } from "@mail/convert_inline/core/hooks";
+import { StyleInfo } from "./email_style_models";
 
 // TODO EGGMAIL: review regex, maybe use (future) selector parser instead
 const SELECTORS_IGNORE = /(^\*$|:hover|:before|:after|:active|:link|::|')|@page/;
 
-export class StyleInfo extends Map {
-    getPropertyValue(propertyName) {
-        return this.get(propertyName)?.value ?? "";
-    }
-    getPropertyPriority(propertyName) {
-        return this.get(propertyName)?.priority ?? "";
-    }
-    getPropertySequence(propertyName) {
-        return this.get(propertyName)?.sequence ?? 0;
-    }
-}
-
-export class EmailClassToStylePlugin extends Plugin {
-    static id = "classToStyle";
-    static dependencies = ["computeStyle"];
+export class StylePlugin extends Plugin {
+    static id = "style";
+    static dependencies = ["layoutSnapshotCache"];
     static shared = ["getStyleInfo"];
     resources = {
         ignored_style_predicates: (propertyName, value) =>
@@ -31,7 +20,9 @@ export class EmailClassToStylePlugin extends Plugin {
             propertyName.includes("animation") ||
             propertyName.includes("-webkit") ||
             typeof value !== "string",
-        reference_content_loaded_handlers: this.classToStyle.bind(this),
+        reference_content_loaded_handlers: this.registerCSSRules.bind(this),
+        // TODO EGGMAIL NOW: probably remove this for good/refactor, only specific style should
+        // be added, and we should probably let strategies apply the style on their template
         template_node_created_handlers: withSequence(
             1,
             this.applyStyleInfoOnTemplateNode.bind(this)
@@ -39,12 +30,11 @@ export class EmailClassToStylePlugin extends Plugin {
     };
 
     setup() {
-        useShorthands(this, "computeStyle", ["getComputedStyle"]);
+        useShorthands(this, "layoutSnapshotCache", ["getComputedStyle"]);
+        // TODO EGGMAIL: currently storing only one styleInfo, we should probably
+        // associate a styleInfo per layout (will be used when implementing mobile media-queries
+        // and custom mail style element)
         this.nodeToRules = new WeakMap();
-    }
-
-    classToStyle() {
-        this.registerCSSRules();
     }
 
     /**
@@ -205,6 +195,8 @@ export class EmailClassToStylePlugin extends Plugin {
         for (const propertyName of propertyNames) {
             const value = style.getPropertyValue(propertyName);
             if (
+                // TODO EGGMAIL: use an allowedList of email-supported propertyName instead,
+                // ignoring all others
                 !this.getResource("ignored_style_predicates").some((predicate) =>
                     predicate(propertyName, value)
                 )
@@ -312,16 +304,11 @@ export class EmailClassToStylePlugin extends Plugin {
      * clone (templateNode).
      */
     applyStyleInfoOnTemplateNode({ nodeInfo, templateNode }) {
-        const referenceNode = nodeInfo.referenceNode;
-        if (
-            templateNode.nodeType !== Node.ELEMENT_NODE ||
-            referenceNode === this.config.reference
-        ) {
-            // The reference element itself is not part of the email, so its
-            // style is irrelevant. Non-element nodes don't have a style
-            // attribute.
+        if (templateNode.nodeType !== Node.ELEMENT_NODE) {
+            // Non-element nodes don't have a style attribute.
             return;
         }
+        const referenceNode = nodeInfo.referenceNode;
         const styleInfo = this.getStyleInfo(referenceNode);
         for (const propertyName of styleInfo.keys()) {
             templateNode.style.setProperty(
@@ -333,6 +320,4 @@ export class EmailClassToStylePlugin extends Plugin {
     }
 }
 
-registry
-    .category("mail-html-conversion-plugins")
-    .add(EmailClassToStylePlugin.id, EmailClassToStylePlugin);
+registry.category("mail-html-conversion-core-plugins").add(StylePlugin.id, StylePlugin);

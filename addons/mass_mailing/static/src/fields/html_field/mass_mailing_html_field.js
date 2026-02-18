@@ -399,7 +399,7 @@ export class MassMailingHtmlField extends HtmlField {
      * @override
      */
     savePendingImages(content) {
-        return this.editor.shared["mail.ImageFormatPlugin"].sanitizeImages(content);
+        return this.editor.shared["imageEmailFormat"].sanitizeImages(content);
     }
 
     /**
