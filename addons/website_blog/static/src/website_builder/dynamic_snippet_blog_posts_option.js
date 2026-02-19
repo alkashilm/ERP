@@ -12,7 +12,8 @@ export class DynamicSnippetBlogPostsOption extends BaseOptionComponent {
 
     setup() {
         super.setup();
-        const { fetchAuthors, getModelNameFilter } = this.dependencies.dynamicSnippetBlogPostsOption;
+        const { fetchAuthors, getModelNameFilter } =
+            this.dependencies.dynamicSnippetBlogPostsOption;
         this.modelNameFilter = getModelNameFilter();
         this.dynamicOptionParams = useDynamicSnippetOption(this.modelNameFilter);
         this.blogState = useState({

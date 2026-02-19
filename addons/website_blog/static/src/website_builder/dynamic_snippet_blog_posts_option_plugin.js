@@ -1,4 +1,3 @@
-import { setDatasetIfUndefined } from "@website/builder/plugins/options/dynamic_snippet_option_plugin";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 
@@ -25,26 +24,29 @@ export class DynamicSnippetBlogPostsOptionPlugin extends Plugin {
     }
     async onSnippetDropped({ snippetEl }) {
         if (snippetEl.matches(".s_dynamic_snippet_blog_posts")) {
-            setDatasetIfUndefined(snippetEl, "filterByAuthorId", -1);
             await this.dependencies.dynamicSnippetOption.setOptionsDefaultValues(
                 snippetEl,
                 this.modelNameFilter
             );
         }
     }
-
     async fetchAuthors() {
         if (!this.authors) {
             const websiteDomain = this._websiteDomain();
             this.authors = await this.services.orm
-                .formattedReadGroup("blog.post", websiteDomain, ["author_id"], [])
+                .formattedReadGroup("blog.post", websiteDomain, ["author_id"], [], { limit: 1000 })
                 .then((results) =>
-                    results.map((r) => ({ id: r.author_id[0], name: r.author_id[1] }))
+                    results.map((r) => ({
+                        label: r.author_id[1],
+                        value: {
+                            id: r.author_id[0],
+                            name: r.author_id[1],
+                        },
+                    }))
                 );
         }
         return this.authors;
     }
-
     _websiteDomain() {
         const websiteId = this.services.website.currentWebsite.id;
         return ["|", ["website_id", "=", false], ["website_id", "=", websiteId]];
