@@ -335,7 +335,40 @@ class ResCompany(models.Model):
         ], ['closing_datetime'], limit=1, order='closing_datetime desc, id desc')
         if not closing:
             return False
+<<<<<<< eb9b403b3371a76daa2e8400e6fa9ee09d0e0e38
         return closing.closing_datetime
+||||||| 9c8112d794af1ba84ade8af124967495c2ff8995
+        am_state_field = self.env['ir.model.fields'].search([('model', '=', 'account.move'), ('name', '=', 'state')], limit=1)
+        state_tracking = closing.message_ids.sudo().tracking_value_ids.filtered(lambda t: t.field_id == am_state_field).sorted('id')
+        return state_tracking[-1:].create_date or fields.Datetime.to_datetime(closing.date)
+
+    def _save_closing_id(self, move_id):
+        self.ensure_one()
+        key = f'{self.id}.stock_valuation_closing_ids'
+        closing_ids = self.env['ir.config_parameter'].sudo().get_param(key)
+        ids = closing_ids.split(',') if closing_ids else []
+        ids.append(str(move_id))
+        if len(ids) > 10:
+            ids = ids[1:]
+        self.env['ir.config_parameter'].sudo().set_param(key, ','.join(ids))
+=======
+        am_state_field = self.env['ir.model.fields'].search([('model', '=', 'account.move'), ('name', '=', 'state')], limit=1)
+        state_tracking = closing.message_ids.sudo().tracking_value_ids.filtered(lambda t: t.field_id == am_state_field).sorted('id')
+        create_date = state_tracking[-1:].create_date
+        if create_date and create_date.date() == closing.date:
+            return create_date
+        return fields.Datetime.to_datetime(closing.date)
+
+    def _save_closing_id(self, move_id):
+        self.ensure_one()
+        key = f'{self.id}.stock_valuation_closing_ids'
+        closing_ids = self.env['ir.config_parameter'].sudo().get_param(key)
+        ids = closing_ids.split(',') if closing_ids else []
+        ids.append(str(move_id))
+        if len(ids) > 10:
+            ids = ids[1:]
+        self.env['ir.config_parameter'].sudo().set_param(key, ','.join(ids))
+>>>>>>> a5480fd127b45f491cce9645d2523122ecc82603
 
     def _set_category_defaults(self):
         for company in self:
