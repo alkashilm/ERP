@@ -148,8 +148,25 @@ class TestSnippets(HttpCase):
     def test_snippet_popup_open_on_top(self):
         self.start_tour(self.env['website'].get_client_action_url('/'), 'snippet_popup_open_on_top', login='admin')
 
+<<<<<<< 6e0ea6d8dcf8b104672703b1e88b05cc1b9748d5
     def test_tabs_snippet(self):
         self.start_tour(self.env["website"].get_client_action_url("/"), "snippet_tabs", login="admin")
+||||||| d5ccd635484bf246d8aa97b0686d865a424d7e2b
+    def test_footer_slideout_and_animation(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'footer_slideout_and_animation', login='admin')
+
+    def test_snippet_faq_horizontal(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'snippet_faq_horizontal', login='admin')
+=======
+    def test_snippet_popup_esc(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'snippet_popup_esc', login='admin')
+
+    def test_footer_slideout_and_animation(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'footer_slideout_and_animation', login='admin')
+
+    def test_snippet_faq_horizontal(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'snippet_faq_horizontal', login='admin')
+>>>>>>> 1defcc0125b35b58a85f124dfada149a0249acfc
 
     def test_cookie_bar_updates_gtag_consent(self):
         website = self.env.ref('website.default_website')
