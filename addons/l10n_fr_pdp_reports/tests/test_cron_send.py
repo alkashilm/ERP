@@ -158,8 +158,6 @@ class TestPdpCronSend(PdpTestCommon):
         """Decade 1-10 window sends on the 20th, not before."""
         self.company.l10n_fr_pdp_periodicity = 'decade'
         # Use default decade deadlines for this scenario.
-        self.company.l10n_fr_pdp_deadline_override_start = False
-        self.company.l10n_fr_pdp_deadline_override_end = False
         inv_date = fields.Date.from_string('2025-01-05')
         self._create_invoice(sent=True, date_val=inv_date)
         flow = self._aggregate_company().filtered(lambda f: f.report_kind == 'transaction')[:1]

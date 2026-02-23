@@ -21,8 +21,6 @@ class PdpTestCommon(TransactionCase):
             'l10n_fr_pdp_sender_id': 'OD00',
             'l10n_fr_pdp_periodicity': 'decade',
             'l10n_fr_pdp_payment_periodicity': 'monthly',
-            'l10n_fr_pdp_deadline_override_start': False,
-            'l10n_fr_pdp_deadline_override_end': False,
             'siret': '12345678900000',
         }
         if 'generate_deferred_expense_entries_method' in cls.env['res.company']._fields:
@@ -179,8 +177,6 @@ class PdpTestCommon(TransactionCase):
             'l10n_fr_pdp_periodicity': 'decade',
             'l10n_fr_pdp_payment_periodicity': 'monthly',
             'l10n_fr_pdp_tax_due_code': '3',
-            'l10n_fr_pdp_deadline_override_start': False,
-            'l10n_fr_pdp_deadline_override_end': False,
             'l10n_fr_pdp_send_mode': 'auto',
             'transfer_account_id': self.bank_account.id,
         }
@@ -268,15 +264,12 @@ class PdpTestCommon(TransactionCase):
     def _run_aggregation(self):
         # Clean previous flows for deterministic assertions
         self.env['l10n.fr.pdp.flow'].sudo().search([('company_id', '=', self.company.id)]).unlink()
-        aggregator = self.env['l10n.fr.pdp.flow.aggregator']
-        ctx = {**self.env.context, 'mail_create_nolog': True, 'tracking_disable': True}
-        return aggregator.with_context(ctx)._cron_process_company(self.company)
+        return self._aggregate_company()
 
     def _aggregate_company(self):
         """Run the PDP aggregator without clearing existing flows."""
-        aggregator = self.env['l10n.fr.pdp.flow.aggregator']
         ctx = {**self.env.context, 'mail_create_nolog': True, 'tracking_disable': True}
-        return aggregator.with_context(ctx)._cron_process_company(self.company)
+        return self.env['l10n.fr.pdp.flow.aggregator'].with_context(ctx)._cron_process_company(self.company)
 
     def _get_single_flow(self):
         return self.env['l10n.fr.pdp.flow'].search([('company_id', '=', self.company.id)])
