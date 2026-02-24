@@ -6,7 +6,12 @@ from odoo.exceptions import UserError
 
 class SaleOrderLine(models.Model):
     _name = "sale.order.line"
-    _inherit = ["sale.order.line", "website.checkout.alert.mixin"]
+    _inherit = [
+        "sale.order.line",
+        # Add global alert to the order lines, rendered on the checkout page.
+        # Note: alerts are transient, they are cleared after being rendered.
+        "website.checkout.alert.mixin",
+    ]
 
     name_short = fields.Char(compute="_compute_name_short")
 
