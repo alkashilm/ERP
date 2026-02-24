@@ -7,6 +7,14 @@ import { _t } from "@web/core/l10n/translation";
 import { rpc } from "@web/core/network/rpc";
 import { imageUrl, url } from "@web/core/utils/urls";
 
+export function isTextualMimetype(mimetype) {
+    if (!mimetype) {
+        return false;
+    }
+    const renderedMimetypes = ["application/json", "application/xml"];
+    return renderedMimetypes.includes(mimetype) || mimetype.startsWith("text/");
+}
+
 export class Attachment extends FileModelMixin(Record) {
     static _name = "ir.attachment";
     static new() {
@@ -128,6 +136,44 @@ export class Attachment extends FileModelMixin(Record) {
                 )
             );
         }
+    }
+
+    get isTextualMimetype() {
+        return isTextualMimetype(this.mimetype);
+    }
+
+    get isText() {
+        return super.isText || this.isTextualMimetype;
+    }
+
+    get textualThumbnailUrl() {
+        const token = this.ownership_token || this.raw_access_token;
+        const params = new URLSearchParams({ head: "1" });
+        if (token) {
+            params.append("access_token", token);
+        }
+        if (this.checksum) {
+            params.append("unique", this.checksum);
+        }
+        return `/mail/attachment/render_textual/${this.id}?${params}`;
+    }
+
+    get defaultSource() {
+        if (this.isTextualMimetype) {
+            const token = this.ownership_token || this.raw_access_token;
+            const params = new URLSearchParams();
+            if (token) {
+                params.append("access_token", token);
+            }
+            if (this.checksum) {
+                params.append("unique", this.checksum);
+            }
+            const queryString = params.toString();
+            return `/mail/attachment/render_textual/${this.id}${
+                queryString ? `?${queryString}` : ""
+            }`;
+        }
+        return super.defaultSource;
     }
 }
 
