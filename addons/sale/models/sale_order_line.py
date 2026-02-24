@@ -595,7 +595,7 @@ class SaleOrderLine(models.Model):
                     **line._get_pricelist_kwargs(),
                 )
 
-    @api.depends('product_id', 'product_uom_id', 'product_uom_qty')
+    @api.depends('product_id', 'product_uom_id', 'product_uom_qty', 'order_id.document_tax_mode')
     def _compute_price_unit(self):
         def has_manual_price(line):
             # `line.currency_id` can be False for NewId records
@@ -657,17 +657,23 @@ class SaleOrderLine(models.Model):
 
         line = self.with_company(self.company_id)
         price = line._get_display_price()
-        product_taxes = line.product_id.taxes_id._filter_taxes_by_company(line.company_id)
-        price_unit = line.product_id._get_tax_included_unit_price_from_price(
-            price,
-            product_taxes=product_taxes,
-            fiscal_position=line.order_id.fiscal_position_id,
+        res = self.tax_ids._filter_taxes_by_company(self.env.company).compute_all(
+            price_unit=price, product=line.product_id, partner=self.env['res.partner'],
         )
+        price_unit = res['total_included'] if line.order_id.document_tax_mode == 'tax_included' else res['total_excluded']
         line.update({
             'price_unit': price_unit,
             'technical_price_unit': price_unit,
         })
 
+
+    @api.depends('after_tax_price')
+    def _compute_list_price(self):
+        for record in self:
+            res = self.taxes_id._filter_taxes_by_company(self.env.company).with_context(force_price_include=True).compute_all(
+                price_unit=record.after_tax_price, product=self, partner=self.env['res.partner']
+            )
+            record.list_price = res['total_excluded']
     def _get_order_date(self):
         self.ensure_one()
         return self.order_id.date_order
@@ -864,6 +870,7 @@ class SaleOrderLine(models.Model):
             'currency_id': self.order_id.currency_id or company.currency_id,
             'rate': self.order_id.currency_rate,
             'name': self.name,
+            'document_tax_mode': self.order_id.document_tax_mode,
         }
         if self._is_global_discount():
             base_values['special_type'] = 'global_discount'

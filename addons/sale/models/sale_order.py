@@ -156,6 +156,14 @@ class SaleOrder(models.Model):
         domain=[('type', '=', 'sale')], check_company=True,
         help="If set, the SO will invoice in this journal; "
              "otherwise the sales journal with the lowest sequence is used.")
+    document_tax_mode = fields.Selection(
+        selection=[
+        ('tax_excluded', "Tax Excl."),
+        ('tax_included', "Tax Incl."),
+        ],
+        required=True,
+        default=lambda self: self.env.company.account_price_include,
+    )
 
     # Partner-based computes
     note = fields.Html(

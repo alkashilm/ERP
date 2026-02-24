@@ -81,7 +81,7 @@
                 </page>
                 <field name="uom_id" position="after">
                     <label for="taxes_id" invisible="type == 'combo'"/>
-                    <div name="taxes_div" class="o_input_box" invisible="type == 'combo'">
+                    <div name="taxes_div" class="o_row" invisible="type == 'combo'">
                         <field
                             name="taxes_id"
                             widget="many2many_tax_tags"
@@ -93,8 +93,11 @@
                                 'search_default_domestictax': 1,
                                 'append_fields': ['company_id'],
                             }"
+                            style="flex: 0 0 35%%; width: 35%%;"
                         />
-                        <field name="tax_string" class="o_input_box_overlay_end o_input_box_inline"/>
+                        <span class="o_form_label">=</span>
+                        <field name="after_tax_price" class="o_input" style="flex: 0 0 30%%; width: 30%%;"/>
+                        <span class="=oe_inline">Tax Incl.</span>
                     </div>
                 </field>
                 <div name="standard_price_uom" position="after">

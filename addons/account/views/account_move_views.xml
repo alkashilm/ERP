@@ -1194,11 +1194,13 @@
                                 </div>
                             </group>
                         </group>
+                        <!-- <field name="document_tax_mode" class="my_right_aligned_badge" widget="badges_selection" nolabel="True"/> -->
                         <notebook>
                             <page id="invoice_tab"
                                   name="invoice_tab"
                                   string="Invoice Lines"
                                   invisible="move_type == 'entry'">
+                                <field name="document_tax_mode" class="overlap_badge_tab" widget="badges_selection" nolabel="True"/>
                                 <field name="invoice_line_ids"
                                        widget="product_label_section_and_note_field_o2m"
                                        mode="list,kanban"
@@ -1280,10 +1282,10 @@
                                                optional="show"
                                                groups="account.group_partial_purchase_deductibility"/>
                                         <field name="price_subtotal"
-                                               column_invisible="parent.move_type not in ['in_invoice', 'in_refund', 'in_receipt'] and parent.company_price_include == 'tax_included'"
+                                               column_invisible="parent.move_type not in ['in_invoice', 'in_refund', 'in_receipt'] and parent.document_tax_mode == 'tax_included'"
                                                string="Amount"/>
                                         <field name="price_total"
-                                               column_invisible="parent.move_type in ['in_invoice', 'in_refund', 'in_receipt'] or parent.company_price_include == 'tax_excluded'"
+                                               column_invisible="parent.move_type in ['in_invoice', 'in_refund', 'in_receipt'] or parent.document_tax_mode == 'tax_excluded'"
                                                string="Amount"/>
                                         <widget name="section_state"/>
                                         <!-- Others fields -->
