@@ -1,4 +1,10 @@
+<<<<<<< 75c6b362c06d0adbba513508822c89aa5e98b43b
 import { animationFrame, expect, runAllTimers, test } from "@odoo/hoot";
+||||||| 8e18a1a0a94201d64355e7ec141c28269a5c24f6
+import { expect, test } from "@odoo/hoot";
+=======
+import { expect, manuallyDispatchProgrammaticEvent, pointerDown, test } from "@odoo/hoot";
+>>>>>>> 1fff1cc8458a3b8b8e653bf9e89919f502e1758f
 import { click, edit, press, queryAllTexts, queryOne, queryAll } from "@odoo/hoot-dom";
 import { Component, useState, xml } from "@odoo/owl";
 import {
@@ -678,8 +684,10 @@ test("When they are a lot of choices, not all are show at first and scrolling lo
     await open();
     expect(".o_select_menu_item, .o_select_menu_group").toHaveCount(scrollSettings.defaultCount);
 
-    queryOne(".o_select_menu_menu").scrollTo({
-        top: queryOne(".o_select_menu_menu").scrollHeight - scrollSettings.distanceBeforeReload,
+    queryOne(".o_select_menu_menu .o_select_menu-choices").scrollTo({
+        top:
+            queryOne(".o_select_menu_menu .o_select_menu-choices").scrollHeight -
+            scrollSettings.distanceBeforeReload,
     });
     await animationFrame();
 
@@ -1350,6 +1358,7 @@ test("Space bar key opens the dropdown", async () => {
     expect(".o_select_menu_menu").toHaveCount(1);
     expect(".o_select_menu_input").toHaveValue("World");
 });
+<<<<<<< 75c6b362c06d0adbba513508822c89aa5e98b43b
 
 test("Disabled choice", async () => {
     class ParentWithDisabledChoice extends Parent {
@@ -1365,3 +1374,50 @@ test("Disabled choice", async () => {
     expect(queryAllTexts(".o_select_menu_item")).toEqual(["Hello", "World"]);
     expect(".o_select_menu_item:eq(0)").toHaveClass("text-muted");
 });
+||||||| 8e18a1a0a94201d64355e7ec141c28269a5c24f6
+=======
+
+test.tags("desktop");
+test("prevent glitch on open or focusout", async () => {
+    const slots = `
+        <t t-set-slot="default">
+            <button class="custom_button">Open</button>
+        </t>
+    `;
+    class Wrapper extends Component {
+        static components = { SelectMenu };
+        static props = ["*"];
+        static template = xml`
+            <SelectMenu t-props="props">${slots}</SelectMenu>`;
+    }
+    await mountSingleApp(Wrapper, {
+        choices: [
+            {
+                label: "C1",
+                value: "C1",
+            },
+        ],
+        placeholder: "placeholder",
+        searchPlaceholder: "searchPlaceholder",
+    });
+
+    await contains(".custom_button").click();
+    const searchInput = queryOne(".o_select_menu_searchbox input");
+    expect(searchInput.placeholder).toBe("searchPlaceholder");
+    expect(document.activeElement).toBe(searchInput);
+    await contains(".o_select_menu_searchbox input").click();
+
+    await pointerDown(searchInput);
+    await animationFrame();
+    manuallyDispatchProgrammaticEvent(searchInput, "focus");
+    await animationFrame();
+    expect(queryOne(".o_select_menu_searchbox input")).toBe(searchInput);
+    expect(searchInput.placeholder).toBe("searchPlaceholder");
+
+    pointerDown(".custom_button");
+    await animationFrame();
+
+    expect(queryOne(".o_select_menu_searchbox input")).toBe(searchInput);
+    expect(searchInput.placeholder).toBe("searchPlaceholder");
+});
+>>>>>>> 1fff1cc8458a3b8b8e653bf9e89919f502e1758f
