@@ -156,7 +156,6 @@ export class Many2ManyTagsField extends Component {
     get tagsListProps() {
         const limit = this.props.visibleItemsLimit;
         return {
-            mapTooltip: (tag) => tag.props.tooltip,
             tags: this.tags,
             visibleItemsLimit: limit === 0 ? Number.POSITIVE_INFINITY : limit,
         };
