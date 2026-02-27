@@ -58,22 +58,23 @@ export class Many2ManyTagsField extends Component {
         createExpression: { type: String, optional: true },
         domain: { type: [Array, Function], optional: true },
         context: { type: Object, optional: true },
+        visibleItemsLimit: { type: Number, optional: true },
         placeholder: { type: String, optional: true },
         nameCreateField: { type: String, optional: true },
         searchThreshold: { type: Number, optional: true },
         string: { type: String, optional: true },
     };
+
     static defaultProps = {
         canCreate: true,
         canQuickCreate: true,
+        visibleItemsLimit: 8,
         canCreateEdit: true,
         nameCreateField: "name",
         context: {},
     };
 
     static RECORD_COLORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-    visibleItemsLimit = Number.POSITIVE_INFINITY;
 
     setup() {
         this.orm = useService("orm");
@@ -153,10 +154,11 @@ export class Many2ManyTagsField extends Component {
     }
 
     get tagsListProps() {
+        const limit = this.props.visibleItemsLimit;
         return {
             mapTooltip: (tag) => tag.props.tooltip,
             tags: this.tags,
-            visibleItemsLimit: this.visibleItemsLimit,
+            visibleItemsLimit: limit === 0 ? Number.POSITIVE_INFINITY : limit,
         };
     }
 
@@ -319,6 +321,15 @@ export const many2ManyTagsField = {
             availableTypes: ["char"],
         },
         {
+            label: _t("Maximum Visible Tags"),
+            name: "tag_limit",
+            type: "number",
+            default: Many2ManyTagsField.defaultProps.visibleItemsLimit,
+            help: _t(
+                "Maximum number of tags to display before showing a counter. Set to 0 to always show all tags."
+            ),
+        },
+        {
             label: _t("On tag click"),
             name: "on_tag_click",
             type: "selection",
@@ -355,6 +366,7 @@ export const many2ManyTagsField = {
             createExpression: attrs.create,
             context: dynamicInfo.context,
             domain: dynamicInfo.domain,
+            visibleItemsLimit: options.tag_limit,
             placeholder,
             searchThreshold: options.search_threshold,
             string,
