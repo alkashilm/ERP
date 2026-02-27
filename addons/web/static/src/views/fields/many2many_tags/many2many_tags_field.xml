@@ -6,6 +6,9 @@
             class="o_field_tags d-inline-flex flex-wrap gap-1 mw-100"
             t-att-class="{'o_tags_input o_input o_input_box': !props.readonly}"
             t-custom-ref="many2ManyTagsField"
+            t-on-pointerdown="onPointerDown"
+            t-on-focusout="onFocusOut"
+            tabindex="-1"
         >
             <TagsList t-props="this.tagsListProps" t-slot-scope="tag">
                 <Tag t-props="tag.props"/>

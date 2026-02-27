@@ -1,5 +1,5 @@
 import { expect, getFixture, test } from "@odoo/hoot";
-import { hover, press, queryAllTexts, queryOne } from "@odoo/hoot-dom";
+import { click, hover, press, queryAllTexts, queryOne } from "@odoo/hoot-dom";
 import { animationFrame, Deferred, runAllTimers } from "@odoo/hoot-mock";
 
 import {
@@ -2097,7 +2097,8 @@ test("Many2ManyTagsField: keyboard navigation", async () => {
         resModel: "partner",
         arch: `
             <form>
-                <field name="timmy" widget="many2many_tags"/>
+                <field name="timmy" widget="many2many_tags" options="{'tag_limit': 2}"/>
+                <field name="name" />
             </form>`,
         resId: 1,
     });
@@ -2141,30 +2142,128 @@ test("Many2ManyTagsField: keyboard navigation", async () => {
 
     // Dropdown should still be visible (filtering)
     expect(".o-autocomplete--dropdown-menu").toHaveCount(1);
+
+    // Add 2 tag to check tag counter works well with keyboard shortcuts too
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveCount(0); // .o_m2m_avatar_empty is the counter badge
+    await fieldInput("timmy").edit("new", { confirm: false });
+    await press("Enter");
+    await runAllTimers();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // The counter badge also has the .o_tag class
+    await press("Tab");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveCount(1); // .o_m2m_avatar_empty is the counter badge
 });
 
-test("many2many_tags widget respects visibleItemsLimit in form view", async () => {
+test.tags("desktop");
+test("many2many_tags widget enforces limit in desktop form view", async () => {
     PartnerType._records.push(
         { id: 15, name: "bronze", color: 3 },
         { id: 16, name: "copper", color: 4 },
-        { id: 17, name: "iron", color: 5 }
+        { id: 17, name: "iron", color: 5 },
+        { id: 18, name: "coal", color: 6 }
     );
-
-    Partner._records[0].timmy = [12, 14, 15, 16, 17];
-
+    Partner._records[0].timmy = [12, 14, 15, 16, 17, 18];
     await mountView({
         type: "form",
         resModel: "partner",
         resId: 1,
         arch: `
             <form>
+                <field name="name" />
                 <field name="timmy" widget="many2many_tags" options="{'tag_limit': 3}"/>
             </form>`,
     });
 
-    // We have 5 records and a limit of 3.
-    // It should display 2 normal tags and 1 counter badge.
+    // Correct display on mount
     expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // The counter badge also has the .o_tag class
     expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveCount(1); // .o_m2m_avatar_empty is the counter badge
-    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveText("+3");
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveText("+4");
+
+    // When editing we should see all elements
+    await click(".o_field_widget[name='timmy'] .o_field_many2many_selection input"); // Editing tags should show all
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(6); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
+
+    // Clicking the +xx counter should display all
+    await click(".o_field_many2many_tags .o_m2m_avatar_empty");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(6); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
+
+    // Delete tag starting with focus on input
+    await click(".o_field_widget[name='timmy'] .o_field_many2many_selection input");
+    await click(".o_tag[aria-label='silver'] .oi-close");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(5); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
+
+    // Delete tag starting with focus outside input
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    await click(".o_tag[aria-label='gold'] .oi-close");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(4); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
+});
+
+test.tags("mobile");
+test("many2many_tags widget enforces limit in mobile form view", async () => {
+    PartnerType._records.push(
+        { id: 15, name: "bronze", color: 3 },
+        { id: 16, name: "copper", color: 4 },
+        { id: 17, name: "iron", color: 5 },
+        { id: 18, name: "coal", color: 6 }
+    );
+    Partner._records[0].timmy = [12, 14, 15, 16, 17, 18];
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        resId: 1,
+        arch: `
+            <form>
+                <field name="name" />
+                <field name="timmy" widget="many2many_tags" options="{'tag_limit': 3}"/>
+            </form>`,
+    });
+
+    // Correct display on mount
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // The counter badge also has the .o_tag class
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveCount(1); // .o_m2m_avatar_empty is the counter badge
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveText("+4");
+
+    // When editing and coming back the badges should be as before
+    await click(".o_field_widget[name='timmy'] .o_field_many2many_selection input"); // Editing tags should show all
+    await animationFrame();
+    await click("button[aria-label='Close']");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // The counter badge also has the .o_tag class
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveCount(1); // .o_m2m_avatar_empty is the counter badge
+    expect(".o_field_many2many_tags .o_m2m_avatar_empty").toHaveText("+4");
+
+    // Clicking the +xx counter should display all
+    await click(".o_field_many2many_tags .o_m2m_avatar_empty");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(6); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
+
+    // Delete tag starting with focus outside input
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    await click(".o_tag[aria-label='silver'] .oi-close");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(5); // Display all when editing
+    await click(".o_field_widget[name='name'] input");
+    await animationFrame();
+    expect(".o_field_many2many_tags .o_tag").toHaveCount(3); // Slice tags when leaving
 });

@@ -1,4 +1,4 @@
-import { Component } from "@odoo/owl";
+import { Component, onWillUpdateProps } from "@odoo/owl";
 import { BadgeTag } from "@web/core/tags_list/badge_tag";
 import { useState } from "@web/owl2/utils";
 
@@ -9,22 +9,29 @@ export class TagsList extends Component {
         slots: { type: Object },
         tags: { type: Array, element: Object },
         visibleItemsLimit: { type: Number },
+        forceExpand: { type: Boolean, optional: true },
     };
 
     setup() {
-        this.state = useState({ expanded: false });
+        this.state = useState({ expanded: false, forceExpand: this.props.forceExpand });
+        onWillUpdateProps((nextProps) => {
+            if (nextProps.forceExpand != this.props.forceExpand) {
+                this.state.forceExpand = nextProps.forceExpand;
+            }
+        });
     }
 
     get invisibleTags() {
         return this.props.tags.slice(this.visibleTagCount);
     }
 
-    showAllTags() {
+    expandTags() {
         this.state.expanded = true;
     }
 
     get visibleTagCount() {
-        if (this.state.expanded === true) {
+        const noExpandOverride = this.state.forceExpand === undefined;
+        if (this.state.forceExpand || (this.state.expanded === true && noExpandOverride)) {
             return this.props.tags.length;
         }
         // remove an item to display the counter instead

@@ -100,6 +100,50 @@ test("fieldmany2many tags email popup close without filling", async () => {
     await contains(".o-mail-RecipientsInputTagsListPopover", { count: 0 });
 });
 
+test("many2many_tags_email expands to show all tags when focused", async () => {
+    const pyEnv = await startServer();
+    const partnerIds = pyEnv["res.partner"].create([
+        { name: "1", email: "1" },
+        { name: "2", email: "2" },
+        { name: "3", email: "3" },
+        { name: "4", email: "" },
+    ]);
+    const messageId = pyEnv["mail.message"].create({ partner_ids: partnerIds.slice(0, 3) });
+    await start();
+    await openFormView("mail.message", messageId, {
+        arch: `
+            <form>
+                <field name="partner_ids" widget="many2many_tags_email" options="{'tag_limit': 2}"/>
+            </form>
+        `,
+    });
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 2 });
+    await click(".o_field_widget[name='partner_ids'] .o_field_many2many_selection input"); // Editing tags should show all
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 3 });
+    const inputElement = document.querySelector(
+        ".o_field_widget[name='partner_ids'] .o_field_many2many_selection input"
+    );
+    inputElement.dispatchEvent(new Event("focusout", { bubbles: true }));
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 2 });
+
+    // Adding tags should also keep showing all tags even if the mail popover appears
+    await clickFieldDropdownItem("partner_ids", "4");
+    await contains(".o-mail-RecipientsInputTagsListPopover");
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 4 }); // 1 new record, even if not valid email yet
+
+    await insertText(".o-mail-RecipientsInputTagsListPopover input", "coucou@petite.perruche");
+    await click(".o-mail-RecipientsInputTagsListPopover .btn-primary");
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 4 }); // 1 new record, email validated
+
+    // Deleting tags should also keep showing all tags
+    await click(".o_tags_input .o_tag:first-child .o_delete");
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 3 });
+
+    // Focus out should enforce limit again
+    inputElement.dispatchEvent(new Event("focusout", { bubbles: true }));
+    await contains(".o_field_widget[name='partner_ids'] .badge", { count: 2 });
+});
+
 test("many2many_tags_email widget can load more than 40 records", async () => {
     const pyEnv = await startServer();
     const partnerIds = [];

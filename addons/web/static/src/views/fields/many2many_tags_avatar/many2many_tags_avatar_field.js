@@ -133,6 +133,7 @@ export class KanbanMany2ManyTagsAvatarField extends Many2ManyTagsAvatarField {
         const props = { ...this.props };
         delete props.isEditable;
         delete props.relation;
+        props.visibleItemsLimit = 0; // See all tags when editing in popover
         return props;
     }
 

@@ -6,7 +6,7 @@
             <t t-slot="default" t-props="tag"/>
         </t>
         <t t-if="this.invisibleTags.length">
-            <BadgeTag color="0" cssClass="'bg-secondary o_m2m_avatar_empty fw-bold cursor-pointer'" text="'+' + this.invisibleTags.length" tooltip.translate="Click to show more" t-on-click.stop="showAllTags"/>
+            <BadgeTag color="0" cssClass="'bg-secondary o_m2m_avatar_empty fw-bold cursor-pointer'" text="'+' + this.invisibleTags.length" tooltip.translate="Click to show more" t-on-click.stop="expandTags"/>
         </t>
     </t>
 
