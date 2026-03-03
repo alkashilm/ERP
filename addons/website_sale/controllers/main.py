@@ -15,7 +15,6 @@ from odoo.fields import Command, Domain
 from odoo.http import request, route
 from odoo.http.stream import content_disposition
 from odoo.tools import SQL, BinaryBytes, clean_context, float_round, lazy, str2bool
-from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.tools.translate import LazyTranslate, _
 
 from odoo.addons.html_editor.tools import get_video_thumbnail
@@ -563,9 +562,9 @@ class WebsiteSale(payment_portal.PaymentPortal):
         if filter_by_tags_enabled:
             values.update({"all_tags": all_tags, "tags": tags})
         if category:
-            values['main_object'] = category
+            values["main_object"] = category
 
-        values['ecommerce_json_ld'] = JsonLd.render_structured_data_list(
+        values["ecommerce_json_ld"] = JsonLd.render_structured_data_list(
             self._prepare_shop_listing_structured_data(
                 website, products, products_prices, category,
             )
@@ -875,12 +874,13 @@ class WebsiteSale(payment_portal.PaymentPortal):
             category and ProductCategory.browse(int(category)).exists()
         ) or product.public_categ_ids[:1]
         markup_data = [
-            website.organization_structured_data(with_id=True), product._to_structured_data(website)
+            website.organization_structured_data(with_id=True),
+            product._to_structured_data(website),
         ]
         if category:
-            markup_data.append(self._prepare_shop_breadcrumb_structured_data(
-                website, category=category, product=product
-            ))
+            markup_data.append(
+                self._prepare_shop_breadcrumb_structured_data(website, category=category, product=product)
+            )
 
         if last_attributes_search := request.session.get("attribute_values", []):
             keep = QueryURL(self._get_shop_path(category), attribute_values=last_attributes_search)
@@ -912,16 +912,16 @@ class WebsiteSale(payment_portal.PaymentPortal):
         view_track = website.viewref("website_sale.product").track
 
         return {
-            'categories': ProductCategory.search([('parent_id', '=', False)]),
-            'category': category,
-            'combination_info': combination_info,
-            'keep': keep,
-            'main_object': product,
-            'product': product,
-            'product_variant': request.env['product.product'].browse(combination_info['product_id']),
-            'view_track': view_track,
-            'ecommerce_json_ld': JsonLd.render_structured_data_list(markup_data),
-            'shop_path': SHOP_PATH,
+            "categories": ProductCategory.search([("parent_id", "=", False)]),
+            "category": category,
+            "combination_info": combination_info,
+            "keep": keep,
+            "main_object": product,
+            "product": product,
+            "product_variant": request.env["product.product"].browse(combination_info["product_id"]),
+            "view_track": view_track,
+            "ecommerce_json_ld": JsonLd.render_structured_data_list(markup_data),
+            "shop_path": SHOP_PATH,
         }
 
     # ------------------------------------------------------------------

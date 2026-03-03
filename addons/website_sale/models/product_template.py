@@ -1147,7 +1147,7 @@ class ProductTemplate(models.Model):
         self.ensure_one()
 
         if self.product_variant_count == 1:
-            markup_data = self.product_variant_id._to_structured_data(website)
+            structured_data = self.product_variant_id._to_structured_data(website)
         else:
             # perf: temporal solution to avoid slowness when product have many variants and
             # pricelist rules
@@ -1191,7 +1191,7 @@ class ProductTemplate(models.Model):
 
             if self.description_ecommerce:
                 product_group.set(description=text_from_html(self.description_ecommerce))
-            markup_data = product_group
+            structured_data = product_group
 
         if website.is_view_active('website_sale.product_comment') and self.rating_count:
             rating = JsonLd(
@@ -1199,9 +1199,9 @@ class ProductTemplate(models.Model):
                 rating_value=self.sudo().rating_avg,
                 review_count=self.rating_count,
             )
-            markup_data.add_nested(aggregate_rating=rating)
+            structured_data.add_nested(aggregate_rating=rating)
 
-        return markup_data
+        return structured_data
 
     def _get_ribbon(self, price_vals=None, auto_assign_ribbons=None, variant=None):
         """Return the ribbon to display for the current template.

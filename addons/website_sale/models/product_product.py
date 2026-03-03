@@ -197,8 +197,8 @@ class ProductProduct(models.Model):
         base_url = website.get_base_url()
 
         # Upgrade the main image in details page to the 1920 version
-        if main_image := product.get('image'):
-            main_image.set(url=f"{base_url}{website.image_url(self, 'image_1920')}")
+        if main_image := product.get("image"):
+            main_image.set(url=f"{base_url}{website.image_url(self, "image_1920")}")
 
         product.set(
             name=self.with_context(display_default_code=False).display_name,
@@ -220,7 +220,7 @@ class ProductProduct(models.Model):
             product_price, website.currency_id, product_taxes_sudo, taxes, self, website=website
         )
 
-        if offer := product.get('offers'):
+        if offer := product.get("offers"):
             seller = JsonLd.create_id_reference("Organization", f"{base_url}/#organization")
             offer.set(price=price)
             offer.add_nested(seller=seller)
@@ -229,7 +229,7 @@ class ProductProduct(models.Model):
         if self.product_variant_image_ids:
             product.add_nested(
                 image=[
-                    JsonLd("ImageObject", url=f"{base_url}{website.image_url(image, 'image_1920')}")
+                    JsonLd("ImageObject", url=f"{base_url}{website.image_url(image, "image_1920")}")
                     for image in self.product_variant_image_ids
                 ],
             )

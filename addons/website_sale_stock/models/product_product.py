@@ -115,7 +115,7 @@ class ProductProduct(models.Model):
                 if not self._is_sold_out()
                 else "https://schema.org/OutOfStock"
             )
-            offers = structured_data.get('offers')
+            offers = structured_data.get("offers")
             if isinstance(offers, JsonLd):
                 offers.set(availability=availability)
 

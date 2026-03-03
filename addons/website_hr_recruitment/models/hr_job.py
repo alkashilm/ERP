@@ -207,7 +207,7 @@ spirit. To be successful, you will have solid solving problem skills.''')
         base_url = website.get_base_url()
         location_type = "TELECOMMUTE" if not self.address_id else "ON_SITE"
         employement_type = None
-        contract_type = self.contract_type_id.sudo()
+        contract_type = self.employee_type_id.sudo()
         if contract_type:
             employement_type = {
                 'Permanent': 'FULL_TIME',

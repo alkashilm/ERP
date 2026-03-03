@@ -47,15 +47,15 @@ class TestWebsiteSaleProductTemplate(WebsiteSaleCommon):
         with self.mock_request():
             json_ld = product_template._to_structured_data(self.website)
             markup_data = json_ld._render()
-        self.assertEqual(markup_data['@type'], 'ProductGroup')
-        self.assertEqual(len(markup_data['hasVariant']), 2)
+        self.assertEqual(markup_data["@type"], "ProductGroup")
+        self.assertEqual(len(markup_data["hasVariant"]), 2)
 
     def test_markup_data_uses_product_schema_when_single_variant(self):
         product_template = self.env["product.template"].create({"name": "Test product"})
         with self.mock_request():
             json_ld = product_template._to_structured_data(self.website)
             markup_data = json_ld._render()
-        self.assertEqual(markup_data['@type'], 'Product')
+        self.assertEqual(markup_data["@type"], "Product")
 
     def test_markup_data_uses_taxes_excluded_price_when_configured_on_website(self):
         self.env["res.config.settings"].create({
@@ -104,7 +104,7 @@ class TestWebsiteSaleProductTemplate(WebsiteSaleCommon):
             company=self.env.company,
             date=Date.from_string("2020-01-01"),
         )
-        self.assertAlmostEqual(markup_data['offers']['price'], expected_price, places=2)
+        self.assertAlmostEqual(markup_data["offers"]["price"], expected_price, places=2)
 
     def test_remove_archived_products_from_cart(self):
         """Archived products shouldn't appear in carts."""

@@ -85,7 +85,8 @@ def text_from_html(html_fragment, collapse_whitespace=False):
         '//*[@class="css_non_editable_mode_hidden"]',
     ]
     for xpath_filter in xpath_filters:
-        for element in tree.xpath(xpath_filter): element.getparent().remove(element)
+        for element in tree.xpath(xpath_filter):
+            element.getparent().remove(element)
 
     content = ' '.join(tree.itertext())
     if collapse_whitespace:
