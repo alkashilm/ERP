@@ -45,11 +45,12 @@ class AccountMove(models.Model):
             raise UserError(error_message)
 
         file_data = self.ubl_cii_xml_id._unwrap_edi_attachments()[0]
-        ubl_cii_xml_builder = self._get_ubl_cii_builder_from_xml_tree(file_data['xml_tree'])
-        if ubl_cii_xml_builder is None:
-            raise UserError(_("Cannot decode the origin file, try by importing it again"))
+        decoder = self._get_edi_decoder(file_data)
+        if decoder is None:
+            raise UserError(_("Cannot decode origin file, try by importing it again"))
+
         self.invoice_line_ids = [Command.clear()]
-        if ubl_cii_xml_builder.with_context(ungroup_lines=True)._import_invoice_ubl_cii(self, file_data):
+        if decoder(self, file_data):
             self._message_log(body=_("Ungrouped lines from %s", file_data['attachment'].name))
         else:
             raise UserError(error_message)
@@ -59,9 +60,19 @@ class AccountMove(models.Model):
         Group lines by tax, based on the invoice lines
         """
         self.ensure_one()
+        currency = self.currency_id
+        old_tax_amount = currency.round(sum(tax_line.amount_currency for tax_line in self.line_ids.filtered('tax_line_id')))
+
         line_vals = self._get_line_vals_group_by_tax(self.partner_id, fields.Date.to_string(self.date))
         self.invoice_line_ids = [Command.clear()]
         self.invoice_line_ids = line_vals
+
+        # Correct Tax Amount if a difference of 0.01 or less is detected
+        new_tax_amount = currency.round(sum(tax_line.amount_currency for tax_line in self.line_ids.filtered('tax_line_id')))
+        difference = currency.round(new_tax_amount - old_tax_amount)
+        if not currency.is_zero(difference) and currency.compare_amounts(difference, 0.01) <= 0:
+            self.line_ids.filtered('tax_line_id')[0].amount_currency -= difference
+
         self._message_log(body=_("Grouped lines by tax"))
 
     def _get_line_vals_group_by_tax(self, partner, date):
@@ -142,8 +153,7 @@ class AccountMove(models.Model):
             return
 
         if (
-            self.env.context.get('ungroup_lines')
-            or not invoice.partner_id
+            not invoice.partner_id
             or not invoice.ubl_cii_xml_id
         ):
             return
