@@ -7,11 +7,10 @@ class HrAttendanceOvertimeLine(models.Model):
     _name = 'hr.attendance.overtime.line'
     _description = "Attendance Overtime Line"
     _rec_name = 'employee_id'
-    _order = 'time_start'
+    _order = 'date'
 
-    employee_id = fields.Many2one(
-        'hr.employee', string="Employee",
-        required=True, ondelete='cascade', index=True)
+    attendance_id = fields.Many2one('hr.attendance', string="Attendance", ondelete='cascade', index=True, required=True)
+    employee_id = fields.Many2one(related='attendance_id.employee_id', store=True)
     company_id = fields.Many2one(related='employee_id.company_id')
 
     date = fields.Date(string='Day', index=True, required=True)
@@ -24,14 +23,12 @@ class HrAttendanceOvertimeLine(models.Model):
         required=True, store=True, readonly=False, precompute=True,
     )
     duration = fields.Float(string='Extra Hours', default=0.0, required=True)
-    manual_duration = fields.Float(  # TODO -> real_duration for easier upgrade
+    manual_duration = fields.Float(  # Manually overridden duration
         string='Extra Hours (encoded)',
         compute='_compute_manual_duration',
         store=True, readonly=False,
     )
 
-    time_start = fields.Datetime(string='Start')  # time_start will be equal to attendance.check_in
-    time_stop = fields.Datetime(string='Stop')  # time_stop will be equal to attendance.check_out
     amount_rate = fields.Float("Overtime pay rate", required=True, default=1.0)
 
     is_manager = fields.Boolean(compute="_compute_is_manager")
@@ -45,24 +42,12 @@ class HrAttendanceOvertimeLine(models.Model):
     # Technical explanation: Exclude constraints compares the given expression on rows 2 by 2 using the given operator; && on tsrange is the intersection.
     # cf: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION
     # for employee_id we compare [employee_id -> employee_id] ranges bc raw integer is not supported (?)
-    # _overtime_no_overlap_same_employee = models.Constraint("""
-    #     EXCLUDE USING GIST (
-    #         tsrange(time_start, time_stop, '()') WITH &&,
-    #         int4range(employee_id, employee_id, '[]') WITH =
-    #     )
-    #     """,
-    #     "Employee cannot have overlapping overtimes",
-    # )
-    _overtime_start_before_end = models.Constraint(
-        'CHECK (time_stop > time_start)',
-        'Starting time should be before end time.',
-    )
 
-    @api.depends('employee_id')
+    @api.depends('attendance_id.employee_id')
     def _compute_status(self):
         for overtime in self:
             if not overtime.status:
-                overtime.status = 'to_approve' if overtime.employee_id.company_id.attendance_overtime_validation == 'by_manager' else 'approved'
+                overtime.status = 'to_approve' if overtime.attendance_id.employee_id.company_id.attendance_overtime_validation == 'by_manager' else 'approved'
 
     @api.depends('duration')
     def _compute_manual_duration(self):
@@ -87,22 +72,3 @@ class HrAttendanceOvertimeLine(models.Model):
 
     def action_refuse(self):
         self.write({'status': 'refused'})
-
-    def _linked_attendances(self):
-        return self.env['hr.attendance'].search([
-            ('check_in', 'in', self.mapped('time_start')),
-            ('employee_id', 'in', self.employee_id.ids),
-        ])
-
-    def write(self, vals):
-        if any(key in vals for key in ['status', 'manual_duration']):
-            attendances = self._linked_attendances()
-            self.env.add_to_compute(
-                 attendances._fields['overtime_status'],
-                 attendances
-            )
-            self.env.add_to_compute(
-                 attendances._fields['validated_overtime_hours'],
-                 attendances
-            )
-        return super().write(vals)
