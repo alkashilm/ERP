@@ -73,7 +73,24 @@ export class ThemeSelector extends Component {
             const height = Math.trunc(
                 this.themeSelectorWrapperRef.el.getBoundingClientRect().height
             );
-            iframe.style.height = height + "px";
+
+            // We want the iframe to take as much space on the screen as can fit in the wrapper
+            // However, if reducing the size of the frame would cause the o_form_bg element to no longer become scrollable
+            // (i.e. difference between old height and new height is larger than the difference between o_form_bg scrollHeight and clientHeight)
+            // then we don't resize the frame down to avoid flickering on Chromium-based browsers.
+            const bg = document.querySelector("div.o_form_sheet_bg");
+            let adjustHeight = true;
+            if (
+                bg &&
+                bg.scrollHeight > bg.clientHeight &&
+                iframe.style.height &&
+                iframe.clientHeight - height >= bg.scrollHeight - bg.clientHeight
+            ) {
+                adjustHeight = false;
+            }
+            if (adjustHeight) {
+                iframe.style.height = height + "px";
+            }
         });
         onMounted(() => {
             this.htmlResizeObserver = new ResizeObserver(this.throttledResize);
