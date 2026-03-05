@@ -43,7 +43,15 @@ class PurchaseOrderLine(models.Model):
     @api.model
     def _prepare_purchase_order_line_from_procurement(self, product_id, product_qty, product_uom, location_dest_id, name, origin, company_id, values, po):
         res = super()._prepare_purchase_order_line_from_procurement(product_id, product_qty, product_uom, location_dest_id, name, origin, company_id, values, po)
+<<<<<<< fddc31d5d21dd1c2b2c6719af64d4a386bae1395
         # only set the sale line id in case of a dropshipping
         if not values.get('move_dest_ids'):
             res['sale_line_id'] = values.get('sale_line_id', False)
+||||||| 1d738510f95eb19fc908e1fd891070589d6a95c9
+        res['sale_line_id'] = values.get('sale_line_id', False)
+=======
+        res['sale_line_id'] = values.get('sale_line_id', False)
+        if values.get('analytic_distribution'):
+            res['analytic_distribution'] = values['analytic_distribution']
+>>>>>>> 1f4ee3177fec74ad672db7bf6ae650880c2e39c1
         return res
