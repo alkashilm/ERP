@@ -4,6 +4,7 @@ from hashlib import sha256
 from unittest.mock import patch
 import ast
 import importlib
+import inspect
 import logging
 import time
 
@@ -2607,3 +2608,56 @@ class TestTranslationTrigramIndexPatterns(BaseCase):
         ]
         for original_pattern, escaped_pattern, message in cases:
             self.assertEqual(sql.pattern_to_translated_trigram_pattern(original_pattern), escaped_pattern, message)
+
+
+class TestTranslatedFields(TransactionCase):
+    def test_write_override_translated_field(self):
+        base_write = self.env.registry['base'].write
+        violations = []
+        checked_field_names = {
+            'ir.ui.menu.name',
+            'res.groups.name',
+            'product.template.description_ecommerce',
+            'product.template.public_description',
+            'product.tag.pos_description',
+            'account.journal.name',
+            'documents.document.name',
+            'chatbot.script.title',
+            'project.project.name',
+            'pos.category.name',
+            'slide.channel.description',
+        }
+        for model in self.env.registry.values():
+            if model.write is base_write:
+                continue
+            translated_field_names = [
+                field.name for field in model._fields.values() if field.translate
+            ]
+            if not translated_field_names:
+                continue
+            for cls in model.__mro__:
+                if 'write' not in cls.__dict__:
+                    continue
+                write_method = cls.__dict__['write']
+                if write_method is base_write:
+                    break
+                source = inspect.getsource(write_method)
+                for field_name in translated_field_names:
+                    full_name = f'{model._name}.{field_name}'
+                    patterns = [
+                        f"vals['{field_name}']",
+                        f'vals["{field_name}"]',
+                        f"vals.get('{field_name}'",
+                        f'vals.get("{field_name}"',
+                    ]
+                    if matched_pattern := next(iter(p for p in patterns if p in source), None):
+                        if full_name in checked_field_names:
+                            checked_field_names.remove(full_name)
+                        else:
+                            violations.append(
+                                f"find pattern {matched_pattern} in the write method of model {model._name} ({cls.__module__})'"
+                            )
+
+        if checked_field_names:
+            _stats_logger.warning("Some checked fields maybe not be used in the write anymore %s", checked_field_names)
+        self.assertFalse(len(violations), "Override `write`(maybe also `create`) for translated fields \n" + '\n'.join(violations))
