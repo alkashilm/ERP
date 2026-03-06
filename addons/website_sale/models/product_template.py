@@ -5,7 +5,7 @@ from collections import defaultdict
 
 from werkzeug import urls
 
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.tools import float_is_zero, is_html_empty
@@ -127,6 +127,7 @@ class ProductTemplate(models.Model):
         inverse_name='product_tmpl_id',
         copy=True,
     )
+    is_main_image_manually_set = fields.Boolean(default=False)
 
     base_unit_count = fields.Float(
         string="Base Unit Count",
@@ -257,6 +258,13 @@ class ProductTemplate(models.Model):
 
     #=== CRUD METHODS ===#
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('image_1920'):
+                vals['is_main_image_manually_set'] = True
+        return super().create(vals_list)
+
     def write(self, vals):
         # Clear empty ecommerce description content to avoid side-effects on product pages
         # when there is no content to display anyway.
@@ -266,26 +274,11 @@ class ProductTemplate(models.Model):
             and not ('media_iframe_video' in description_ecommerce or 'data-embedded' in description_ecommerce)  # don't remove "empty" video div
         ):
             vals['description_ecommerce'] = ''
+        if 'image_1920' in vals and not self.env.context.get('from_extra_image'):
+            self.is_main_image_manually_set = True
         return super().write(vals)
 
     #=== BUSINESS METHODS ===#
-
-    def get_attribute_values_for_image_assignment(self):
-        return [
-            {
-                'id': line.attribute_id.id,
-                'values': [
-                    {
-                        'id': ptav.id,
-                        'name': ptav.name,
-                    }
-                    for ptav in line.product_template_value_ids
-                    if ptav.ptav_active
-                ],
-            }
-            for line in self.attribute_line_ids
-            if line.attribute_id.create_variant != 'no_variant'
-        ]
 
     def _prepare_variant_values(self, combination):
         variant_dict = super()._prepare_variant_values(combination)
@@ -1162,3 +1155,90 @@ class ProductTemplate(models.Model):
         self.ensure_one()
 
         return bool(self.valid_product_template_attribute_line_ids)
+
+    def get_attribute_values_for_image_assignment(self):
+        return [
+            {
+                'id': line.attribute_id.id,
+                'values': [
+                    {
+                        'id': ptav.id,
+                        'name': ptav.name,
+                    }
+                    for ptav in line.product_template_value_ids
+                    if ptav.ptav_active
+                ],
+            }
+            for line in self.attribute_line_ids
+            if line.attribute_id.create_variant != 'no_variant'
+        ]
+
+    def _set_main_image_from_extra_images(self, variants=None):
+        for template in self:
+            variants = variants.filtered(lambda v: v.product_tmpl_id == template) if variants else template.product_variant_ids
+            images = template.product_template_image_ids.sorted('sequence')
+
+            for variant in variants:
+                if variant.is_main_image_manually_set:
+                    continue
+
+                image = next(
+                    (img for img in images if img._is_applicable_to_variant(variant) and img.attribute_value_ids),
+                    None,
+                )
+                variant.image_variant_1920 = image.image_1920 if image else False
+
+            if template.is_main_image_manually_set:
+                continue
+
+            template_image = next((img for img in images if not img.attribute_value_ids), None)
+
+            new_image = (
+                template_image.image_1920
+                if template_image
+                else template._create_first_product_variant().image_variant_1920
+            )
+
+            if template.image_1920 != new_image:
+                template.with_context(from_extra_image=True).image_1920 = new_image
+
+    def _get_primary_and_secondary_images(self):
+        self.ensure_one()
+        images = self.product_template_image_ids
+        return (
+            images.filtered(lambda i: i.is_primary_or_secondary == 'primary')[:1],
+            images.filtered(lambda i: i.is_primary_or_secondary == 'secondary')[:1],
+        )
+
+    @api.model
+    def _create_extra_variant_images(self):
+        templates = self.env['product.template'].search([('image_1920', '!=', False)])
+        image_vals = []
+        for template in templates:
+            existing_images = set(template.product_template_image_ids.mapped('image_1920'))
+
+            for product in template.product_variant_ids:
+                variant_image = product.image_variant_1920
+
+                if not variant_image or variant_image in existing_images:
+                    continue
+                image_vals.append({
+                    'name': product.display_name,
+                    'product_tmpl_id': template.id,
+                    'attribute_value_ids': [Command.set(product.product_template_attribute_value_ids.ids)],
+                    'image_1920': variant_image,
+                    'sequence': 0,
+                })
+                existing_images.add(variant_image)
+
+            if template.image_1920 and template.image_1920 not in existing_images:
+                image_vals.append({
+                    'name': template.display_name,
+                    'product_tmpl_id': template.id,
+                    'image_1920': template.image_1920,
+                    'sequence': 0,
+                })
+                existing_images.add(template.image_1920)
+
+        if image_vals:
+            self.env['product.image'].create(image_vals)

@@ -19,7 +19,6 @@ export class ProductImage extends Component {
     setup() {
         this.orm = useService('orm');
         this.record = this.props.record;
-
         this.state = useState({
             attributes: [],
             checkedIds: new Set(),
@@ -33,10 +32,7 @@ export class ProductImage extends Component {
         if (!parent.resId) {
             return false;
         }
-        if (this.record.data.product_tmpl_id) {
-            return parent.data.product_variant_count > 1
-        }
-        return true;
+        return parent.data.product_variant_count > 1
     }
 
     get selectedCount() {
@@ -52,7 +48,7 @@ export class ProductImage extends Component {
             [productTmplId],
         );
 
-        this.state.checkedIds = new Set(this.record.data[this.props.name]._currentIds);
+        this.state.checkedIds = new Set(this.record.data[this.props.name].currentIds);
     }
 
     async toggleValue(valueId) {

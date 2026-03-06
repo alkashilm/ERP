@@ -121,6 +121,7 @@ class TestWebsiteSaleProductConfigurator(HttpCase, WebsiteSaleCommon):
         self.start_tour(
             product_short.website_url,
             'website_sale.optional_products_modal',
+            watch=True,
         )
 
         # Check the name of the created sale order line
