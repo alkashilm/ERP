@@ -269,6 +269,40 @@ class TestPartnerLeadPortal(TestCrmCommon, HttpCase):
             }
         )
 
+    def test_portal_post_child_contact_assigned(self):
+        self.child_partner = self.env['res.partner'].create({
+            'name': 'Child Portal Contact',
+            'parent_id': self.user_portal.partner_id.id,
+            'email': 'child.portal@test.example.com',
+        })
+        self.user_child_portal = mail_new_test_user(
+            self.env, login='user_child_portal',
+            partner_id=self.child_partner.id,
+            groups='base.group_portal',
+        )
+        self.lead_portal.partner_assigned_id = self.user_portal.partner_id
+        self.authenticate(self.user_child_portal.login, self.user_child_portal.login)
+        result = self.make_jsonrpc_request(
+            route="/mail/message/post",
+            params={
+                'thread_model': self.lead_portal._name,
+                'thread_id': self.lead_portal.id,
+                'post_data': {
+                    'body': 'Test',
+                    'message_type': 'comment',
+                    'subtype_xmlid': 'mail.mt_comment',
+                },
+            },
+        )
+        message = self.env['mail.message'].browse(result['message_id'])
+        self.assertMessageFields(
+            message, {
+                'author_id': self.child_partner,
+                'body': '<p>Test</p>',
+                'message_type': 'comment',
+            }
+        )
+
     def test_route_portal_my_opportunities_as_portal(self):
         """Test that the portal user can access its own opportunities even if
         does not have access to the 'activity_date_deadline' field (needed
