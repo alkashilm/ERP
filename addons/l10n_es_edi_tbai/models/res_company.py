@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-import markupsafe
 import re
+
+import markupsafe
 
 from odoo import api, fields, models, release
 from odoo.tools import LazyTranslate
@@ -164,4 +165,4 @@ class ResCompany(models.Model):
 
     def _l10n_es_freelancer(self):
         self.ensure_one()
-        return self.vat and re.fullmatch(r"(ES)?(\d{8}[A-Z]|[X-Z].*)", self.vat) or False
+        return self.vat and re.fullmatch(r"(ES|E|ESE)?(\d{8}[A-Z]?|[X-Z].*)", self.vat) or False
