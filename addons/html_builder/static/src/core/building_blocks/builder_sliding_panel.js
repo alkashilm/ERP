@@ -32,8 +32,11 @@ export class BuilderSlidingPanel extends Component {
         useBuilderComponent();
         this.slidingPanelRef = useRef("slidingPanel");
         this.openButtonRef = useRef("openButton");
+        // contentRendered is set to true when panel is first opened and stays true
+        // (intentional cache behavior - content is rendered once and kept alive).
         this.state = useState({
             optionContainerName: "",
+            contentRendered: !!this.props.openByDefault,
         });
         onMounted(() => {
             this.optionsContainerEls = document.querySelectorAll("div.options-container");
@@ -71,8 +74,13 @@ export class BuilderSlidingPanel extends Component {
     }
 
     showSlidingPanel() {
-        this.updateDisplay("hb-panel-slide-in");
-        this.updateDisplayTimeout = setTimeout(() => this.updateDisplay("d-block"), 200);
+        this.state.contentRendered = true;
+        // Defer animation to next microtask to ensure OWL has rendered the content.
+        // This prevents the panel from sliding in empty before the slot content is mounted.
+        Promise.resolve().then(() => {
+            this.updateDisplay("hb-panel-slide-in");
+            this.updateDisplayTimeout = setTimeout(() => this.updateDisplay("d-block"), 200);
+        });
     }
 
     hideSlidingPanel() {

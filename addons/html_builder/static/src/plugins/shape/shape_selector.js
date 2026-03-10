@@ -7,6 +7,7 @@ import { useAutofocus } from "@web/core/utils/hooks";
 
 export class ShapeSelector extends BaseOptionComponent {
     static template = "html_builder.shapeSelector";
+    static components = { ImgGroup };
     static props = {
         onClose: Function,
         selectorTitle: String,
@@ -16,8 +17,6 @@ export class ShapeSelector extends BaseOptionComponent {
         imgThroughDiv: { type: Boolean, optional: true },
         getShapeUrl: { type: Function, optional: true },
     };
-    static components = { ImgGroup };
-
     setup() {
         super.setup();
         this.rootRef = useRef("root");

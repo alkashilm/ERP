@@ -1,6 +1,7 @@
 import {
     Component,
     onWillStart,
+    onWillDestroy,
     onWillUpdateProps,
     useEffect,
     useRef,
@@ -37,9 +38,11 @@ export class Image extends Component {
         alt: { type: String, optional: true },
         attrs: { type: Object, optional: true },
         svgCheck: { type: Boolean, optional: true },
+        lazyLoad: { type: Boolean, optional: true },
     };
     static defaultProps = {
         svgCheck: true,
+        lazyLoad: false,
     };
     static template = xml`
         <t t-if="state.loaded">
@@ -59,19 +62,68 @@ export class Image extends Component {
                 t-att-alt="props.alt"
                 t-att="props.attrs"/>
         </t>
+        <span t-elif="props.lazyLoad" t-ref="lazy"
+            style="display:inline-block;width:100%;aspect-ratio:1;"/>
         `;
 
     setup() {
         this.svgRef = useRef("svg");
+        this.lazyRef = useRef("lazy");
         this.svg = {};
         this.state = useState({ loaded: false });
+        this.observer = null;
+        this.alive = true;
 
-        onWillStart(async () => this.handleImgLoad(this.props.src));
+        onWillStart(async () => {
+            if (!this.props.lazyLoad) {
+                await this.handleImgLoad(this.props.src);
+            }
+        });
         onWillUpdateProps(async (nextProps) => {
             if (this.props.src !== nextProps.src) {
                 await this.handleImgLoad(nextProps.src);
             }
         });
+        onWillDestroy(() => {
+            this.alive = false;
+            if (this.observer) {
+                this.observer.disconnect();
+            }
+        });
+
+        // Set up IntersectionObserver for lazy loading after the
+        // placeholder <span> is mounted in the DOM.
+        useEffect(
+            (lazyEl) => {
+                if (!lazyEl) {
+                    return;
+                }
+                if ("IntersectionObserver" in window) {
+                    const observer = new IntersectionObserver(
+                        (entries) => {
+                            for (const entry of entries) {
+                                if (entry.isIntersecting) {
+                                    this.handleImgLoad(this.props.src);
+                                    observer.disconnect();
+                                    this.observer = null;
+                                }
+                            }
+                        },
+                        { rootMargin: "100px" }
+                    );
+                    this.observer = observer;
+                    observer.observe(lazyEl);
+                    return () => observer.disconnect();
+                } else {
+                    // Fallback: load immediately if observer not available
+                    if (this.alive) {
+                        this.handleImgLoad(this.props.src);
+                    }
+                }
+            },
+            () => [this.lazyRef.el]
+        );
+
         useEffect(
             (imgLoaded) => {
                 if (imgLoaded && this.isSvg(this.props.src) && this.svg.children.length) {
@@ -89,29 +141,34 @@ export class Image extends Component {
     }
 
     async handleImgLoad(src) {
-        const prom = this.isSvg(src) ? this.getSvg() : this.loadImage(src);
+        const prom = this.isSvg(src) ? this.getSvg(src) : this.loadImage(src);
         if (this.isSvg(src)) {
             prom.then((svg) => {
-                this.svg = svg;
+                if (this.alive) {
+                    this.svg = svg;
+                }
             });
         }
         if (this.env.imgGroup) {
-            this.env.imgGroup.addImgProm(prom);
-            this.env.imgGroup.loaded.then(() => {
-                this.state.loaded = true;
+            this.env.imgGroup.addImgProm(prom, () => {
+                if (this.alive) {
+                    this.state.loaded = true;
+                }
             });
         } else {
             await prom;
-            this.state.loaded = true;
+            if (this.alive) {
+                this.state.loaded = true;
+            }
         }
     }
 
-    loadImage() {
+    loadImage(src) {
         return new Promise((resolve, reject) => {
             const img = new window.Image();
             img.onload = () => resolve({ status: "loaded" });
             img.onerror = () => resolve({ status: "error" });
-            img.src = this.props.src;
+            img.src = src;
         });
     }
 
@@ -119,8 +176,8 @@ export class Image extends Component {
         return this.props.svgCheck && src.split(".").pop() === "svg";
     }
 
-    async getSvg() {
-        const svgEl = (await svgCache.read(this.props.src)).cloneNode(true);
+    async getSvg(src) {
+        const svgEl = (await svgCache.read(src)).cloneNode(true);
         return {
             viewBox: svgEl.getAttribute("viewBox"),
             width: svgEl.getAttribute("width") || "",
