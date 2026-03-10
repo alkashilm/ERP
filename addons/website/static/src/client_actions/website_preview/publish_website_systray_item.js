@@ -68,6 +68,7 @@ export class PublishSystrayItem extends Component {
             publishOn: false,
             formattedPublishAt: false,
             processing: false,
+            isDraftMode: this.website.isDraftMode,
         });
         this.updateState();
 
@@ -135,6 +136,7 @@ export class PublishSystrayItem extends Component {
               })
             : false;
         this.state.formattedPublishAt = formatDateTime(this.state.publishOn) || false;
+        this.state.isDraftMode = this.website.isDraftMode;
     };
 
     triggerPublish() {

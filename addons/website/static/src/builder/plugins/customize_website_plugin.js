@@ -300,6 +300,7 @@ export class CustomizeWebsitePlugin extends Plugin {
                     rpc("/website/theme_customize_data_get", {
                         keys,
                         is_view_data: isViewData,
+                        draft: this.services.website.isDraftMode,
                     }).then((r) => {
                         if (!this.isDestroyed) {
                             for (const key of keys) {
@@ -794,6 +795,7 @@ export class WebsiteConfigAction extends BuilderAction {
                     enable: [...aggregatedToEnable],
                     disable: [...aggregatedToDisable],
                     reset_view_arch: shouldReset,
+                    draft: this.services.website.isDraftMode,
                 })
                     .then(() => Promise.all(defs.map((def) => def.resolve())))
                     .catch(() => Promise.all(defs.map((def) => def.reject())));
