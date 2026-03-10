@@ -13,6 +13,7 @@ class IrAsset(models.Model):
     def _get_asset_params(self):
         params = super()._get_asset_params()
         params['website_id'] = self.env['website'].get_current_website(fallback=False).id
+        params['draft_preview'] = bool(self.env.context.get('draft_preview'))
         return params
 
     def _get_asset_bundle_url(self, filename, unique, assets_params, ignore_params=False):
@@ -23,11 +24,45 @@ class IrAsset(models.Model):
             route_prefix = f'/web/assets/{website_id}'
         return f'{route_prefix}/{unique}/{filename}'
 
-    def _get_related_assets(self, domain, *, website_id=None, **params):
+    def _get_related_assets(self, domain, *, website_id=None, draft_preview=False, **params):
         if website_id:
             domain = Domain(domain) & self.env['website'].browse(website_id).website_domain()
         assets = super()._get_related_assets(domain, **params)
-        return assets.filter_duplicate(website_id)
+        assets = assets.filter_duplicate(website_id)
+        if draft_preview:
+            assets = self._prefer_draft_assets(assets)
+        return assets
+
+    def _prefer_draft_assets(self, assets):
+        """When in draft_preview mode, swap any non-draft custom asset for its
+        _draft counterpart if one exists, so the compiled bundle picks up the
+        draft SCSS/JS attachment instead of the live one.
+
+        A "draft" asset is one whose ``path`` starts with ``/_custom_draft/``.
+        For every target URL that has both a live (``/_custom/``) asset and a
+        draft (``/_custom_draft/``) asset, we drop the live one and keep only
+        the draft one. Assets that have no draft counterpart are kept as-is.
+        """
+        # Collect the targets that are covered by a draft asset, e.g.:
+        #   /_custom_draft/web.assets_frontend/website/static/src/scss/options/colors/user_color_palette.scss
+        # -> target: /website/static/src/scss/options/colors/user_color_palette.scss
+        draft_targets = set()
+        for asset in assets:
+            if asset.path and asset.path.startswith('/_custom_draft/'):
+                # strip  /_custom_draft/<bundle>  prefix to get the original target
+                # path looks like  /_custom_draft/web.assets_frontend/website/...
+                # target field on the asset record holds the original url directly
+                draft_targets.add(asset.target)
+
+        if not draft_targets:
+            return assets
+
+        # Filter out live custom assets whose target is already covered by a
+        # draft asset — keep everything else (including the draft assets themselves).
+        def _keep(asset):
+            return not (asset.path and asset.path.startswith('/_custom/') and asset.target in draft_targets)
+
+        return assets.filtered(_keep)
 
     def _get_active_addons_list(self, *, website_id=None, **params):
         """Overridden to discard inactive themes."""

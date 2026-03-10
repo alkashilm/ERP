@@ -95,6 +95,7 @@ export class CustomizeWebsitePlugin extends Plugin {
                 enable: [...this.viewsToEnableOnSave],
                 disable: [...this.viewsToDisableOnSave],
                 reset_view_arch: false,
+                draft: this.services.website.isDraftMode,
             });
         }
     }
@@ -223,11 +224,17 @@ export class CustomizeWebsitePlugin extends Plugin {
         Object.keys(values).forEach((key) => {
             values[key] = values[key] || defaultValue;
         });
-        await this.services.orm.call("website.assets", "make_scss_customization", [url, values]);
+        await this.services.orm.call("website.assets", "make_scss_customization", [
+            url,
+            values,
+            this.services.website.isDraftMode,
+        ]);
     }
     reloadBundles = debounce(this._reloadBundles.bind(this), 0);
     async _reloadBundles() {
-        const bundles = await rpc("/website/theme_customize_bundle_reload");
+        const bundles = await rpc("/website/theme_customize_bundle_reload", {
+            draft: this.services.website.isDraftMode,
+        });
         const allLinksIframeEls = [];
         const proms = [];
         const createLinksProms = (bundleURLs, insertionEl) => {

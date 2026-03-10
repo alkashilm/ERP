@@ -1162,12 +1162,19 @@ class Website(Home):
                 records.filtered(lambda x: not x.active).write({'active': True})
 
     @http.route(['/website/theme_customize_bundle_reload'], type='jsonrpc', auth='user', website=True, readonly=True)
-    def theme_customize_bundle_reload(self):
+    def theme_customize_bundle_reload(self, draft=False):
         """
         Reloads asset bundles and returns their unique URLs.
+
+        :param bool draft: if True, compile the bundle using draft assets
+            (/_custom_draft/ attachments) so the iframe picks up unsaved
+            color/scss changes made in draft mode.
         """
+        qweb = request.env['ir.qweb']
+        if draft:
+            qweb = qweb.with_context(draft_preview=True)
         return {
-            'web.assets_frontend': request.env['ir.qweb']._get_asset_link_urls('web.assets_frontend', request.session.debug),
+            'web.assets_frontend': qweb._get_asset_link_urls('web.assets_frontend', request.session.debug),
         }
 
     @http.route(['/website/update_footer_template'], type='jsonrpc', auth='user', website=True)
