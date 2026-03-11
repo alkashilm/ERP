@@ -96,6 +96,7 @@ class Location(models.Model):
     incoming_move_line_ids = fields.One2many('stock.move.line', 'location_dest_id') # used to compute weight
     net_weight = fields.Float('Net Weight', compute="_compute_weight")
     forecast_weight = fields.Float('Forecasted Weight', compute="_compute_weight")
+    weight_need_recompute = fields.Boolean(default=False, store=False)
 
     _sql_constraints = [('barcode_company_uniq', 'unique (barcode,company_id)', 'The barcode for a location must be unique per company!'),
                         ('inventory_freq_nonneg', 'check(cyclic_inventory_frequency >= 0)', 'The inventory frequency (days) for a location must be non-negative')]
@@ -382,7 +383,9 @@ class Location(models.Model):
         specified."""
         self.ensure_one()
         if self.storage_category_id:
-            forecast_weight = self._get_weight(self.env.context.get('exclude_sml_ids', set()))[self]['forecast_weight']
+            forecast_weight = self.env.context.get("forecasted_weights", {}).get(self.id, None)
+            if forecast_weight is None or self.weight_need_recompute:
+                forecast_weight = self._get_weight(self.env.context.get('exclude_sml_ids', set()))[self]['forecast_weight']
             # check if enough space
             if package and package.package_type_id:
                 # check weight
@@ -420,6 +423,7 @@ class Location(models.Model):
                     ('location_dest_id', '=', self.id),
                 ], limit=1):
                     return False
+        self.weight_need_recompute = True
         return True
 
     def _get_weight(self, excluded_sml_ids=False):
