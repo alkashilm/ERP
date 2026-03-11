@@ -270,9 +270,10 @@ class Project(models.Model):
                 'type': 'ir.actions.act_window',
                 'res_model': 'account.move.line',
                 'views': [[False, 'tree'], [False, 'form']],
-                'domain': [('move_id', '=', res_id), ('display_type', '=', 'cogs')],
                 'context': {'create': False, 'edit': False},
             }
+            moves = self.env['account.move'].search(domain)
+            action['domain'] = [('move_id', 'in', moves.ids), ('display_type', '=', 'cogs')]
             return action
 
         return super().action_profitability_items(section_name, domain, res_id)
