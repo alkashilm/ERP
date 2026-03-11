@@ -116,3 +116,9 @@ class DeliveryCarrier(models.Model):
             'error_message': False,
             'warning_message': False,
         }
+
+    def _match_address(self, partner):
+        self.ensure_one()
+        if self.delivery_type == 'in_store':
+            return True
+        return super()._match_address(partner)
