@@ -67,8 +67,8 @@ export function constructAttributeString(line) {
 export function constructFullProductName(line) {
     const attributeString = constructAttributeString(line);
     return attributeString
-        ? `${line?.product_id?.name} (${attributeString})`
-        : `${line?.product_id?.name}`;
+        ? `${line?.product_id?.display_name} (${attributeString})`
+        : `${line?.product_id?.display_name}`;
 }
 /**
  * Returns a random 5 digits alphanumeric code
