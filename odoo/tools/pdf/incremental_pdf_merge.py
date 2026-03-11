@@ -287,7 +287,7 @@ class IncrementalPdfMerge:
                 page_ref_id = page.indirect_reference.idnum
                 page_ref_gen = page.indirect_reference.generation
                 incremented_objects[page_ref_id, page_ref_gen] = page
-                self._cache_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
+                self.update_cached_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
 
         self._write_incremented_pdf(pdf_reader, incremented_objects, False)
 
@@ -401,7 +401,7 @@ class IncrementalPdfMerge:
                 raw_gen = raw_annots.generation
                 if (raw_id, raw_gen) not in incremented_objects:
                     incremented_objects[raw_id, raw_gen] = annots_array
-                self._cache_indirect_object(pdf_reader, raw_gen, raw_id, annots_array)
+                self.update_cached_indirect_object(pdf_reader, raw_gen, raw_id, annots_array)
             else:
                 if raw_annots is None:
                     raw_annots = ArrayObject()
@@ -412,11 +412,12 @@ class IncrementalPdfMerge:
                 page_ref_id = page.indirect_reference.idnum
                 page_ref_gen = page.indirect_reference.generation
                 incremented_objects[page_ref_id, page_ref_gen] = page
-                self._cache_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
+                self.update_cached_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
 
         return pdf_reader, incremented_objects
 
-    def _cache_indirect_object(self, pdf_reader: PdfFileReader, obj_gen: int, obj_id: int, obj: Any) -> None:
+    @staticmethod
+    def update_cached_indirect_object(pdf_reader: PdfFileReader, obj_gen: int, obj_id: int, obj: Any) -> None:
         """
         Caches an indirect object into the given PDF reader's internal cache.
 
@@ -479,7 +480,7 @@ class IncrementalPdfMerge:
             page_ref_gen = page.indirect_reference.generation
             incremented_objects[page_ref_id, page_ref_gen] = page
             # Invalidate cache and cache new page reference so it would be seen while sweeping indirect references later on
-            self._cache_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
+            self.update_cached_indirect_object(pdf_reader, page_ref_gen, page_ref_id, page)
 
         return pdf_reader, incremented_objects
 
