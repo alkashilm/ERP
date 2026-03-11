@@ -400,6 +400,14 @@ class AccountMoveLine(models.Model):
         compute="_compute_price_unit", store=True, readonly=False, precompute=True,
         min_display_digits='Product Price',
     )
+    price_unit_tax_excl = fields.Float(
+        string='Unit Price Without Tax',
+        compute="_compute_price_unit_tax_fields", store=True,
+    )
+    price_unit_tax_incl = fields.Float(
+        string='Unit Price With Tax',
+        compute="_compute_price_unit_tax_fields", store=True,
+    )
     price_subtotal = fields.Monetary(
         string='Subtotal',
         compute='_compute_totals', store=True,
@@ -1052,7 +1060,7 @@ class AccountMoveLine(models.Model):
         for line in self:
             line.sequence = seq_map.get(line.display_type, 100)
 
-    @api.depends('quantity', 'discount', 'price_unit', 'tax_ids', 'currency_id')
+    @api.depends('quantity', 'discount', 'price_unit', 'currency_id', 'tax_ids')
     def _compute_totals(self):
         """ Compute 'price_subtotal' / 'price_total' outside of `_sync_tax_lines` because those values must be visible for the
         user on the UI with draft moves and the dynamic lines are synchronized only when saving the record.
@@ -1071,10 +1079,10 @@ class AccountMoveLine(models.Model):
             line.price_subtotal = base_line['tax_details']['total_excluded_currency']
             line.price_total = base_line['tax_details']['total_included_currency']
 
-    @api.depends('product_id', 'product_uom_id')
+    @api.depends('product_id', 'product_uom_id', 'move_id.document_tax_mode')
     def _compute_price_unit(self):
         for line in self:
-            if not line.product_id or line.display_type in ('line_section', 'line_subsection', 'line_note') or line.is_imported:
+            if line.display_type in ('line_section', 'line_subsection', 'line_note') or line.is_imported:
                 continue
             if line.move_id.is_sale_document(include_receipts=True):
                 document_type = 'sale'
@@ -1082,14 +1090,41 @@ class AccountMoveLine(models.Model):
                 document_type = 'purchase'
             else:
                 document_type = 'other'
-            line.price_unit = line.product_id._get_tax_included_unit_price(
-                line.move_id.company_id,
-                line.move_id.currency_id,
-                line.move_id.date,
-                document_type,
-                fiscal_position=line.move_id.fiscal_position_id,
-                product_uom=line.product_uom_id,
-            )
+            
+            tax_mode = line.move_id.document_tax_mode
+            if line.price_unit and (
+                line.price_unit not in [line.product_id.list_price, line.product_id.after_tax_price] 
+                or line.tax_ids.ids != line.product_id.taxes_id.ids
+                or not line.product_id
+            ):
+                line.price_unit = line.price_unit_tax_incl if tax_mode == 'tax_included' else line.price_unit_tax_excl
+            elif line.product_id: 
+                line.price_unit = line.product_id._get_tax_included_unit_price(
+                    line.move_id.company_id,
+                    line.move_id.currency_id,
+                    line.move_id.date,
+                    document_type,
+                    fiscal_position=line.move_id.fiscal_position_id,
+                    product_uom=line.product_uom_id,
+                    document_tax_mode=line.move_id.document_tax_mode,
+                )
+    
+    @api.depends('price_unit', 'tax_ids')
+    def _compute_price_unit_tax_fields(self):
+        for line in self:
+            if line.display_type in ('line_section', 'line_subsection', 'line_note') or line.is_imported:
+                continue
+            tax_mode = line.move_id.document_tax_mode
+            if tax_mode == 'tax_included':
+                line.price_unit_tax_incl = line.price_unit
+                line.price_unit_tax_excl = line.tax_ids._filter_taxes_by_company(self.env.company).compute_all(
+                    price_unit=line.price_unit, product=line.product_id, partner=self.env['res.partner']
+                )['total_excluded']
+            else:
+                line.price_unit_tax_excl = line.price_unit
+                line.price_unit_tax_incl = line.tax_ids._filter_taxes_by_company(self.env.company).compute_all(
+                price_unit=line.price_unit, product=line.product_id, partner=self.env['res.partner'],
+                )['total_included']
 
     @api.depends('product_id', 'product_uom_id')
     def _compute_tax_ids(self):
