@@ -3119,7 +3119,6 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
 
 <template id="website_search_box" name="Website Searchbox">
     <t t-set="search_count" t-value="search_count or 0"/>
-    <t t-set="search_count_string" t-value="str(search_count) + ' result' + ('s' if search_count &gt; 1 else '')"/>
     <div
         t-attf-class="{{_input_group_classes}} o_search_input_group input-group {{'d-none' if _simple_button_layout else ''}}" role="search"
         t-att-data-force-modal-trigger="_force_modal_trigger or _simple_button_layout">
@@ -3141,7 +3140,7 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
                 <span class="visually-hidden">Loading...</span>
             </span>
             <small t-attf-class="o_search_found_results {{'d-none' if not search else ''}}">
-                <span class="o_search_count" t-out="search_count_string"/>
+                <span class="o_search_count" t-out="search_count"/> result(s)
             </small>
             <i t-attf-class="{{'d-none' if search else ''}} oi oi-search"/>
         </button>
@@ -3208,7 +3207,7 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
     <i t-else="" t-attf-class="o_search_result_image flex-shrink-0 align-content-center rounded-2 fs-6 text-center text-muted fa #{result['_fa']}"/>
 </template>
 
-<template id="website.search_result_item">
+<template id="website.search_result_items">
     <t t-foreach="results['data']" t-as="result">
         <li class="o_search_result_item rounded mx-n2">
             <a t-att-href="result['website_url']" class="o_search_result_link d-flex gap-2 p-2 text-decoration-none text-muted">
@@ -3221,7 +3220,7 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
                             <t t-out="result.get('search_item_metadata')"/>
                         </span>
                     </div>
-                    <div class="o_search_result_description d-empty-none w-50">
+                    <div class="o_search_result_description d-empty-none w-100 w-md-50">
                         <t t-if="result.get('tags')" t-out="result['tags']"/>
                         <p
                             t-elif="result.get('description')"
@@ -3277,7 +3276,7 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
                                     </h2>
                                     <!-- Items -->
                                     <ul class="list-unstyled mb-0">
-                                        <t t-call="website.search_result_item" results="bucket"/>
+                                        <t t-call="website.search_result_items" results="bucket"/>
                                     </ul>
                                     <t t-set="has_more" t-value="(bucket.get('searchCount') &gt; limit)"/>
                                     <div t-if="has_more" class="d-flex justify-content-center py-2">
