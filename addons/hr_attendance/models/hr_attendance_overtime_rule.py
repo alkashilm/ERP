@@ -405,7 +405,6 @@ class HrAttendanceOvertimeRule(models.Model):
                     vals.append({
                         'attendance_id': attendance.id,
                         'duration': round(duration, 3),
-                        'employee_id': employee.id,
                         'date': day,
                         'rule_ids': rules.ids,
                         **rules._extra_overtime_vals(),
@@ -418,8 +417,8 @@ class HrAttendanceOvertimeRule(models.Model):
                 duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
                 record_overlap_intervals = _record_overlap_intervals(intervals)
                 for start, stop, rules in record_overlap_intervals:
-                    date = start.astimezone(tz).date()
-                    duration_by_day_by_rules[date][rules] += (stop - start).total_seconds() / 3600
+                    # NOTE: start.date() is already localized in _get_attendance_by_periods_by_employee
+                    duration_by_day_by_rules[start.date()][rules] += (stop - start).total_seconds() / 3600
                 _add_overtime_val(attendance, duration_by_day_by_rules)
 
         for employee, intervals_by_attendance in undertimes.items():

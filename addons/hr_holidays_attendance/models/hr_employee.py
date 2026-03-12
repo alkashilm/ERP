@@ -12,10 +12,10 @@ class HrEmployee(models.Model):
         for employee, hours in self.env['hr.attendance.overtime.line'].sudo()._read_group(
             domain=[
                 ('compensable_as_leave', '=', True),
-                ('employee_id', 'in', self.ids),
+                ('attendance_id.employee_id', 'in', self.ids),
                 ('status', '=', 'approved'),
             ],
-            groupby=['employee_id'],
+            groupby=['attendance_id.employee_id'],
             aggregates=['manual_duration:sum'],
         ):
             diff_by_employee[employee] += hours

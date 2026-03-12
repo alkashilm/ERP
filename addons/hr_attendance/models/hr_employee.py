@@ -49,8 +49,6 @@ class HrEmployee(models.Model):
         groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     hours_last_month_display = fields.Char(
         compute='_compute_hours_last_month', groups="hr.group_hr_user")
-    overtime_ids = fields.One2many(
-        'hr.attendance.overtime.line', 'employee_id', groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     total_overtime = fields.Float(compute='_compute_total_overtime', compute_sudo=True)
     display_extra_hours = fields.Boolean(related='company_id.hr_attendance_display_overtime')
 
@@ -93,17 +91,10 @@ class HrEmployee(models.Model):
             elif not employee.attendance_manager_id:
                 employee.attendance_manager_id = False
 
-    @api.depends('overtime_ids.manual_duration', 'overtime_ids', 'overtime_ids.status')
+    @api.depends('attendance_ids.linked_overtime_ids.manual_duration', 'attendance_ids.linked_overtime_ids.status')
     def _compute_total_overtime(self):
-        mapped_validated_overtimes = dict(
-            self.env['hr.attendance.overtime.line']._read_group(
-            domain=[('status', '=', 'approved')],
-            groupby=['employee_id'],
-            aggregates=['manual_duration:sum']
-        ))
-
         for employee in self:
-            employee.total_overtime = mapped_validated_overtimes.get(employee, 0)
+            employee.total_overtime = sum(ot.manual_duration for ot in employee.attendance_ids.linked_overtime_ids if ot.status == 'approved')
 
     def _compute_hours_last_month(self):
         """
@@ -129,12 +120,6 @@ class HrEmployee(models.Model):
                 overtime_hours += att.validated_overtime_hours or 0
             employee.hours_last_month = round(hours, 2)
             employee.hours_last_month_display = "%g" % employee.hours_last_month
-            # overtime_adjustments = sum(
-            #     ot.duration or 0
-            #     for ot in employee.overtime_ids.filtered(
-            #         lambda ot: ot.date >= start_tz.date() and ot.date <= end_tz.date() and ot.adjustment
-            #     )
-            # )
             employee.hours_last_month_overtime = round(overtime_hours, 2)
 
     def _compute_hours_today(self):

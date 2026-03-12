@@ -283,15 +283,14 @@ class HrAttendance(models.Model):
     def _update_overtime(self, attendance_domain=None):
         if not attendance_domain:
             attendance_domain = self._get_overtimes_to_update_domain()
-        self.env['hr.attendance.overtime.line'].search(attendance_domain).unlink()
         all_attendances = (self | self.env['hr.attendance'].search(attendance_domain)).filtered_domain([('check_out', '!=', False)])
+        if not all_attendances:
+            return
         all_overtime_lines = all_attendances.linked_overtime_ids
         manual_overtimes = set(all_overtime_lines.filtered(
             lambda l: l.manual_duration != l.duration or l.status == 'to_approve'
-        ).mapped(lambda l: (l.employee_id.id, l.date)))
+        ).mapped(lambda l: (l.attendance_id.id, l.date)))
         all_overtime_lines.unlink()
-        if not all_attendances:
-            return
 
         start_check_in = min(all_attendances.mapped('check_in')).date() - relativedelta(days=1)  # for timezone
         min_check_in = datetime.combine(start_check_in, time.min).replace(tzinfo=UTC)
@@ -336,7 +335,7 @@ class HrAttendance(models.Model):
                 {
                     **val,
                     'status': 'to_approve'
-                } if (val['employee_id'], val['date']) in manual_overtimes else val
+                } if (val['attendance_id'], val['date']) in manual_overtimes else val
                 for val in ruleset.rule_ids._generate_overtime_vals(min(attendances_dates), max(attendances_dates), ruleset_attendances, schedules_intervals_by_employee)
             ])
         self.env['hr.attendance.overtime.line'].create(overtime_vals_list)
