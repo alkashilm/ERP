@@ -9,6 +9,7 @@ import { between } from "@html_builder/utils/option_sequence";
 import { WEBSITE_BACKGROUND_OPTIONS, BOX_BORDER_SHADOW } from "@website/builder/option_sequence";
 import { selectElements } from "@html_editor/utils/dom_traversal";
 import { BaseOptionComponent } from "@html_builder/core/utils";
+import { ClassAction } from "@html_builder/core/core_builder_action_plugin";
 
 /**
  * @typedef { Object } CarouselOptionShared
@@ -83,6 +84,9 @@ export class CarouselOptionPlugin extends Plugin {
             SlideCarouselAction,
             ToggleControllersAction,
             ToggleCardImgAction,
+            SetCarouselTypeAction,
+            SetCarouselTimespanAction,
+            SetCarouselDurationAction,
         },
         on_cloned_handlers: this.onCloned.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
@@ -393,6 +397,59 @@ export class ToggleCardImgAction extends BuilderAction {
         const carouselEl = editingElement.closest(".carousel");
         const cardImgEl = carouselEl.querySelector(".o_card_img_wrapper");
         return !!cardImgEl;
+    }
+}
+
+const getTransitionDuration = (el) => {
+    const carouselItemEl = el.querySelector(".carousel-item");
+    return (
+        parseInt(el.style.getPropertyValue("--transition-duration")) ||
+        parseFloat(window.getComputedStyle(carouselItemEl).transitionDuration) * 1000
+    );
+};
+
+export class SetCarouselTypeAction extends ClassAction {
+    static id = "setCarouselType";
+    apply({ editingElement, params: { mainParam: transitionClass } }) {
+        const wasCarouselInstant = editingElement.classList.contains("carousel-instant");
+        if (transitionClass == "carousel-instant" && wasCarouselInstant) {
+            return;
+        } else {
+            const duration = getTransitionDuration(editingElement);
+            const timespan = parseInt(editingElement.dataset.bsInterval);
+            editingElement.dataset.bsInterval = wasCarouselInstant
+                ? timespan + duration
+                : timespan - duration;
+        }
+    }
+}
+
+export class SetCarouselTimespanAction extends BuilderAction {
+    static id = "setCarouselTimespan";
+    apply({ editingElement, value }) {
+        const duration = getTransitionDuration(editingElement);
+        const timespan = parseInt(value);
+        editingElement.dataset.bsInterval = timespan + duration;
+    }
+    getValue({ editingElement }) {
+        const duration = getTransitionDuration(editingElement);
+        const timespan = parseInt(editingElement.dataset.bsInterval);
+        return timespan - duration;
+    }
+}
+
+export class SetCarouselDurationAction extends BuilderAction {
+    static id = "setCarouselDuration";
+    apply({ editingElement, value }) {
+        const duration = getTransitionDuration(editingElement);
+        const timespan = parseInt(editingElement.dataset.bsInterval);
+        const newDuration = parseInt(value);
+        editingElement.dataset.bsInterval = timespan + (newDuration - duration);
+        editingElement.style.setProperty("--transition-duration", value);
+    }
+    getValue({ editingElement }) {
+        const duration = getTransitionDuration(editingElement);
+        return duration;
     }
 }
 
