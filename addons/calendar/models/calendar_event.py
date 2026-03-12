@@ -882,11 +882,6 @@ class CalendarEvent(models.Model):
                     self.env.ref('calendar.calendar_template_meeting_changedate', raise_if_not_found=False),
                     force_send=True,
                 )
-        if not skip_attendee_notification and values.get("active") == False:
-            (notifiable_attendees & previous_attendees)._notify_attendees(
-                self.env.ref('calendar.calendar_template_meeting_cancellation', raise_if_not_found=False),
-                force_send=True,
-            )
 
         # Change base event when the main base event is archived. If it isn't done when trying to modify
         # all events of the recurrence an error can be thrown or all the recurrence can be deleted.
@@ -988,10 +983,6 @@ class CalendarEvent(models.Model):
         for old_event, new_event in zip(self, new_events):
             new_event.write({'partner_ids': [(Command.set(old_event.partner_ids.ids))]})
         return new_events
-
-    def action_cancel(self):
-        self.ensure_one
-        self.active = False
 
     def action_confirm(self):
         self.ensure_one()

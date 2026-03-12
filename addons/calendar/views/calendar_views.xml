@@ -104,9 +104,8 @@
         <field name="arch" type="xml">
             <form string="Meetings" class="o_calendar_event_form_view" js_class="calendar_form">
                 <header>
-                    <button name="action_open_composer" class="btn btn-primary" type="object" string="Send email" invisible="is_draft or not user_can_edit"/>
                     <button name="action_confirm" class="btn btn-primary" type="object" string="Confirm" invisible="not is_draft"/>
-                    <button name="action_cancel" class="btn btn-secondary" type="object" string="Cancel" invisible="is_draft"/>
+                    <button name="action_open_composer" class="btn btn-primary" type="object" string="Send email" invisible="is_draft or not user_can_edit"/>
                 </header>
                 <div invisible="not recurrence_id" class="alert alert-info oe_edit_only" role="status">
                     <label for="recurrence_update" class="me-2">Edit recurring event</label>
