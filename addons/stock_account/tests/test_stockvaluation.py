@@ -2168,6 +2168,45 @@ class TestStockValuation(TestStockValuationCommon):
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).qty_available, 5)
         self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).total_value, 50)
 
+    def test_at_date_average_2(self):
+        """ Make some operations at different dates and make sure that the results of the valuation at
+        date wizard are consistent.
+        """
+
+        now = Datetime.now()
+        date1 = now - timedelta(days=2)
+        date2 = now - timedelta(days=1)
+
+        product = self.product_avco
+        product.standard_price = 10
+        inventory_location = product.property_stock_inventory
+        inventory_location.company_id = self.env.company.id
+
+        # First move is an inventory adjustment
+        with freeze_time(date1):
+            move1 = self.env['stock.move'].create({
+                'location_id': inventory_location.id,
+                'location_dest_id': self.stock_location.id,
+                'product_id': product.id,
+                'product_uom': self.uom.id,
+                'product_uom_qty': 10.0,
+            })
+            move1._action_confirm()
+            move1._action_assign()
+            move1.picked = True
+            move1._action_done()
+
+        # Second move changes AVCO
+        with freeze_time(date2):
+            self._make_in_move(product=product, quantity=10, unit_cost=20)
+
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).total_value, 100)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date1)).avg_cost, 10)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).total_value, 300)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(date2)).avg_cost, 15)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(now)).total_value, 300)
+        self.assertEqual(product.with_context(to_date=Datetime.to_string(now)).avg_cost, 15)
+
     def test_forecast_report_value(self):
         """ Create a SVL for two companies using different currency, and open
         the forecast report. Checks the forecast report use the good currency to
