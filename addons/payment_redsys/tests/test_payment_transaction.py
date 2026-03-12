@@ -59,3 +59,36 @@ class TestPaymentTransaction(RedsysCommon):
         tx = self._create_transaction("redirect")
         tx._apply_updates(self.merchant_parameters)
         self.assertEqual(tx.state, "done")
+
+    def test_payload_preparation_in_payment_with_tokenize(self):
+        """Test that the payload is prepared correctly when the transaction is done with tokenize
+        option enabled."""
+        tx = self._create_transaction(flow="redirect")
+        tx.tokenize = True
+        merchant_parameters = tx._redsys_prepare_merchant_parameters()
+        self.assertEqual(merchant_parameters["DS_MERCHANT_COF_INI"], "S")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_COF_TYPE"], "R")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_IDENTIFIER"], "REQUIRED")
+
+    def test_payload_preparation_in_payment_with_token(self):
+        """Test that the payload is prepared correctly when the transaction is done with token."""
+        tx = self._create_transaction(flow="redirect")
+        token = self._create_token()
+        token.redsys_customer_id = self.customer_id
+        token.provider_ref = self.provider_ref
+        tx.token_id = token
+
+        merchant_parameters = tx._redsys_prepare_merchant_parameters()
+        self.assertEqual(merchant_parameters["DS_MERCHANT_IDENTIFIER"], "test_identifier_123")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_COF_TXNID"], "txn_456")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_COF_TYPE"], "R")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_DIRECTPAYMENT"], "true")
+        self.assertEqual(merchant_parameters["DS_MERCHANT_EXCEP_SCA"], "MIT")
+
+    def test_extract_token_values_maps_fields_correctly(self):
+        """Test that the token values are extracted correctly from the payment data."""
+        tx = self._create_transaction(flow="redirect")
+        token_values = tx._extract_token_values(self.token_merchant_data)
+        self.assertEqual(token_values["redsys_customer_id"], "test_identifier_123")
+        self.assertEqual(token_values["provider_ref"], "txn_456")
+        self.assertEqual(token_values["payment_details"], "0003")
