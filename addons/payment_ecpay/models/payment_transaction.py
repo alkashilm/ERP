@@ -11,7 +11,7 @@ class PaymentTransaction(models.Model):
     _inherit = "payment.transaction"
 
     @api.model
-    def _compute_reference(self, provider_code, prefix=None, separator='-', **kwargs):
+    def _compute_reference(self, provider_code, prefix=None, separator="-", **kwargs):
         """Override of `payment` to ensure that ECPay requirements for references are satisfied.
 
         ECPay requirements for references are as follows:
@@ -29,7 +29,7 @@ class PaymentTransaction(models.Model):
         :return: The unique reference for the transaction.
         :rtype: str
         """
-        if provider_code != 'ecpay':
+        if provider_code != "ecpay":
             return super()._compute_reference(provider_code, prefix=prefix, separator=separator, **kwargs)
 
         prefix = payment_utils.singularize_reference_prefix(separator="", max_length=20)
@@ -49,27 +49,9 @@ class PaymentTransaction(models.Model):
             return super()._get_specific_rendering_values(processing_values)
 
         base_url = self.provider_id.get_base_url()
-        all_payment_methods = {
-            item for sublist in const.PAYMENT_METHODS_MAPPING.values() for item in sublist
-        }
-        ignore_payment_methods = "#".join(
-            all_payment_methods.difference(const.PAYMENT_METHODS_MAPPING[self.payment_method_code])
-        )
-
-        if self.sale_order_ids:
-            item_details = (
-                f"{line.name_short} NT${line.price_unit}X{line.product_uom_qty}"
-                for line in self.sale_order_ids.order_line
-            )
-            item_name = "#".join(item_details)
-        elif self.invoice_ids.invoice_line_ids:
-            item_details = (
-                f"{line.name} NT${line.price_unit}X{line.quantity}"
-                for line in self.invoice_ids.invoice_line_ids
-            )
-            item_name = "#".join(item_details)
-        else:
-            item_name = f"Payment NT${int(self.amount)}X1"
+        all_payment_methods = {item for sublist in const.PAYMENT_METHODS_MAPPING.values() for item in sublist}
+        ignored_payment_methods = "#".join(all_payment_methods.difference(const.PAYMENT_METHODS_MAPPING[self.payment_method_code]))
+        display_name = ", ".join(self.sale_order_ids.mapped("display_name") or self.invoice_ids.mapped("display_name")) or " "
 
         rendering_values = {
             "MerchantID": self.provider_id.ecpay_merchant_id,
@@ -78,19 +60,19 @@ class PaymentTransaction(models.Model):
             "PaymentType": "aio",
             "TotalAmount": int(self.amount),
             "TradeDesc": "ECPay from Odoo",
-            "ItemName": item_name,
-            "ReturnURL": urljoin(base_url, const.PAYMENT_WEBHOOK_ROUTE),
+            "ItemName": display_name,
+            "ReturnURL": urljoin(base_url, const.WEBHOOK_ROUTE),
             "ChoosePayment": "ALL",
             "EncryptType": "1",
-            "Remark": self.invoice_ids.display_name or self.sale_order_ids.display_name or " ",
+            "ClientBackURL": urljoin(base_url, const.PAYMENT_RETURN_ROUTE),
+            "Remark": display_name,
             "OrderResultURL": urljoin(base_url, const.PAYMENT_RETURN_ROUTE),
-            "IgnorePayment": ignore_payment_methods,
+            "IgnorePayment": ignored_payment_methods,
             "Language": payment_utils.get_language_code(
                 self.env.context.get("lang", "en_US"),
                 const.LANGUAGE_CODES_MAPPING,
             ),
         }
-
         rendering_values.update({
             "CheckMacValue": self.provider_id._ecpay_calculate_signature(rendering_values),
             "api_url": self.provider_id._ecpay_get_api_url(),
@@ -129,8 +111,6 @@ class PaymentTransaction(models.Model):
 
         if not return_code:
             self._set_error(self.env._("Received data with missing return code."))
-        elif return_code in const.SUCCESS_CODE_MAPPING["pending"]:
-            self._set_pending()
         elif return_code in const.SUCCESS_CODE_MAPPING["done"]:
             self._set_done()
         else:
@@ -140,5 +120,5 @@ class PaymentTransaction(models.Model):
                     "(return code %(return_code)s; return message %(return_message)s).",
                     return_code=return_code,
                     return_message=return_message,
-                )
+                ),
             )

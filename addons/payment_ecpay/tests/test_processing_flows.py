@@ -20,12 +20,10 @@ class TestProcessingFlows(EcpayCommon, PaymentHttpCommon):
         """Test that receiving a valid webhook notification triggers the processing of the payment
         data."""
         self._create_transaction('redirect', reference="S0000220251104095811")
-        url = self._build_url(const.PAYMENT_WEBHOOK_ROUTE)
+        url = self._build_url(const.WEBHOOK_ROUTE)
         with (
             patch('odoo.addons.payment_ecpay.controllers.main.EcpayController._verify_signature'),
-            patch(
-                'odoo.addons.payment.models.payment_transaction.PaymentTransaction._process'
-            ) as process_mock,
+            patch('odoo.addons.payment.models.payment_transaction.PaymentTransaction._process') as process_mock,
         ):
             self._make_http_post_request(url, data=self.payment_result_data)
         self.assertEqual(process_mock.call_count, 1)
@@ -34,11 +32,9 @@ class TestProcessingFlows(EcpayCommon, PaymentHttpCommon):
     def test_webhook_triggers_signature_check(self):
         """Test that receiving a webhook notification triggers a signature check."""
         self._create_transaction('redirect', reference="S0000220251104095811")
-        url = self._build_url(const.PAYMENT_WEBHOOK_ROUTE)
+        url = self._build_url(const.WEBHOOK_ROUTE)
         with (
-            patch(
-                'odoo.addons.payment_ecpay.controllers.main.EcpayController._verify_signature'
-            ) as signature_check_mock,
+            patch('odoo.addons.payment_ecpay.controllers.main.EcpayController._verify_signature') as signature_check_mock,
             patch('odoo.addons.payment.models.payment_transaction.PaymentTransaction._process'),
         ):
             self._make_http_post_request(url, data=self.payment_result_data)
@@ -48,7 +44,7 @@ class TestProcessingFlows(EcpayCommon, PaymentHttpCommon):
         """Test the verification of a notification with a valid signature."""
         tx = self._create_transaction('redirect')
         self._assert_does_not_raise(
-            Forbidden, EcpayController._verify_signature, self.payment_result_data, tx
+            Forbidden, EcpayController._verify_signature, self.payment_result_data, tx,
         )
 
     @mute_logger('odoo.addons.payment_ecpay.controllers.main')

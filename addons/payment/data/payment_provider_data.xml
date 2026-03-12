@@ -233,7 +233,7 @@
                         ref('payment.payment_method_card'),
                         ref('payment.payment_method_wechat_pay'),
                         ref('payment.payment_method_bank_transfer'),
-                        ref('payment.payment_method_jkopay'),
+                        ref('payment.payment_method_mobile_wallet'),
                         ref('payment.payment_method_7eleven'),
                         ref('payment.payment_method_twqr'),
                 ])]"/>

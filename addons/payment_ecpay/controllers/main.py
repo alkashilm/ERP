@@ -7,6 +7,7 @@ from werkzeug.exceptions import Forbidden
 
 from odoo import http
 from odoo.http import request
+
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.addons.payment_ecpay import const
 
@@ -14,22 +15,22 @@ _logger = get_payment_logger(__name__)
 
 
 class EcpayController(http.Controller):
-    @http.route(
-        const.PAYMENT_RETURN_ROUTE, type="http", auth="public", methods=["POST"], csrf=False, save_session=False
-    )
+    @http.route(const.PAYMENT_RETURN_ROUTE, type="http", auth="public", methods=["GET", "POST"], csrf=False,
+        save_session=False)
     def ecpay_return_from_checkout(self, **data):
         """Process the notification data sent by ECPay after redirection.
 
         :param dict data: The notification data.
         """
-        _logger.info("Handling redirection from ECPay with data:\n%s", pprint.pformat(data))
-        tx_sudo = request.env["payment.transaction"].sudo()._search_by_reference("ecpay", data)
-        if tx_sudo:
-            self._verify_signature(data, tx_sudo)
-            tx_sudo._process("ecpay", data)
+        if data and data.get("SimulatePaid") == "0":
+            _logger.info("Handling redirection from ECPay with data:\n%s", pprint.pformat(data))
+            tx_sudo = request.env["payment.transaction"].sudo()._search_by_reference("ecpay", data)
+            if tx_sudo:
+                self._verify_signature(data, tx_sudo)
+                tx_sudo._process("ecpay", data)
         return request.redirect("/payment/status")
 
-    @http.route(const.PAYMENT_WEBHOOK_ROUTE, type="http", auth="public", methods=["POST"], csrf=False)
+    @http.route(const.WEBHOOK_ROUTE, type="http", auth="public", methods=["POST"], csrf=False)
     def ecpay_webhook(self, **data):
         """Process the notification data sent by ECPay to the webhook.
 
@@ -38,10 +39,13 @@ class EcpayController(http.Controller):
         :rtype: str
         """
         _logger.info("Notification received from ECPay with data:\n%s", pprint.pformat(data))
-        tx_sudo = request.env["payment.transaction"].sudo()._search_by_reference("ecpay", data)
-        if tx_sudo:
-            self._verify_signature(data, tx_sudo)
-            tx_sudo._process("ecpay", data)
+        if data and data.get("SimulatePaid") == "0":
+            tx_sudo = request.env["payment.transaction"].sudo()._search_by_reference("ecpay", data)
+            if tx_sudo:
+                self._verify_signature(data, tx_sudo)
+                tx_sudo._process("ecpay", data)
+        else:
+            _logger.info("Received payment simulation notification from ECPay, skipping processing of the data.")
         return "1|OK"
 
     @staticmethod

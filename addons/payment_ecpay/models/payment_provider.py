@@ -36,7 +36,7 @@ class PaymentProvider(models.Model):
 
     def _get_supported_currencies(self):
         """Override of `payment` to return TWD as the only supported currency."""
-        if self.code != 'ecpay':
+        if self.code != "ecpay":
             return super()._get_supported_currencies()
 
         return super()._get_supported_currencies().filtered(lambda c: c.name == const.SUPPORTED_CURRENCY)
@@ -81,13 +81,13 @@ class PaymentProvider(models.Model):
         safe_characters = '-_.!*()'
         encoding_str = ''.join(encoding_lst)
         encoding_str = quote_plus(encoding_str, safe=safe_characters).lower()
-        return hashlib.sha256(encoding_str.encode('utf-8')).hexdigest().upper()
+        return hashlib.sha256(encoding_str.encode("utf-8")).hexdigest().upper()
 
     # === CONSTRAINT METHODS === #
 
-    @api.constrains('available_currency_ids')
+    @api.constrains("available_currency_ids")
     def _limit_available_currency_ids(self):
-        for provider in self.filtered(lambda p: p.code == 'ecpay'):
+        for provider in self.filtered(lambda p: p.code == "ecpay"):
             if provider.available_currency_ids.filtered(lambda c: c.name not in const.SUPPORTED_CURRENCY):
                 raise ValidationError(self.env._("ECPay only supports TWD."))
 
@@ -95,7 +95,7 @@ class PaymentProvider(models.Model):
 
     def _get_default_payment_method_codes(self):
         """Override of `payment` to return the default payment method codes."""
-        if self.code != 'ecpay':
+        if self.code != "ecpay":
             return super()._get_default_payment_method_codes()
 
         return const.DEFAULT_PAYMENT_METHOD_CODES

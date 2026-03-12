@@ -21,16 +21,12 @@ class TestPaymentTransaction(EcpayCommon):
         """Test that the amount and currency are returned from the payment data."""
         tx = self._create_transaction('redirect')
         amount_data = tx._extract_amount_data(self.payment_result_data)
-        self.assertDictEqual(
-            amount_data, {'amount': self.amount, 'currency_code': self.currency_twd.name}
-        )
+        self.assertDictEqual(amount_data, {'amount': self.amount, 'currency_code': self.currency_twd.name})
 
     def test_extract_reference_finds_reference(self):
         """Test that the transaction reference is found in the payment data."""
         tx = self._create_transaction('redirect', reference="S0000220251104095811")
-        reference = self.env['payment.transaction']._extract_reference(
-            'ecpay', self.payment_result_data
-        )
+        reference = self.env['payment.transaction']._extract_reference('ecpay', self.payment_result_data)
         self.assertEqual(tx.reference, reference)
 
     def test_apply_updates_sets_payment_values(self):

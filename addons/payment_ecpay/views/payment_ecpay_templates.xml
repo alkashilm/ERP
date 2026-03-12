@@ -13,6 +13,7 @@
             <input type="hidden" name="ChoosePayment" t-att-value="ChoosePayment"/>
             <input type="hidden" name="CheckMacValue" t-att-value="CheckMacValue"/>
             <input type="hidden" name="EncryptType" t-att-value="EncryptType"/>
+            <input type="hidden" name="ClientBackURL" t-att-value="ClientBackURL"/>
             <input type="hidden" name="Remark" t-att-value="Remark"/>
             <input type="hidden" name="OrderResultURL" t-att-value="OrderResultURL"/>
             <input type="hidden" name="IgnorePayment" t-att-value="IgnorePayment"/>
