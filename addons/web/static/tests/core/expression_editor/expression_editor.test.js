@@ -502,6 +502,7 @@ test(`date: "in range" operator`, async () => {
         "Year to date",
         "Last 365 days",
         "Date range",
+        "Relative range",
     ]);
 
     await selectValue("last7Days");

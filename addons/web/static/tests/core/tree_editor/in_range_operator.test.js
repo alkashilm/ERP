@@ -225,7 +225,7 @@ test(`"in range" operator: introduction/elimination for datetime fields (generat
             ]),
             tree: condition("datetime_1", "in range", [
                 "datetime",
-                "daterange",
+                "dateRange",
                 "2025-07-02 00:00:00",
                 "2025-07-03 00:00:00",
             ]),
@@ -842,7 +842,7 @@ test(`"in range" operator: introduction/elimination for datetime fields`, async 
             ]),
             tree: condition("datetime_1", "in range", [
                 "datetime",
-                "daterange",
+                "dateRange",
                 "2025-07-02 00:00:00",
                 "2025-07-03 00:00:00",
             ]),

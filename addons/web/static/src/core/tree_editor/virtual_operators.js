@@ -123,6 +123,18 @@ function makeBetween(path, value1, value2) {
     return connector("&", [condition(path, ">=", value1), condition(path, "<=", value2)]);
 }
 
+function makeRelativeBetween(path, value1, value2) {
+    const unit = { week: "w", month: "m", year: "y" }[value2] || "d";
+    const diff = `${Math.abs(value1)}${unit}`;
+
+    let dom = [condition(path, ">=", `today -${diff}`), condition(path, "<=", "today")];
+    if (value1 <= 0) {
+        dom = [condition(path, ">=", "today"), condition(path, "<=", `today +${diff}`)];
+    }
+
+    return connector("&", dom);
+}
+
 function isStrictBetween(c) {
     if (isSimpleAnd(c)) {
         const [
@@ -244,6 +256,8 @@ function eliminateInRangeOperators(tree, options = {}) {
         let tree;
         if (valueType === "dateRange") {
             tree = makeBetween(lastPart, value1, value2);
+        } else if (valueType === "relativeRange") {
+            tree = makeRelativeBetween(lastPart, value1, value2);
         } else {
             const generateSmartDates =
                 "generateSmartDates" in options ? options.generateSmartDates : true;
