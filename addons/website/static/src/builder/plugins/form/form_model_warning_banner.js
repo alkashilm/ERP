@@ -1,5 +1,7 @@
-import { BaseOptionComponent } from "@html_builder/core/utils";
-import { onWillStart, onWillUpdateProps, useState } from "@odoo/owl";
+import { BaseOptionComponent } from "@html_builder/core/base_option_component";
+import { onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { useState } from "@web/owl2/utils";
+import { _t } from "@web/core/l10n/translation";
 
 export class FormModelWarningBanner extends BaseOptionComponent {
     static template = "website.FormModelWarningBanner";
@@ -36,9 +38,12 @@ export class FormModelWarningBanner extends BaseOptionComponent {
             return;
         }
 
-        const hasNoRecords = !field.records?.length;
-        if (hasNoRecords && field.noRecordMessage) {
-            this.state.message = field.noRecordMessage;
+        if (field.name !== "email_to" && field.records.length === 0) {
+            this.state.message =
+                field.noRecordMessage ||
+                _t(
+                    "To be able to use this model in a form, you must first create a record for it."
+                );
             this.state.showWarning = true;
         }
     }

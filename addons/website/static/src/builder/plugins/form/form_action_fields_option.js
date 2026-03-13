@@ -38,15 +38,17 @@ export class FormActionFieldsOption extends BaseOptionComponent {
                 const hiddenField = el.querySelector(
                     `.s_website_form_dnone input[name="${field.name}"]`
                 )?.value;
-                if (!hiddenField && field.records.length > 0) {
-                    this.dependencies.websiteFormOption.addHiddenField(
-                        el,
-                        field.records[0].id,
-                        field.name
-                    );
-                    this.state.showSearchableDropdown = true;
-                } else if (field.records.length === 0 && !hiddenField) {
-                    this.state.showSearchableDropdown = false;
+                if (!hiddenField) {
+                    if (field.records.length > 0) {
+                        this.dependencies.websiteFormOption.addHiddenField(
+                            el,
+                            field.records[0].id,
+                            field.name
+                        );
+                        this.state.showSearchableDropdown = true;
+                    } else {
+                        this.state.showSearchableDropdown = false;
+                    }
                 }
             }
         }
