@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.2alpha1+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-12-29 19:02+0000\n"
-"PO-Revision-Date: 2025-12-06 09:03+0000\n"
+"POT-Creation-Date: 2026-03-17 10:25+0000\n"
+"PO-Revision-Date: 2026-03-17 11:30+0100\n"
 "Last-Translator: \"Noemi Pla Garcia (nopl)\" <nopl@odoo.com>\n"
 "Language-Team: Spanish <https://translate.odoo.com/projects/odoo-18-l10n/"
 "l10n_es_edi_facturae/es/>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.14.3\n"
+"X-Generator: Poedit 3.4.2\n"
 
 #. module: l10n_es_edi_facturae
 #: model_terms:ir.ui.view,arch_db:l10n_es_edi_facturae.corrective_type
@@ -372,11 +372,6 @@ msgstr "Crédito documentario"
 #: model:ir.model.fields.selection,name:l10n_es_edi_facturae.selection__uom_uom__l10n_es_edi_facturae_uom_code__18
 msgid "Dozens"
 msgstr "Docenas"
-
-#. module: l10n_es_edi_facturae
-#: model:ir.model,name:l10n_es_edi_facturae.model_account_tax
-msgid "ETA tax codes mixin"
-msgstr ""
 
 #. module: l10n_es_edi_facturae
 #: model:ir.model.fields.selection,name:l10n_es_edi_facturae.selection__uom_uom__l10n_es_edi_facturae_uom_code__31
@@ -976,6 +971,11 @@ msgid "Special payment"
 msgstr "Especiales"
 
 #. module: l10n_es_edi_facturae
+#: model:ir.model,name:l10n_es_edi_facturae.model_account_tax
+msgid "Tax"
+msgstr ""
+
+#. module: l10n_es_edi_facturae
 #: model:ir.model.fields.selection,name:l10n_es_edi_facturae.selection__account_tax__l10n_es_edi_facturae_tax_type__23
 msgid ""
 "Tax on the production of spent nuclear fuel and radioactive waste from the "
@@ -1092,6 +1092,16 @@ msgstr ""
 #: code:addons/l10n_es_edi_facturae/models/account_move.py:0
 msgid "The product '%s' could not be found."
 msgstr "No se ha podido encontrar el producto '%s'."
+
+#. module: l10n_es_edi_facturae
+#. odoo-python
+#: code:addons/l10n_es_edi_facturae/models/certificate.py:0
+msgid ""
+"This certificate could not be loaded. Please provide the certificate "
+"password."
+msgstr ""
+"No se ha podido cargar el certificado. Por favor, introduce la contraseña "
+"del certificado."
 
 #. module: l10n_es_edi_facturae
 #: model:ir.model.fields.selection,name:l10n_es_edi_facturae.selection__account_move__l10n_es_payment_means__09
