@@ -147,16 +147,16 @@ class TestHrAttendanceUndertime(HttpCase):
 
         self.assertEqual(afternoon_attendance.overtime_status, 'to_approve')
         self.assertAlmostEqual(afternoon_attendance.validated_overtime_hours, 0, 2)
-        self.assertEqual(afternoon_attendance.employee_id.total_overtime, 0)
+        self.assertEqual(afternoon_attendance.employee_id._get_total_overtime(), 0)
 
         afternoon_attendance.action_approve_overtime()
 
         self.assertEqual(afternoon_attendance.overtime_status, 'approved')
         self.assertAlmostEqual(afternoon_attendance.validated_overtime_hours, 3, 2)
-        self.assertAlmostEqual(afternoon_attendance.employee_id.total_overtime, 3, 2)
+        self.assertAlmostEqual(afternoon_attendance.employee_id._get_total_overtime(), 3, 2)
 
         afternoon_attendance.action_refuse_overtime()
-        self.assertEqual(afternoon_attendance.employee_id.total_overtime, 0, 0)
+        self.assertEqual(afternoon_attendance.employee_id._get_total_overtime(), 0, 0)
 
     def test_simple_undertime(self):
         checkin_am = self.env['hr.attendance'].create({
@@ -186,7 +186,7 @@ class TestHrAttendanceUndertime(HttpCase):
         checkin_pm.write({'check_out': datetime(2021, 1, 4, 18, 0)})
         overtime = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id), ('date', '=', date(2021, 1, 4))])
         self.assertAlmostEqual(overtime.duration, 1)
-        self.assertAlmostEqual(self.employee.total_overtime, 1)
+        self.assertAlmostEqual(self.employee._get_total_overtime(), 1)
 
     def test_simple_undertime_multiple_rules(self):
         """ Checks that only the least consequent undertime of the rules is considered."""
@@ -260,8 +260,8 @@ class TestHrAttendanceUndertime(HttpCase):
             'check_out': datetime(2021, 1, 4, 14, 0),
         })
 
-        self.assertEqual(self.employee.total_overtime, -1)
-        self.assertEqual(self.other_employee.total_overtime, 0)
+        self.assertEqual(self.employee._get_total_overtime(), -1)
+        self.assertEqual(self.other_employee._get_total_overtime(), 0)
 
         self.other_employee.ruleset_id = self.ruleset
         self.env['hr.attendance'].create({
@@ -270,8 +270,8 @@ class TestHrAttendanceUndertime(HttpCase):
             'check_out': datetime(2021, 1, 4, 14, 0),
         })
         attendance.unlink()
-        self.assertEqual(self.other_employee.total_overtime, -1)
-        self.assertEqual(self.employee.total_overtime, 0)
+        self.assertEqual(self.other_employee._get_total_overtime(), -1)
+        self.assertEqual(self.employee._get_total_overtime(), 0)
 
     def test_undertime_far_timezones(self):
         # Since dates have to be stored in utc these are the tokyo timezone times for 7-12 / 13-18 (UTC+9)
@@ -288,8 +288,8 @@ class TestHrAttendanceUndertime(HttpCase):
             'check_in': datetime(2021, 1, 4, 17, 0),
             'check_out': datetime(2021, 1, 4, 20, 0),
         })
-        self.assertAlmostEqual(self.jpn_employee.total_overtime, -5, 2)
-        self.assertAlmostEqual(self.honolulu_employee.total_overtime, -5, 2)
+        self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), -5, 2)
+        self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), -5, 2)
 
     def test_undertime_lunch(self):
         self.env['hr.attendance'].create({
@@ -297,7 +297,7 @@ class TestHrAttendanceUndertime(HttpCase):
             'check_in': datetime(2021, 1, 4, 8, 0),
             'check_out': datetime(2021, 1, 4, 13, 0),
         })
-        self.assertEqual(self.employee.total_overtime, -3, 'There should be only -3 since the employee did work through the lunch period.')
+        self.assertEqual(self.employee._get_total_overtime(), -3, 'There should be only -3 since the employee did work through the lunch period.')
 
     def test_undertime_hours_with_multiple_attendance(self):
         m_attendance_1 = self.env['hr.attendance'].create({

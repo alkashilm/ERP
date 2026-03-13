@@ -49,7 +49,6 @@ class HrEmployee(models.Model):
         groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     hours_last_month_display = fields.Char(
         compute='_compute_hours_last_month', groups="hr.group_hr_user")
-    total_overtime = fields.Float(compute='_compute_total_overtime', compute_sudo=True)
     display_extra_hours = fields.Boolean(related='company_id.hr_attendance_display_overtime')
 
     ruleset_id = fields.Many2one(readonly=False, related="version_id.ruleset_id", inherited=True, groups="hr.group_hr_manager")
@@ -91,10 +90,9 @@ class HrEmployee(models.Model):
             elif not employee.attendance_manager_id:
                 employee.attendance_manager_id = False
 
-    @api.depends('attendance_ids.linked_overtime_ids.manual_duration', 'attendance_ids.linked_overtime_ids.status')
-    def _compute_total_overtime(self):
-        for employee in self:
-            employee.total_overtime = sum(ot.manual_duration for ot in employee.attendance_ids.linked_overtime_ids if ot.status == 'approved')
+    def _get_total_overtime(self):
+        self.ensure_one()
+        return sum(self.attendance_ids.mapped('validated_overtime_hours'))
 
     def _compute_hours_last_month(self):
         """
