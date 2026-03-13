@@ -207,6 +207,7 @@ class AccountEdiProxyClientUser(models.Model):
             except AccountEdiProxyError as e:
                 _logger.error('Error while updating PDP participant status: %s', e)
                 continue
+            # proxy_user['pdp_state'] = 'receiver'
 
             if proxy_user['pdp_state'] in ('pending', 'receiver', 'rejected'):
                 edi_user.company_id.l10n_fr_pdp_proxy_state = proxy_user['pdp_state']

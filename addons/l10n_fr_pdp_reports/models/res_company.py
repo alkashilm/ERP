@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 
-PDP_SENDER_DEFAULT = '0129'
 
 
 class ResCompany(models.Model):
@@ -9,11 +8,6 @@ class ResCompany(models.Model):
     l10n_fr_pdp_reports_enabled = fields.Boolean(
         string="Enable PDP E-reporting",
         help="Activate Flux 10 e-reporting generation for this company.",
-    )
-    l10n_fr_pdp_sender_id = fields.Char(
-        string="PDP Sender Matricule",
-        help="Sender matricule (TT-8), expected to be 4 characters for Flux 10 headers.",
-        default=PDP_SENDER_DEFAULT,
     )
     l10n_fr_pdp_declarant_siren = fields.Char(
         string="PDP Declarant SIREN Override",
@@ -95,8 +89,5 @@ class ResCompany(models.Model):
         if 'l10n_fr_pdp_reports_enabled' in vals:
             enabled = self.filtered(lambda c: c.l10n_fr_pdp_reports_enabled and c.country_code == 'FR')
             enabled._l10n_fr_pdp_ensure_journal()
-            missing_sender = enabled.filtered(lambda c: not c.l10n_fr_pdp_sender_id)
-            if missing_sender:
-                missing_sender.write({'l10n_fr_pdp_sender_id': PDP_SENDER_DEFAULT})
 
         return res

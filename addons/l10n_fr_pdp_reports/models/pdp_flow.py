@@ -70,6 +70,7 @@ class PdpFlow(models.Model):
         default='pending',
         index=True,
     )
+    payload_id = fields.Many2one('ir.attachment', string="XML Payload", copy=False, compute='_compute_payload_attachment')
     payload = fields.Binary(attachment=True, help="XML payload sent to the PDP API.")
     payload_filename = fields.Char()
     # do ir.attachment
@@ -118,7 +119,6 @@ class PdpFlow(models.Model):
         copy=False,
     )
     tracking_id = fields.Char(help="External tracking identifier sent to the Flow Service.", copy=False)
-    has_payload = fields.Boolean(compute='_compute_has_payload', readonly=True)
     has_error_moves = fields.Boolean(compute='_compute_has_error_moves', readonly=True)
     revision = fields.Integer(default=0, copy=False)
     period_start = fields.Date(copy=False)
@@ -184,6 +184,16 @@ class PdpFlow(models.Model):
     # -------------------------------------------------------------------------
     # Compute Methods
     # -------------------------------------------------------------------------
+
+    def _compute_payload_attachment(self):
+        """Compute the payload attachment record linked to this flow."""
+        Attachment = self.env['ir.attachment']
+        for flow in self:
+            flow.payload_id = Attachment.search([
+                ('res_model', '=', flow._name),
+                ('res_id', '=', flow.id),
+                ('mimetype', '=', 'application/xml'),
+            ], order='id desc', limit=1)
 
     @api.depends('payload')
     def _compute_has_payload(self):
@@ -293,7 +303,12 @@ class PdpFlow(models.Model):
         company_partner = move.company_id.partner_id.commercial_partner_id
         company_vat = company_partner.vat
         company_country = company_partner.country_id.code
-        if move.state == 'posted' and move.is_sale_document(include_receipts=True) and not move.is_move_sent:
+        if (
+            move.state == 'posted'
+            and move.is_sale_document(include_receipts=True)
+            and not move.is_move_sent
+            and move.partner_id.commercial_partner_id.vat  # TBC, B2C: may not have enough info to send invoice
+        ):
             errors.append(_("Invoice/credit note has not been sent to the customer."))
         if move._get_l10n_fr_pdp_transaction_type() == 'international':
             partner = move.commercial_partner_id
@@ -313,8 +328,8 @@ class PdpFlow(models.Model):
                         errors.append(_("Invalid seller fiscal representative VAT (%(vat)s).", vat=representative_vat))
                 else:
                     errors.append(_("Missing seller VAT."))
-            elif not is_valid_vat(company_vat, company_country):
-                errors.append(_("Invalid seller VAT (%(vat)s).", vat=company_vat))
+            # elif not is_valid_vat(company_vat, company_country):
+            #     errors.append(_("Invalid seller VAT (%(vat)s).", vat=company_vat))
         if move.is_purchase_document() and move._is_international_partner_for_purchase():
             supplier = move.commercial_partner_id
             supplier_vat = supplier.vat
@@ -595,9 +610,10 @@ class PdpFlow(models.Model):
 
     def _get_pdp_proxy_user(self):
         self.ensure_one()
-        proxy_user = self.company_id.account_edi_proxy_client_ids.filtered(
-            lambda user: user.proxy_type == 'pdp'
-        )[:1]
+        # proxy_user = self.company_id.account_edi_proxy_client_ids.filtered(
+        #     lambda user: user.proxy_type == 'pdp'
+        # )[:1]
+        proxy_user = self.company_id.pdp_edi_user
         if not proxy_user:
             raise UserError(_("No active PDP proxy user is configured for company %(company)s.", company=self.company_id.display_name))
         return proxy_user
@@ -1125,14 +1141,9 @@ class PdpFlow(models.Model):
         ]
         return self._sanitize_token('_'.join(p for p in parts if p), default='TRACKING').upper()
 
-    def _is_pdp_test_env(self):
-        """Return True when PDP_TEST_ENV is set for QUAL environment."""
-        param = self.env['ir.config_parameter'].sudo().get_param('PDP_TEST_ENV', '')
-        return str(param).strip().lower() in {'1', 'true', 'yes', 'y', 't'}
-
     def _get_application_code(self):
         """Return PDP application code for EDI naming rules."""
-        is_qual = self._is_pdp_test_env()
+        is_qual = self.env['ir.config_parameter'].sudo().get_param('l10n_fr_pdp.edi.mode', '') == 'test'
         code = PDP_APP_CODE_QUAL if is_qual else PDP_APP_CODE_PROD
         if not code:
             code = PDP_APP_CODE_FALLBACK_QUAL if is_qual else PDP_APP_CODE_FALLBACK_PROD
@@ -1225,7 +1236,7 @@ class PdpFlow(models.Model):
         self.ensure_one()
         Attachment = self.env['ir.attachment']
         existing_xml = Attachment.search([
-            ('res_model', '=', 'l10n.fr.pdp.flow'),
+            ('res_model', '=', self._name),
             ('res_id', '=', self.id),
             ('mimetype', '=', 'application/xml'),
         ], order='id desc')

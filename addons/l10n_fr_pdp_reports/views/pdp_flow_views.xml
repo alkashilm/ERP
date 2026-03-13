@@ -85,7 +85,6 @@
                             <field name="state" string="Status" readonly="1"/>
                             <field name="transmission_type" string="Transmission type" readonly="1"
                                    help="Type of transmission per Flux 10 v1.2: IN (Initial) or RE (Rectificative). No references to previous flows in v1.2."/>
-                            <field name="company_id" string="Company" readonly="1"/>
                         </group>
                         <group>
                             <field name="period_start" string="Start date" readonly="1"/>

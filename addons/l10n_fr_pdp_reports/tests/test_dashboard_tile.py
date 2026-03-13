@@ -18,7 +18,7 @@ class TestPdpDashboardTile(PdpTestCommon):
         base_data = journal._get_journal_dashboard_data_batched()[journal.id]
         self.assertTrue(base_data.get('pdp_is_ereporting_journal'))
 
-        self.company.l10n_fr_pdp_enabled = False
+        self.company.l10n_fr_pdp_reports_enabled = False
         disabled_data = journal._get_journal_dashboard_data_batched()[journal.id]
         self.assertFalse(disabled_data.get('pdp_is_ereporting_journal'))
 

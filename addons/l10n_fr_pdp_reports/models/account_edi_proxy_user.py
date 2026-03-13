@@ -1,6 +1,7 @@
 import uuid
 
 from odoo import models
+from odoo.exceptions import UserError
 
 DEMO_ENDPOINTS = {  # pdp reports specific endpoints not already mocked by l10n_fr_pdp demo utils
     '/api/pdp/1/participant_status': lambda params: {},
@@ -15,7 +16,7 @@ class AccountEdiProxyClientUser(models.Model):
     _inherit = 'account_edi_proxy_client.user'
 
     def _call_pdp_proxy(self, endpoint, params=None):
-        if self.env.company._get_peppol_edi_mode() == 'demo' and endpoint in DEMO_ENDPOINTS:
+        if self.env.company._get_pdp_edi_mode() == 'demo' and endpoint in DEMO_ENDPOINTS:
             self.ensure_one()
             if self.proxy_type != 'pdp':
                 raise UserError(_('EDI user should be of type PDP'))

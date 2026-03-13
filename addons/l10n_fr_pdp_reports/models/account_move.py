@@ -13,9 +13,9 @@ class AccountMove(models.Model):
 
     l10n_fr_pdp_flow_ids = fields.Many2many(
         comodel_name='l10n.fr.pdp.flow',
-        # relation='l10n_fr_pdp_flow_move_rel',
-        # column1='move_id',
-        # column2='flow_id',
+        relation='l10n_fr_pdp_flow_move_rel',
+        column1='move_id',
+        column2='flow_id',
         string="PDP Flows",
         readonly=True,
         copy=False,
@@ -39,6 +39,8 @@ class AccountMove(models.Model):
         string="PDP Invoice Reference Override",
         help="Override the invoice identifier used in Flux 10 payloads (test datasets or specific mappings).",
     )
+    # BT-3 ->
+    # FA213746_20260122_095935.pdf P40
     l10n_fr_pdp_bt3_code = fields.Char(
         string="PDP BT-3 Invoice Type Code",
         help="Invoice type code (BT-3) used to map TT-21 in Flux 10.1.",

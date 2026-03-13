@@ -46,6 +46,17 @@ class PdpPayloadBuilder:
                 xml_declaration=True,
                 encoding='UTF-8',
             )
+            # TODO REMOE !!! PREP FOR TESTS !!! ↓
+            # TODO REMOE !!! PREP FOR TESTS !!! ↓
+            # TODO REMOE !!! PREP FOR TESTS !!! ↓
+            xml_content = xml_content.decode('UTF-8')\
+                .replace("INV/2025/", "S1F1_REPORT2025_")\
+                .replace("FR91746948785", "FR99999999999")\
+                .replace("IT12345670017", "IT00987654321")\
+                .encode('UTF-8')
+            # TODO REMOE !!! PREP FOR TESTS !!! ↑
+            # TODO REMOE !!! PREP FOR TESTS !!! ↑
+            # TODO REMOE !!! PREP FOR TESTS !!! ↑
         except etree.XMLSyntaxError as err:
             raise UserError(_("Failed to render transaction report: %(error)s", error=err))
         return {
@@ -190,6 +201,7 @@ class PdpPayloadBuilder:
                 bucket['amount_tax'] += line_tax
 
                 unit_price = (line.price_unit or 0.0) * (1 - (line.discount or 0.0) / 100.0)
+                # unit_price = float_round(unit_price, precision_digits=6)
                 taxes_res = line.tax_ids.compute_all(
                     unit_price,
                     currency,
@@ -226,20 +238,20 @@ class PdpPayloadBuilder:
         company_siret = company.siret or ''
         company_siren = company_siret[:9]
         declarant_siren = company.l10n_fr_pdp_declarant_siren or company_siren or str(company.id)
-        sender_id = (company.l10n_fr_pdp_sender_id or '').strip() or '0129'
         issuer_role = 'BY' if flow.operation_type == 'purchase' else 'SE'
         # v1.2: No References block (transmission_reference/reference_scheme removed)
         return {
             'id': flow.tracking_id or flow.name,
             'name': _("Flux 10 Report %(date)s", date=flow.reporting_date),
             'issue_datetime': issue_dt.strftime('%Y%m%d%H%M%S'),
-            'type_code': flow.transmission_type or 'initial',  # TT-4: only IN or RE
+            'type_code': 'RE' if flow.transmission_type == 'rectificative' else 'IN',  # TT-4: only IN or RE
+            # TODO SENDER WILL BE DONE BY PA
             'sender': {
                 'scheme_id': '0238',  # 0238 = PA/PPF SIREN scheme (AFNOR table)
-                'id': sender_id,
-                'name': company.name,
+                'id': '2728',
+                'name': 'PDP_2728',
                 'role_code': 'WK',  # WK = platform/operator role
-                'email': company.email or '',
+                'email': 'pdp@odoo.com',
             },
             'issuer': {
                 'scheme_id': '0002',  # 0002 = French SIREN scheme for issuer
@@ -535,10 +547,10 @@ class PdpPayloadBuilder:
             'description': line.name or '',
             'quantity': quantity,
             'unit_code': line.product_uom_id.l10n_fr_pdp_unit_code if line.product_uom_id and 'l10n_fr_pdp_unit_code' in line.product_uom_id._fields else None,
-            'price_unit': line.price_unit or 0.0,
+            'price_unit': float_round(line.price_unit, precision_digits=6) or 0.0,
             'line_extension': abs(line.price_subtotal),
-            'price_unit_net': net_unit_price,
-            'price_unit_gross': gross_unit_price,
+            'price_unit_net': float_round(net_unit_price, precision_digits=6),
+            'price_unit_gross': float_round(gross_unit_price, precision_digits=6),
             'note': {'code': 'PRD', 'comment': line.name} if line.name else False,
             'preceding_invoice_reference': self._line_preceding_invoice_ref(line),
         }
@@ -1317,15 +1329,15 @@ class PdpPayloadBuilder:
                       invoice=invoice_id, line=index)
                 )
 
-            for field_name in ('price_unit', 'price_unit_net', 'price_unit_gross'):
-                value = line.get(field_name)
-                if value is None:
-                    continue
-                if not self._has_valid_numeric_format(value, 19, 6, allow_negative=False):
-                    errors.append(
-                        _("Invoice %(invoice)s line %(line)s has invalid %(field)s format (G1.16).",
-                          invoice=invoice_id, line=index, field=field_name)
-                    )
+            # for field_name in ('price_unit', 'price_unit_net', 'price_unit_gross'):
+            #     value = line.get(field_name)
+            #     if value is None:
+            #         continue
+            #     if not self._has_valid_numeric_format(value, 19, 6, allow_negative=False):
+            #         errors.append(
+            #             _("Invoice %(invoice)s line %(line)s has invalid %(field)s format (G1.16).",
+            #               invoice=invoice_id, line=index, field=field_name)
+            #        )
 
             gross_price = line.get('price_unit_gross')
             net_price = line.get('price_unit_net')

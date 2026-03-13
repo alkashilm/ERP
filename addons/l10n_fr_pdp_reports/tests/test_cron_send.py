@@ -10,7 +10,7 @@ from .common import PdpTestCommon
 @tagged('post_install', 'post_install_l10n', '-at_install')
 class TestPdpCronSend(PdpTestCommon):
     def test_in_flow_sent_on_window_start_only(self):
-        """Ready IN flow stays ready before window and auto-sends on window day."""
+        """Ready initial flow stays ready before window and auto-sends on window day."""
         self.company.l10n_fr_pdp_periodicity = 'monthly'
         invoice_date = fields.Date.from_string('2025-01-15')
         self._create_invoice(sent=True, date_val=invoice_date)
@@ -76,28 +76,28 @@ class TestPdpCronSend(PdpTestCommon):
         flow.invalidate_recordset(['state', 'error_move_ids'])
 
         self.assertTrue(correction, 'Correction flow should be spawned for invalid invoices')
-        self.assertEqual(correction.transmission_type, 'RE')
+        self.assertEqual(correction.transmission_type, 'rectificative')
         self.assertTrue(correction.is_correction)
-        # v1.2: keep the excluded set on the IN flow (it drives invoice statuses)
+        # v1.2: keep the excluded set on the initial flow (it drives invoice statuses)
         self.assertIn(invalid_invoice, flow.error_move_ids)
-        # v1.2: RE is always a full replacement payload (never a delta)
+        # v1.2: rectificative is always a full replacement payload (never a delta)
         self.assertEqual(correction.move_ids.sorted('id'), flow.move_ids.sorted('id'))
         self.assertIn(invalid_invoice, correction.error_move_ids)
-        self.assertEqual(correction.state, 'pending', 'RE flow should wait until errors are fixed before it becomes ready')
+        self.assertEqual(correction.state, 'pending', 'rectificative flow should wait until errors are fixed before it becomes ready')
 
     def test_in_waits_for_window_while_re_sends_immediately(self):
-        """IN waits for window; subsequent RE sends immediately when ready."""
+        """initial waits for window; subsequent rectificative sends immediately when ready."""
         inv = self._create_invoice(sent=True)
         flow_in = self._aggregate_company().filtered(lambda f: f.report_kind == 'transaction')[:1]
-        self.assertEqual(flow_in.transmission_type, 'IN')
+        self.assertEqual(flow_in.transmission_type, 'initial')
         early = fields.Date.from_string('2025-01-05')
         with patch('odoo.fields.Date.context_today', return_value=early):
             self.env['l10n.fr.pdp.flow']._cron_send_ready_flows()
         flow_in.invalidate_recordset(['state', 'transport_identifier'])
-        self.assertEqual(flow_in.state, 'ready', 'IN should wait for its window')
+        self.assertEqual(flow_in.state, 'ready', 'initial should wait for its window')
         self.assertFalse(flow_in.transport_identifier)
 
-        # Send IN then add a new invoice to produce CO ready to send immediately
+        # Send initial then add a new invoice to produce CO ready to send immediately
         with patch('odoo.fields.Date.context_today', return_value=flow_in._compute_deadline_window(flow_in.period_end)[1]):
             self.env['l10n.fr.pdp.flow']._cron_send_ready_flows()
         flow_in.invalidate_recordset(['state', 'transport_identifier'])
@@ -105,14 +105,14 @@ class TestPdpCronSend(PdpTestCommon):
 
         self._create_invoice(sent=True, date_val=inv.invoice_date)
         flow_re = self._aggregate_company().filtered(
-            lambda f: f.report_kind == 'transaction' and f.id != flow_in.id and f.transmission_type == 'RE',
+            lambda f: f.report_kind == 'transaction' and f.id != flow_in.id and f.transmission_type == 'rectificative',
         )[:1]
-        self.assertTrue(flow_re, 'RE flow should be created for new moves in the period')
+        self.assertTrue(flow_re, 'rectificative flow should be created for new moves in the period')
         self.assertTrue(flow_re.is_correction)
         with patch('odoo.fields.Date.context_today', return_value=fields.Date.from_string('2025-01-22')):
             self.env['l10n.fr.pdp.flow']._cron_send_ready_flows()
         flow_re.invalidate_recordset(['state', 'transport_identifier'])
-        self.assertIn(flow_re.state, {'ready', 'completed', 'sent'}, 'RE should send immediately')
+        self.assertIn(flow_re.state, {'ready', 'completed', 'sent'}, 'rectificative should send immediately')
         # transport_identifier may be empty with mock gateway
 
     def test_error_flow_only_sends_on_last_day(self):
@@ -182,7 +182,7 @@ class TestPdpCronSend(PdpTestCommon):
             'name': "No PDP",
             'country_id': self.env.ref('base.fr').id,
             'currency_id': self.env.ref('base.EUR').id,
-            'l10n_fr_pdp_enabled': False,
+            'l10n_fr_pdp_reports_enabled': False,
         })
         # Handle account_asset module if installed
         account_vals = {}
@@ -237,7 +237,7 @@ class TestPdpCronSend(PdpTestCommon):
         self.assertFalse(flows_other, 'Cron should not generate flows for companies without PDP enabled')
 
     def test_bimonthly_window_sends_on_twenty_fifth(self):
-        """Bimonthly IN flows send on window start when ready."""
+        """Bimonthly initial flows send on window start when ready."""
         self.company.l10n_fr_pdp_periodicity = 'bimonthly'
         inv_date = fields.Date.from_string('2025-01-10')
         self._create_invoice(sent=True, date_val=inv_date)

@@ -105,7 +105,7 @@ class PdpFlowAggregator(models.AbstractModel):
             _logger.info('Skipping %s invoices outside PDP scope for company %s: %s', len(skipped), company.id, preview)
 
         def _is_reported(move):
-            sent_flows = move.l10n_fr_pdp_flow_ids.filtered(lambda f: f.state in self._SENT_STATES)
+            sent_flows = move.l10n_fr_pdp_flow_ids.filtered(lambda f: f.state in FLOW_SENT_STATES)
             return bool(sent_flows) and any(move not in f.error_move_ids for f in sent_flows)
 
         return eligible.filtered(lambda m: not _is_reported(m))
