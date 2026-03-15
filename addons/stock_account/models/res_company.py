@@ -143,7 +143,9 @@ class ResCompany(models.Model):
 
     def _get_accounts_by_product(self, products=None):
         if not products:
-            products = self.env['product.product'].with_company(self).search([('is_storable', '=', True)])
+            products = self.env['product.product'].with_company(self).search_fetch([('is_storable', '=', True)], ['product_tmpl_id', 'total_value', 'qty_available', 'standard_price'])
+            products.product_tmpl_id.fetch(['categ_id', 'property_account_income_id', 'property_account_expense_id', 'lot_valuated', 'uom_id', 'type'])
+            products.product_tmpl_id.categ_id.fetch(['property_account_income_categ_id', 'property_account_expense_categ_id', 'property_stock_valuation_account_id', 'parent_id'])
 
         accounts_by_product = {}
         for product in products:
