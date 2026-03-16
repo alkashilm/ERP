@@ -1488,8 +1488,13 @@ class Website(models.CachedModel):
         """ Render the template. If website is enabled on request, then extend rendering context with website values. """
         self.ensure_one()
 
-        self = self.with_context(website_id=self.id)
-        view = self.env['ir.ui.view']._get_template_view(template).sudo()
+        user = self.env.user
+        IrUiView = self.env['ir.ui.view'].with_context(website_id=self.id)
+        IrHttp = self.env['ir.http'].with_context(website_id=self.id)
+
+        view = IrUiView._get_template_view(template).sudo()
+        if isinstance(template, int) and view.key:
+            view = IrUiView._get_template_view(view.key).sudo()
         view._handle_visibility(do_raise=True)
 
         if values is None:
@@ -1497,19 +1502,19 @@ class Website(models.CachedModel):
         if 'main_object' not in values:
             values['main_object'] = view
 
-        editable = self.env.user.has_group('website.group_website_designer')
-        has_group_restricted_editor = self.env.user.has_group('website.group_website_restricted_editor')
+        editable = user.has_group('website.group_website_designer')
+        has_group_restricted_editor = user.has_group('website.group_website_restricted_editor')
         if not editable and has_group_restricted_editor and 'main_object' in values:
             try:
-                main_object = values['main_object'].with_user(self.env.user.id)
+                main_object = values['main_object'].with_user(user.id)
                 self._check_user_can_modify(main_object)
                 editable = True
             except AccessError:
                 pass
-        translatable = has_group_restricted_editor and self.env.context.get('lang') != self.env['ir.http']._get_default_lang().code
+        translatable = has_group_restricted_editor and self.env.context.get('lang') != IrHttp._get_default_lang().code
         editable = editable and not translatable
 
-        if has_group_restricted_editor and self.env.user.has_group('website.group_multi_website'):
+        if has_group_restricted_editor and user.has_group('website.group_multi_website'):
             values['multi_website_websites_current'] = lazy(lambda: self.name)
             values['multi_website_websites'] = lazy(lambda: [
                 {'website_id': website.id, 'name': website.name, 'domain': website.domain}
@@ -1520,7 +1525,7 @@ class Website(models.CachedModel):
             values['multi_website_companies_current'] = lazy(lambda: {'company_id': cur_company.id, 'name': cur_company.name})
             values['multi_website_companies'] = lazy(lambda: [
                 {'company_id': comp.id, 'name': comp.name}
-                for comp in self.env.user.company_ids if comp != cur_company
+                for comp in user.company_ids if comp != cur_company
             ])
 
         # update values
@@ -1555,7 +1560,7 @@ class Website(models.CachedModel):
                 # will add the branding on fields (into values)
                 context['inherit_branding_auto'] = True
 
-        return self.env['ir.qweb'].with_context(**context)._render(template, values)
+        return self.env['ir.qweb'].with_context(**context)._render(view.id, values)
 
     @api.model
     def is_view_active(self, key):
