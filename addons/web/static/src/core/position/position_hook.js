@@ -41,6 +41,7 @@ export const POSITION_BUS = Symbol("position-bus");
 export function usePosition(refName, getTarget, options = {}) {
     const ref = useRef(refName);
     let lock = false;
+    let lastSolution = null;
     const update = () => {
         const targetEl = getTarget();
         if (!ref.el || !targetEl?.isConnected || lock) {
@@ -53,7 +54,11 @@ export function usePosition(refName, getTarget, options = {}) {
         if (solution.direction !== "center") {
             options.position = `${solution.direction}-${solution.variant}`; // memorize last position
         }
-        options.onPositioned?.(ref.el, solution);
+
+        if (JSON.stringify(solution) !== lastSolution) {
+            lastSolution = JSON.stringify(solution);
+            options.onPositioned?.(ref.el, solution);
+        }
     };
 
     const component = useComponent();
@@ -78,6 +83,8 @@ export function usePosition(refName, getTarget, options = {}) {
     }
 
     const throttledUpdate = useThrottleForAnimation(() => bus.trigger("update"));
+    const mutationObserver = new MutationObserver(() => throttledUpdate());
+
     useLayoutEffect(() => {
         // Reposition
         bus.trigger("update");
@@ -113,6 +120,10 @@ export function usePosition(refName, getTarget, options = {}) {
             for (const document of documents) {
                 document.addEventListener("scroll", scrollListener, { capture: true });
                 document.addEventListener("load", throttledUpdate, { capture: true });
+                mutationObserver.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                });
             }
             window.addEventListener("resize", throttledUpdate);
             return () => {
@@ -121,6 +132,7 @@ export function usePosition(refName, getTarget, options = {}) {
                     document.removeEventListener("load", throttledUpdate, { capture: true });
                 }
                 window.removeEventListener("resize", throttledUpdate);
+                mutationObserver.disconnect();
             };
         }
     });
