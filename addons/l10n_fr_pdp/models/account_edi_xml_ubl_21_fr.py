@@ -1,6 +1,7 @@
 from odoo import _, models
 
 from odoo.addons.account_edi_ubl_cii.models.account_edi_xml_ubl_20 import UBL_NAMESPACES
+from odoo.addons.account_edi_ubl_cii.models.account_edi_common import FloatFmt
 
 # PDP_CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0'  # Not accepted by SuperPDP due to missing validator
 PDP_CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017'
@@ -40,6 +41,9 @@ class AccountEdiXmlUbl21Fr(models.AbstractModel):
             if not partner.siret:
                 constraints[f"ubl_21_fr_{partner_type}_siret_required"] = _("The following partner's SIRET is missing: %s", partner.display_name)
 
+        if 'refund' in vals['invoice'].move_type and not (invoice.reversed_entry_id.name or invoice.reversed_entry_id.invoice_date):
+                constraints[f"ubl_21_fr_{partner_type}_refund_invoice_reference"] = _("The original move's name or issue date are missing: %s", vals['invoice'].name)
+
         return constraints
 
     def _import_retrieve_partner_vals(self, tree, role):
@@ -71,9 +75,27 @@ class AccountEdiXmlUbl21Fr(models.AbstractModel):
 
     def _add_invoice_header_nodes(self, document_node, vals):
         # EXTENDS account.edi.xml.ubl_21
+        invoice = vals['invoice']
         super()._add_invoice_header_nodes(document_node, vals)
+
+        # TODO: B1 = goods , S1 = services
+        # Les valeurs autorisées pour le Cadre (Mode de Facturation) sont:
+        # B1 : Dépôt d'une facture de bien
+        # S1 : Dépôt d'une facture de prestation de service
+        # M1 : Dépôt d'une facture double (livraison de bien et services qui ne sont pas accessoires l'une de l'autre)
+        # B2 : Dépôt d'une facture de bien déjà payée
+        # S2 : Dépôt d'une facture de prestation de service déjà payée
+        # M2 : Dépôt d'une facture double déjà payée
+        # B4 : Dépôt d'une facture définitive (après acompte) de bien
+        # S4 : Dépôt d'une facture définitive (après acompte) de service
+        # M4 : Dépôt d'une facture définitive (après acompte) double
+        # S5 : Dépôt par un sous-traitant d’une facture de prestation de service
+        # S6 : Dépôt par un cotraitant d’une facture de prestation de service
+        # B7 : Dépôt d'une facture de bien ayant fait l'objet d'un e-reporting (TVA déjà collectée)
+        # S7 : Dépôt d'une facture de prestation de service ayant fait l'objet d'un e-reporting (TVA déjà collectée)
+
         profile_id = {
-            'invoice': 'B1',
+            'invoice': 'S1',
             'credit_note': 'S1',
         }.get(vals['document_type'])
         document_node.update({
@@ -92,6 +114,15 @@ class AccountEdiXmlUbl21Fr(models.AbstractModel):
             document_node['cbc:Note'].append({
                 '_text': f"#{code}#{default_content}",
             })
+
+        # Règles de gestion G1.52
+        if 'refund' in invoice.move_type:
+            document_node['cac:BillingReference'] = {
+                'cac:InvoiceDocumentReference': {
+                    'cbc:ID': {'_text': invoice.reversed_entry_id.name},
+                    'cbc:IssueDate': {'_text': invoice.reversed_entry_id.invoice_date},
+                }
+            }
 
         # TODO:after_certification: Remove
         if self.env['ir.config_parameter'].sudo().get_param('l10n_fr_pdp.superpdp_refuse', 'no') == 'yes':
@@ -170,4 +201,32 @@ class AccountEdiXmlUbl21Fr(models.AbstractModel):
             'cbc:CompanyID': {
                 '_text': siren, 'schemeID': '0002',
             },
+        }
+
+    def _add_invoice_line_price_nodes(self, line_node, vals):
+        # OVERRIDE
+        base_line = vals['base_line']
+        ubl_values = base_line['_ubl_values']
+
+        # TODO: do we support this?
+        line_node['cac:Price'] = {
+            'cbc:PriceAmount': {
+                '_text': FloatFmt(ubl_values['price_amount_currency'], min_dp=1, max_dp=6),
+                'currencyID': vals['currency_name'],
+            },
+            'cac:AllowanceCharge': {
+                "cbc:ChargeIndicator": [{
+                    "_text": 'false',
+                }],
+                # Discount amount
+                "cbc:Amount": [{
+                    "_text": FloatFmt(0, min_dp=1, max_dp=6),
+                    "currencyID": vals['currency_name'],
+                }],
+                # Pre-discount amount
+                'cbc:BaseAmount': {
+                    '_text': FloatFmt(ubl_values['price_amount_currency'], min_dp=1, max_dp=6),
+                    'currencyID': vals['currency_name'],
+                },
+            }
         }

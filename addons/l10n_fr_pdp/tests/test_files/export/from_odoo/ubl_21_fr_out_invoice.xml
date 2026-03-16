@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
-  <cbc:ProfileID>B1</cbc:ProfileID>
+  <cbc:ProfileID>S1</cbc:ProfileID>
   <cbc:ID>INV/2017/00001</cbc:ID>
   <cbc:IssueDate>2017-01-01</cbc:IssueDate>
   <cbc:DueDate>2017-02-28</cbc:DueDate>
@@ -24,7 +24,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0225">968515759_96851575905899</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID schemeID="0002">968515759</cbc:ID>
+        <cbc:ID schemeID="0009">96851575905899</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>company_1_data</cbc:Name>
@@ -57,7 +57,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0225">968515759_96851575905823</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID schemeID="0002">968515759</cbc:ID>
+        <cbc:ID schemeID="0009">96851575905823</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>SUPER FRENCH PARTNER</cbc:Name>
@@ -162,6 +162,11 @@
     </cac:Item>
     <cac:Price>
       <cbc:PriceAmount currencyID="EUR">500.0</cbc:PriceAmount>
+      <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:Amount currencyID="EUR">0.0</cbc:Amount>
+        <cbc:BaseAmount currencyID="EUR">500.0</cbc:BaseAmount>
+      </cac:AllowanceCharge>
     </cac:Price>
   </cac:InvoiceLine>
   <cac:InvoiceLine>
@@ -181,6 +186,11 @@
     </cac:Item>
     <cac:Price>
       <cbc:PriceAmount currencyID="EUR">1000.0</cbc:PriceAmount>
+      <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:Amount currencyID="EUR">0.0</cbc:Amount>
+        <cbc:BaseAmount currencyID="EUR">1000.0</cbc:BaseAmount>
+      </cac:AllowanceCharge>
     </cac:Price>
   </cac:InvoiceLine>
 </Invoice>

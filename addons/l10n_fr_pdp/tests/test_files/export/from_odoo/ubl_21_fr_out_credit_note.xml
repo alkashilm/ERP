@@ -13,6 +13,12 @@
   <cac:OrderReference>
     <cbc:ID>Reversal of: INV/2017/00001</cbc:ID>
   </cac:OrderReference>
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>INV/2017/00001</cbc:ID>
+      <cbc:IssueDate>2017-01-01</cbc:IssueDate>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>
   <cac:AdditionalDocumentReference>
     <cbc:ID>RINV_2024_00001.pdf</cbc:ID>
     <cac:Attachment>
@@ -23,7 +29,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0225">968515759_96851575905899</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID schemeID="0002">968515759</cbc:ID>
+        <cbc:ID schemeID="0009">96851575905899</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>company_1_data</cbc:Name>
@@ -56,7 +62,7 @@
     <cac:Party>
       <cbc:EndpointID schemeID="0225">968515759_96851575905823</cbc:EndpointID>
       <cac:PartyIdentification>
-        <cbc:ID schemeID="0002">968515759</cbc:ID>
+        <cbc:ID schemeID="0009">96851575905823</cbc:ID>
       </cac:PartyIdentification>
       <cac:PartyName>
         <cbc:Name>SUPER FRENCH PARTNER</cbc:Name>
@@ -155,6 +161,11 @@
     </cac:Item>
     <cac:Price>
       <cbc:PriceAmount currencyID="EUR">500.0</cbc:PriceAmount>
+      <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:Amount currencyID="EUR">0.0</cbc:Amount>
+        <cbc:BaseAmount currencyID="EUR">500.0</cbc:BaseAmount>
+      </cac:AllowanceCharge>
     </cac:Price>
   </cac:CreditNoteLine>
   <cac:CreditNoteLine>
@@ -174,6 +185,11 @@
     </cac:Item>
     <cac:Price>
       <cbc:PriceAmount currencyID="EUR">1000.0</cbc:PriceAmount>
+      <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:Amount currencyID="EUR">0.0</cbc:Amount>
+        <cbc:BaseAmount currencyID="EUR">1000.0</cbc:BaseAmount>
+      </cac:AllowanceCharge>
     </cac:Price>
   </cac:CreditNoteLine>
 </CreditNote>
