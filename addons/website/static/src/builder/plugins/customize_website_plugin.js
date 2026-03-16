@@ -95,7 +95,7 @@ export class CustomizeWebsitePlugin extends Plugin {
                 enable: [...this.viewsToEnableOnSave],
                 disable: [...this.viewsToDisableOnSave],
                 reset_view_arch: false,
-                draft: this.services.website.isDraftMode,
+                draft: this.services.website.isDraftPreview,
             });
         }
     }
@@ -227,13 +227,13 @@ export class CustomizeWebsitePlugin extends Plugin {
         await this.services.orm.call("website.assets", "make_scss_customization", [
             url,
             values,
-            this.services.website.isDraftMode,
+            this.services.website.isDraftPreview,
         ]);
     }
     reloadBundles = debounce(this._reloadBundles.bind(this), 0);
     async _reloadBundles() {
         const bundles = await rpc("/website/theme_customize_bundle_reload", {
-            draft: this.services.website.isDraftMode,
+            draft: this.services.website.isDraftPreview,
         });
         const allLinksIframeEls = [];
         const proms = [];
@@ -307,7 +307,7 @@ export class CustomizeWebsitePlugin extends Plugin {
                     rpc("/website/theme_customize_data_get", {
                         keys,
                         is_view_data: isViewData,
-                        draft: this.services.website.isDraftMode,
+                        draft: this.services.website.isDraftPreview,
                     }).then((r) => {
                         if (!this.isDestroyed) {
                             for (const key of keys) {
@@ -802,7 +802,7 @@ export class WebsiteConfigAction extends BuilderAction {
                     enable: [...aggregatedToEnable],
                     disable: [...aggregatedToDisable],
                     reset_view_arch: shouldReset,
-                    draft: this.services.website.isDraftMode,
+                    draft: this.services.website.isDraftPreview,
                 })
                     .then(() => Promise.all(defs.map((def) => def.resolve())))
                     .catch(() => Promise.all(defs.map((def) => def.reject())));

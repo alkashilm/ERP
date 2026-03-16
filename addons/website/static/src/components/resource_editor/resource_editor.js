@@ -302,7 +302,7 @@ export class ResourceEditor extends Component {
         await this.orm.call(
             "website.assets",
             "reset_asset",
-            [resource.url, resource.bundle, this.website.isDraftMode],
+            [resource.url, resource.bundle, this.website.isDraftPreview],
             { context: this.context }
         );
         await this.loadResources();
@@ -371,7 +371,7 @@ export class ResourceEditor extends Component {
             ? this.state.resources.js[url].bundle
             : this.state.resources.scss[url].bundle;
         const fileType = isJSFile ? "js" : "scss";
-        const params = [url, bundle, arch, fileType, this.website.isDraftMode];
+        const params = [url, bundle, arch, fileType, this.website.isDraftPreview];
         await this.orm.call("website.assets", "save_asset", params, { context: this.context });
         delete resource.dirty;
     }

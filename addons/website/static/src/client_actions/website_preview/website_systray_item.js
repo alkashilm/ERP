@@ -6,7 +6,7 @@ import { MobilePreviewSystrayItem } from "./mobile_preview_systray";
 import { NewContentSystrayItem } from "./new_content_systray_item";
 import { PublishSystrayItem } from "./publish_website_systray_item";
 import { WebsiteSwitcherSystrayItem } from "./website_switcher_systray_item";
-import { DraftModeSystrayItem } from "./draft_mode_systray_item";
+import { DraftPreviewSystrayItem } from "./draft_preview_systray_item";
 
 export class WebsiteSystrayItem extends Component {
     static template = "website.WebsiteSystrayItem";
@@ -22,7 +22,7 @@ export class WebsiteSystrayItem extends Component {
         NewContentSystrayItem,
         EditWebsiteSystrayItem,
         PublishSystrayItem,
-        DraftModeSystrayItem,
+        DraftPreviewSystrayItem,
     };
 
     setup() {

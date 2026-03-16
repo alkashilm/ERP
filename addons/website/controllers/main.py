@@ -1129,7 +1129,7 @@ class Website(Home):
             # In draft preview, return keys whose effective active state is True:
             # use active_draft when explicitly set, otherwise fall back to active.
             return records.filtered(
-                lambda v: v.active_draft if v.has_active_draft else v.active,
+                lambda v: v.active_draft if v.active_draft != -1 else v.active,
             ).mapped('key')
         return records.filtered('active').mapped('key')
 
@@ -1147,7 +1147,7 @@ class Website(Home):
         if disable:
             records = self._get_customize_data(disable, is_view_data)
             if draft:
-                records.filtered(lambda x: x.active_draft if x.has_active_draft else x.active).set_active_draft(False)
+                records.filtered(lambda x: x.active_draft if x.active_draft != -1 else x.active).set_active_draft(False)
             else:
                 records = records.filtered('active')
                 if reset_view_arch:
@@ -1157,7 +1157,7 @@ class Website(Home):
         if enable:
             records = self._get_customize_data(enable, is_view_data)
             if draft:
-                records.filtered(lambda x: not x.active_draft if x.has_active_draft else not x.active).set_active_draft(True)
+                records.filtered(lambda x: not x.active_draft if x.active_draft != -1 else not x.active).set_active_draft(True)
             else:
                 records.filtered(lambda x: not x.active).write({'active': True})
 

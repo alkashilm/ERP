@@ -45,7 +45,7 @@ export class WebsiteSavePlugin extends Plugin {
                 viewID,
                 el.outerHTML,
                 (!el.dataset["oeExpression"] && el.dataset["oeXpath"]) || null,
-                this.services.website.isDraftMode,
+                this.services.website.isDraftPreview,
             ],
             { context }
         );

@@ -482,3 +482,34 @@ class WebsitePage(models.Model):
                 'view_id': page.view_id.id,
                 'group_ids': page.group_ids.ids,
             }
+
+    @api.model
+    def publish_draft(self, page_url, website_id):
+        """ Publishes the single page by publishing every view related to the page, together with the assets."""
+        if not (page_url and website_id):
+            return
+        pages = self.search([
+            ('url', '=', page_url),
+            ('website_id', '=', website_id),
+        ])
+        for page in pages:
+            if not page.can_publish:
+                continue
+            page.view_id.publish_draft()
+        # After publishing page-linked views, also publish shared views
+        # (header, footer, etc.)
+        shared_views = self.env['ir.ui.view'].search([
+            ('website_id', '=', website_id),
+            ('page_ids', '=', False),            # no page — shared view
+            '|',
+            ('arch_draft', '!=', False),         # has draft arch changes
+            ('active_draft', '!=', -1),
+        ])
+        shared_views.publish_draft()
+        # Publish all pending embedded field drafts for this page
+        # (e.g. product descriptions, partner names edited inline)
+        self.env['website.draft.field'].search([
+            ('website_id', '=', website_id),
+            ('page_url', '=', page_url),
+        ]).publish()
+        # TODO in this commit handle publishing the assets
