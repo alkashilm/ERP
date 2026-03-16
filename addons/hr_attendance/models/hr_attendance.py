@@ -340,9 +340,8 @@ class HrAttendance(models.Model):
             overtime_vals_list.extend([
                 {
                     **val,
-                    'status': 'to_approve'
-                } if (val['attendance_id'], val['date']) in manual_overtimes else val
-                for val in ruleset.rule_ids._generate_overtime_vals(min(attendances_dates), max(attendances_dates), ruleset_attendances, schedules_intervals_by_employee)
+                    **({'status': 'to_approve'} if (val['attendance_id'], val['date']) in manual_overtimes else {}),
+                } for val in ruleset.rule_ids._generate_overtime_vals(min(attendances_dates), max(attendances_dates), ruleset_attendances, schedules_intervals_by_employee)
             ])
         self.env['hr.attendance.overtime.line'].create(overtime_vals_list)
 
@@ -612,30 +611,36 @@ class HrAttendance(models.Model):
         """
         Objective is to create technical attendances on absence days to have negative overtime created for that day
         """
-        yesterday = datetime.today().replace(hour=0, minute=0, second=0) - relativedelta(days=1)
+        yesterday = datetime.today().date() - relativedelta(days=1)
         companies = self.env['res.company'].search([('absence_management', '=', True)])
         if not companies:
             return
 
-        checked_in_employees = self.env['hr.attendance.overtime.line'].search([('date', '=', yesterday)]).employee_id
+        checked_in_employees = self.env['hr.attendance'].search([
+            ('check_in', '<=', datetime.combine(yesterday, time.max)),
+            ('check_out', '>=', datetime.combine(yesterday, time.min)),
+            ('employee_id.company_id', 'in', companies.ids),
+        ]).employee_id
 
         technical_attendances_vals = []
         absent_employees = self.env['hr.employee'].search([
             ('id', 'not in', checked_in_employees.ids),
             ('company_id', 'in', companies.ids),
             ('resource_calendar_id', '!=', False),
-            ('current_version_id.contract_date_start', '<=', fields.Date.today() - relativedelta(days=1))
+            ('current_version_id.contract_date_start', '<=', yesterday),
         ])
 
-        for emp in absent_employees:
-            local_day_start = yesterday.replace(tzinfo=UTC).astimezone(ZoneInfo(emp._get_tz()))
-            technical_attendances_vals.append({
-                'check_in': local_day_start.strftime('%Y-%m-%d %H:%M:%S'),
-                'check_out': (local_day_start + relativedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S'),
+        technical_attendance_datetime = datetime.combine(yesterday, time.min, tzinfo=UTC)
+        for timezone, employees in absent_employees.grouped(lambda emp: emp._get_tz()).items():
+            local_day_start = technical_attendance_datetime.astimezone(ZoneInfo(timezone)).replace(tzinfo=None)
+            local_day_end = local_day_start + relativedelta(seconds=1)
+            technical_attendances_vals.extend([{
+                'check_in': local_day_start,
+                'check_out': local_day_end,
                 'in_mode': 'technical',
                 'out_mode': 'technical',
-                'employee_id': emp.id
-            })
+                'employee_id': emp.id,
+            } for emp in employees])
 
         technical_attendances = self.env['hr.attendance'].create(technical_attendances_vals)
         to_unlink = technical_attendances.filtered(lambda a: a.overtime_hours == 0)
