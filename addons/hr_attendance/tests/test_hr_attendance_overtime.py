@@ -637,82 +637,81 @@ class TestHrAttendanceOvertime(HttpCase):
             self.assertEqual(morning.worked_hours + afternoon.worked_hours, 9)  # 8 hours from calendar's attendances + 1 hour of tolerance
             self.assertEqual(afternoon.check_out, datetime(2024, 1, 1, 18, 0))
 
-    # @freeze_time("2024-02-01 14:00:00")
-    # def test_absence_management(self):
-    # TODO no more absence management
-    #     self.company.write({
-    #         'absence_management': True,
-    #     })
+    @freeze_time("2024-02-01 14:00:00")
+    def test_absence_management(self):
+        self.company.write({
+            'absence_management': True,
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.employee.id,
-    #         'check_in': datetime(2024, 1, 31, 8, 0),
-    #         'check_out': datetime(2024, 1, 31, 17, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.employee.id,
+            'check_in': datetime(2024, 1, 31, 8, 0),
+            'check_out': datetime(2024, 1, 31, 16, 0)
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.employee.id,
-    #         'check_in': datetime(2024, 2, 1, 8, 0),
-    #         'check_out': datetime(2024, 2, 1, 17, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.other_employee.id,
-    #         'check_in': datetime(2024, 2, 1, 8, 0),
-    #         'check_out': datetime(2024, 2, 1, 17, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.other_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.jpn_employee.id,
-    #         'check_in': datetime(2024, 2, 1, 1, 0),
-    #         'check_out': datetime(2024, 2, 1, 10, 0)
+        self.env['hr.attendance'].create({
+            'employee_id': self.jpn_employee.id,
+            'check_in': datetime(2024, 2, 1, 1, 0),
+            'check_out': datetime(2024, 2, 1, 9, 0)
 
-    #     })
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.honolulu_employee.id,
-    #         'check_in': datetime(2024, 2, 1, 17, 0),
-    #         'check_out': datetime(2024, 2, 2, 2, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.honolulu_employee.id,
+            'check_in': datetime(2024, 2, 1, 17, 0),
+            'check_out': datetime(2024, 2, 2, 1, 0)
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.europe_employee.id,
-    #         'check_in': datetime(2024, 2, 1, 8, 0),
-    #         'check_out': datetime(2024, 2, 1, 17, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.europe_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
 
-    #     self.env['hr.attendance'].create({
-    #         'employee_id': self.flexible_employee.id,
-    #         'check_in': datetime(2024, 2, 1, 8, 0),
-    #         'check_out': datetime(2024, 2, 1, 16, 0)
-    #     })
+        self.env['hr.attendance'].create({
+            'employee_id': self.flexible_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
 
-    #     self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
-    #     self.assertAlmostEqual(self.other_employee._get_total_overtime(), 0, 2)
-    #     self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), 0, 2)
-    #     self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), 0, 2)
-    #     self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
-    #     self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.other_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
 
-    #     self.env['hr.attendance']._cron_absence_detection()
+        self.env['hr.attendance']._cron_absence_detection()
 
-    #     # Check that absences were correctly attributed
-    #     self.assertAlmostEqual(self.other_employee._get_total_overtime(), -8, 2)
-    #     self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), -8, 2)
-    #     self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), -8, 2)
+        # Check that absences were correctly attributed
+        self.assertAlmostEqual(self.other_employee._get_total_overtime(), -8, 2)
+        self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), -8, 2)
+        self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), -8, 2)
 
-    #     # Employee Checked in yesterday, no absence found
-    #     self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
+        # Employee Checked in yesterday, no absence found
+        self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
 
-    #     # Flexible schedule employee, no absence found
-    #     self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
+        # Flexible schedule employee, no absence found
+        self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
 
-    #     # Other company with setting disabled
-    #     self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
+        # Other company with setting disabled
+        self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
 
-    #     # Employee with no contract or future contract
-    #     # self.assertAlmostEqual(self.no_contract_employee._get_total_overtime(), 0, 2)
-    #     # self.assertAlmostEqual(self.future_contract_employee._get_total_overtime(), 0, 2)
+        # Employee with no contract or future contract
+        # self.assertAlmostEqual(self.no_contract_employee._get_total_overtime(), 0, 2)
+        # self.assertAlmostEqual(self.future_contract_employee._get_total_overtime(), 0, 2)
 
     def test_overtime_hours_flexible_resource(self):
         """ Test the computation of overtime hours for a single flexible resource with 8 hours_per_day.
