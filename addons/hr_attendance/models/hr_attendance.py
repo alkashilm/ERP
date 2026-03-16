@@ -304,38 +304,9 @@ class HrAttendance(models.Model):
         end_check_out = max(all_attendances.mapped('check_out')).date() + relativedelta(days=1)
         max_check_out = datetime.combine(end_check_out, time.max).replace(tzinfo=UTC)  # for timezone
 
-        version_periods_by_employee = all_attendances.employee_id.sudo()._get_version_periods(start_check_in, end_check_out)
-        version_periods_by_employee = {
-            emp: [
-                (
-                    datetime.combine(p_start, time.min).replace(tzinfo=UTC),
-                    datetime.combine(p_stop, time.max).replace(tzinfo=UTC),
-                    v)
-                for p_start, p_stop, v in periods
-            ]
-            for emp, periods in version_periods_by_employee.items()
-        }
-        attendances_by_employee = all_attendances.grouped('employee_id')
-        attendances_by_ruleset = defaultdict(lambda: self.env['hr.attendance'])
-        for employee, emp_attendance in attendances_by_employee.items():
-            if employee not in version_periods_by_employee:
-                continue
-            for attendance in emp_attendance:
-                attendance_intervals = Intervals([(
-                    attendance.check_in.replace(tzinfo=UTC),
-                    attendance.check_out.replace(tzinfo=UTC),
-                    self.env['hr.version'])])
-                inter = Intervals(version_periods_by_employee[employee]) & attendance_intervals
-                if not inter:
-                    continue
-                version = inter._items[0][2]
-                ruleset = version.ruleset_id
-                if ruleset:
-                    attendances_by_ruleset[ruleset] += attendance
-        employees = all_attendances.employee_id
-        schedules_intervals_by_employee = employees._get_schedules_by_employee_by_work_type(min_check_in, max_check_out, version_periods_by_employee)
+        schedules_intervals_by_employee = all_attendances.employee_id._get_schedules_by_employee_by_work_type(min_check_in, max_check_out)
         overtime_vals_list = []
-        for ruleset, ruleset_attendances in attendances_by_ruleset.items():
+        for ruleset, ruleset_attendances in all_attendances.grouped(lambda att: att.sudo().employee_id._get_version(att.check_in.date()).ruleset_id).items():
             attendances_dates = list(chain(*ruleset_attendances._get_dates().values()))
             overtime_vals_list.extend([
                 {
@@ -653,7 +624,7 @@ class HrAttendance(models.Model):
 
     def _get_localized_times(self):
         self.ensure_one()
-        tz = ZoneInfo(self.employee_id.sudo()._get_version(self.check_in.date()).tz)
+        tz = ZoneInfo(self.employee_id.sudo()._get_version(self.check_in.date())._get_tz())
         localized_start = self.check_in.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
         localized_end = self.check_out.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
         return localized_start, localized_end

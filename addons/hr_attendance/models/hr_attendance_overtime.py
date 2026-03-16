@@ -43,16 +43,6 @@ class HrAttendanceOvertimeLine(models.Model):
     # cf: https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION
     # for employee_id we compare [employee_id -> employee_id] ranges bc raw integer is not supported (?)
 
-    @api.constrains('date')
-    def _check_date_in_attendance(self):
-        for timezone, overtimes in self.grouped(lambda o: o.attendance_id.employee_id._get_tz()).items():
-            tz = ZoneInfo(timezone)
-            for attendance, att_overtimes in overtimes.grouped("attendance_id").items():
-                min_date = attendance.date
-                max_date = attendance.check_out.replace(tzinfo=UTC).astimezone(tz).date()
-                if any(not (min_date <= overtime.date <= max_date) for overtime in att_overtimes):
-                    raise ValidationError(self.env._("Overtime date must be between attendance check-in and check-out dates."))
-
     @api.depends('attendance_id.employee_id')
     def _compute_status(self):
         for overtime in self:

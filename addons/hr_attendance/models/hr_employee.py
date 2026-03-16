@@ -269,11 +269,12 @@ class HrEmployee(models.Model):
             "name": "Badge Scanner"
         }
 
-    def _get_schedules_by_employee_by_work_type(self, start, stop, version_periods_by_employee):
+    def _get_schedules_by_employee_by_work_type(self, start, stop):
         employees_by_calendar = defaultdict(lambda: self.env['hr.employee'])
         leave_intervals_by_cal_by_resource = defaultdict(lambda: defaultdict(Intervals))
         public_leave_intervals_by_cal_by_resource = defaultdict(lambda: defaultdict(Intervals))
         attendance_intervals_by_employee = defaultdict(Intervals)
+        version_periods_by_employee = self.sudo()._get_version_periods(start.date(), stop.date())
 
         for employee, intervals in version_periods_by_employee.items():
             for (_start, _stop, version) in intervals:
@@ -333,7 +334,10 @@ class HrEmployee(models.Model):
         for employee, intervals in version_periods_by_employee.items():
             employee_attendances = attendance_intervals_by_employee[employee]
             for (p_start, p_stop, version) in intervals:
-                interval = Intervals([(p_start.replace(tzinfo=None), p_stop.replace(tzinfo=None), self.env['resource.calendar'])])
+                interval = Intervals([(
+                    datetime.datetime.combine(p_start, datetime.time.min),
+                    datetime.datetime.combine(p_stop, datetime.time.max),
+                    self.env['resource.calendar'])])
                 if version.is_fully_flexible:
                     full_schedule_by_employee['fully_flexible'][employee] |= interval
                     continue
