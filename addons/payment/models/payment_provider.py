@@ -41,7 +41,7 @@ class PaymentProvider(models.Model):
         string="State",
         help="In test mode, a fake payment is processed through a test payment interface.\n"
         "This mode is advised when setting up the provider.",
-        selection=[("disabled", "Disabled"), ("enabled", "Enabled"), ("test", "Test Mode")],
+        selection=[("disabled", "Disabled"), ("enabled", "Enabled"), ("test", "Test")],
         default="disabled",
         required=True,
         copy=False,

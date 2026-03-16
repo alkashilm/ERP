@@ -19,8 +19,8 @@
     }
 }
 .o_field_many2many_image_tags {
+  --fieldWidget-display: flex;
   .o_avatar {
-    max-height: 32px;
     aspect-ratio: 3/2;
   }
 }

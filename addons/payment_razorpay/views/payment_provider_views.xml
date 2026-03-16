@@ -7,14 +7,26 @@
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
             <sheet position="before">
-                <div invisible="code != 'razorpay' or razorpay_account_id">
+                <header invisible="code != 'razorpay'">
+                    <div >
                     <button
                         string="Connect"
                         type="object"
                         name="action_start_onboarding"
                         class="btn-primary"
+                        invisible="razorpay_account_id"
+                    />
+                    <button
+                        string="Disconnect"
+                        type="object"
+                        name="action_reset_credentials"
+                        class="btn-secondary"
+                        confirm="Are you sure you want to disconnect?"
+                        invisible="not razorpay_account_id"
+                        readonly="True"
                     />
                 </div>
+                </header>
             </sheet>
             <group name="provider_config" position="before">
                 <div class="text-muted mb-2" invisible="not razorpay_account_id">
@@ -30,15 +42,7 @@
                     <label for="razorpay_account_id"/>
                     <div class="o_row">
                         <field name="razorpay_account_id" string="Account ID" readonly="True"/>
-                        <button
-                            string="Reset Your Razorpay Account"
-                            type="object"
-                            name="action_reset_credentials"
-                            class="btn-secondary ms-2"
-                            confirm="Are you sure you want to disconnect?"
-                            invisible="not razorpay_account_id"
-                            readonly="True"
-                        />
+
                     </div>
                     <field
                         name="razorpay_key_id"
