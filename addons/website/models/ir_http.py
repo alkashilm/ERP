@@ -449,6 +449,10 @@ class IrHttp(models.AbstractModel):
             return request.redirect(path, code=301)
 
         if page_info:
+            if not WebsitePage.env.context.get('website_id'):
+                website_id = page_info['website_id'] or request.env['website'].get_current_website(fallback=True).id
+                WebsitePage = WebsitePage.with_context(website_id=website_id)
+                request.update_context(website_id=website_id)
             return WebsitePage.browse(page_info['id'])._get_response(request)
 
         return False
