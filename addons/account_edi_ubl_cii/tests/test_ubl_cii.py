@@ -456,8 +456,8 @@ comment-->1000.0</TaxExclusiveAmount></xpath>"""
         self.assertRecordValues(imported_invoice, [{'amount_total': 0.50}])
         self.assertRecordValues(imported_invoice.invoice_line_ids, [
             {'name': self.product_a.name, 'price_subtotal': 0.00},
-            {'name': 'Discount', 'price_subtotal': -0.50},
             {'name': ' FREIGHT', 'price_subtotal': 1.0},
+            {'name': ' DISCOUNTED FUEL SURCHARGE', 'price_subtotal': -0.50},
         ])
 
     def test_payment_means_code_in_facturx_xml(self):
