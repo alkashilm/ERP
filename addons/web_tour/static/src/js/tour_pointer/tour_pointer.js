@@ -239,7 +239,8 @@ export class TourPointer extends Component {
             this.trigger &&
             isInPage(this.trigger) &&
             this.triggerPosition !== "unknow" &&
-            !this.state.triggerBelow
+            !this.state.triggerBelow &&
+            (this.props.pointerState.showPointers ?? true)
         );
     }
 

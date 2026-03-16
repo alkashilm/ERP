@@ -14,7 +14,7 @@ import {
 import { LazyComponent, loadBundle } from "@web/core/assets";
 import { Deferred } from "@web/core/utils/concurrency";
 import { uniqueId } from "@web/core/utils/functions";
-import { useChildRef, useForwardRefToParent } from "@web/core/utils/hooks";
+import { useChildRef, useForwardRefToParent, useService } from "@web/core/utils/hooks";
 import { renderToFragment } from "@web/core/utils/render";
 import { LocalOverlayContainer } from "@html_editor/local_overlay_container";
 import { Editor } from "@html_editor/editor";
@@ -80,6 +80,7 @@ export class MassMailingIframe extends Component {
         this.overlayRef = useChildRef();
         this.iframeRef = useForwardRefToParent("iframeRef");
         this.sidebarRef = useRef("sidebarRef");
+        this.tourService = useService("tour_service");
         this.isRTL = localization.direction === "rtl";
         useSubEnv({
             localOverlayContainerKey: uniqueId("mass_mailing_iframe"),
@@ -402,5 +403,6 @@ export class MassMailingIframe extends Component {
 
     toggleFullScreen() {
         this.state.showFullscreen = !this.state.showFullscreen;
+        this.tourService.togglePointerVisibility(!this.state.showFullscreen);
     }
 }

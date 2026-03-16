@@ -283,6 +283,14 @@ export class TourService {
         }
     }
 
+    togglePointerVisibility(showPointers) {
+        if (showPointers) {
+            delete pointerState.showPointers;
+            return;
+        }
+        pointerState.showPointers = showPointers;
+    }
+
     /**
      * Starts manual or automatic tour.
      * This retrieves a tour from the internal registry or from the database
