@@ -1,6 +1,12 @@
 import { reactive } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
+<<<<<<< cfc4da059ab1897deea20ec2b47d4f5715526c04
 import { serializeDateTime } from "@web/core/l10n/dates";
+||||||| 1ce06257f877711bd5de5487364909d72b476318
+import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
+=======
+import { serializeDate } from "@web/core/l10n/dates";
+>>>>>>> f7d5acf5f0c79e672f7ae59def90f14c17b39d48
 const { DateTime } = luxon;
 
 
@@ -70,7 +76,7 @@ export class StockValuationReportController {
 
     async setDate(date) {
         this.state.date = date;
-        this.dateAsString = serializeDateTime(date);
+        this.dateAsString = serializeDate(date);
         await this.loadReportData();
     }
 
