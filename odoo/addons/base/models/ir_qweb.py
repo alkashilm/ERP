@@ -2940,7 +2940,8 @@ class IrQweb(models.AbstractModel):
         files, external_assets = self._get_asset_content(bundle_name, assets_params)
         if assets_params is None:
             assets_params = self.env['ir.asset']._get_asset_params()
-        return AssetsBundle(bundle_name, files, external_assets, env=self.env(context={}), css=css, js=js, binary=binary, debug_assets=debug_assets, rtl=rtl, assets_params=assets_params, autoprefix=autoprefix)
+        env = self.env(context=assets_params)
+        return AssetsBundle(bundle_name, files, external_assets, env=env, css=css, js=js, binary=binary, debug_assets=debug_assets, rtl=rtl, assets_params=assets_params, autoprefix=autoprefix)
 
     def _links_to_nodes(self, paths, defer_load=False, lazy_load=False, media=None):
         return [self._link_to_node(path, defer_load=defer_load, lazy_load=lazy_load, media=media) for path in paths]
