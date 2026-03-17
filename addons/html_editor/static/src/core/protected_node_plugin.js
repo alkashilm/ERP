@@ -39,7 +39,7 @@ export class ProtectedNodePlugin extends Plugin {
                 }
             },
         ],
-        is_mutation_record_savable_predicates: this.isMutationRecordSavable.bind(this),
+        is_mutation_savable_predicates: this.isMutationRecordSavable.bind(this),
 
         /** Providers */
         removable_descendants_providers: this.filterDescendantsToRemove.bind(this),
@@ -115,7 +115,7 @@ export class ProtectedNodePlugin extends Plugin {
                 if (record.target.nodeType !== Node.ELEMENT_NODE) {
                     return;
                 }
-                const addedNodes = record.addedTrees.map((tree) => tree.node);
+                const addedNodes = record.addedNodes;
                 if (
                     (this.protectedNodes.has(record.target) &&
                         !record.target.matches(UNPROTECTED_SELECTOR)) ||
@@ -137,7 +137,7 @@ export class ProtectedNodePlugin extends Plugin {
     }
 
     /**
-     * @param {HistoryMutationRecord} record
+     * @param {import("./dom_mutation_plugin").NativeMutation<any>} record
      * @return {boolean}
      */
     isMutationRecordSavable(record) {

@@ -8,10 +8,14 @@ import { withSequence } from "@html_editor/utils/resource";
 import { EditorCommit } from "@html_editor/utils/commit";
 
 /**
- * @typedef { import("../utils/commit").EditorCommit } Commit
- * @typedef { import("../utils/commit").EditorCommitType } EditorCommitType
- *
+ * DOM
+ */
+/**
  * @typedef { string } NodeId
+ *
+ * @typedef {Object} Tree
+ * @property {Node} node
+ * @property {Tree[]} children
  *
  * @typedef { Object } SerializedNode
  * @property { number } nodeType
@@ -26,92 +30,92 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { number } anchorOffset
  * @property { NodeId } focusNodeId
  * @property { number } focusOffset
- *
- * @typedef {Object} NativeMutationClassList
- * @property { "classList" } type
- * @property { Node } target
- * @property { string } className
- * @property { boolean } oldValue
- * @property { boolean } value
- *
- * @typedef {Object} NativeMutationAttributes
- * @property { "attributes" } type
- * @property { Node } target
- * @property { string } attributeName
- * @property { string } oldValue
- * @property { string } value
- *
- * @typedef {Object} NativeMutationCharacterData
- * @property { "characterData" } type
- * @property { Node } target
- * @property { string } oldValue
- * @property { string } value
- *
- * @typedef {Object} Tree
- * @property {Node} node
- * @property {Tree[]} children
- *
- * @typedef {Object} NativeMutationChildList
- * @property { "childList" } type
- * @property { Node } target
- * @property { Node } previousSibling
- * @property { Node } nextSibling
- * @property { Tree[] } addedTrees
- * @property { Tree[] } removedTrees
- *
- * @typedef { NativeMutationClassList | NativeMutationAttributes | NativeMutationCharacterData | NativeMutationChildList } NativeMutation
- *
- * @typedef { Object } EditorMutationCharacterData
- * @property { "characterData" } type
- * @property { NodeId } nodeId
- * @property { string } value
- * @property { string } oldValue
- *
- * @typedef { Object } EditorMutationAttributes
- * @property { "attributes" } type
- * @property { NodeId } nodeId
- * @property { string } attributeName
- * @property { string } value
- * @property { string } oldValue
- *
- * @typedef { Object } EditorMutationClassList
- * @property { "classList" } type
- * @property { NodeId } nodeId
- * @property { string } className
- * @property { boolean } value
- * @property { boolean } oldValue
- *
- * @typedef { Object } EditorMutationAdd
- * @property { "add" } type
- * @property { NodeId } nodeId
- * @property { NodeId } parentNodeId
- * @property { SerializedNode } serializedNode
- * @property { NodeId } nextNodeId
- * @property { NodeId } previousNodeId
- *
- * @typedef { Object } EditorMutationRemove
- * @property { "remove" } type
- * @property { NodeId } nodeId
- * @property { NodeId } parentNodeId
- * @property { SerializedNode } serializedNode
- * @property { NodeId } nextNodeId
- * @property { NodeId } previousNodeId
- *
- * @typedef { EditorMutationCharacterData | EditorMutationAttributes | EditorMutationClassList | EditorMutationAdd | EditorMutationRemove } EditorMutation
- *
- * @typedef { Object } PreviewableOperation
- * @property { Function } commit
- * @property { Function } preview
- * @property { Function } revert
+ */
+
+/**
+ * COMMITS
+ */
+/**
+ * @typedef { import("../utils/commit").EditorCommit } Commit
+ * @typedef { import("../utils/commit").EditorCommitType } EditorCommitType
  *
  * @typedef { Object } DomMutationCommitData
  * @property { number } authorTimestamp              // timestamp of the commit authoring, before any mutation is applied
- * @property { EditorMutation[] } mutations          // the mutations to apply/revert
+ * @property { EditorMutation<any>[] } mutations          // the mutations to apply/revert
  * @property { NodeId } activeElementId              // the ID of the active element before applying the mutations
  * @property { SerializedSelection } selection       // the serialized selection before applying the mutations
  * @property { SerializedSelection } selectionAfter  // the serialized selection after applying the mutations
  * @property { Object } external                     // any data added from and managed by an external plugin
  */
+
+/**
+ * MUTATIONS
+ */
+/**
+ * Native Mutations
+ * ----------------
+ *
+ * Narrowed typing for the native `MutationRecord` type, to differentiate between
+ * each mutation type, omitting all properties that are always `null` for the
+ * given type of mutation.
+ *
+ * @template {"attributes" | "characterData" | "childList"} T
+ * @typedef {Extract<|
+ *    (Pick<MutationRecord, "target" | "attributeName" | "attributeNamespace" | "oldValue"> & { type: "attributes" })
+ *  | (Pick<MutationRecord, "target" | "oldValue"> & { type: "characterData" })
+ *  | (Pick<MutationRecord, "target" | "addedNodes" | "removedNodes" | "previousSibling" | "nextSibling"> & { type: "childList" }),
+ * { type: T }>
+ * } NativeMutation
+ */
+/**
+ * Editor Mutations
+ * ----------------
+ *
+ * Expanded mutation object, with extra information that is helpful for our
+ * purposes in the editor.
+ *
+ * @template {"attributes" | "classList" | "characterData" | "add" | "remove"} T
+ * @typedef {Extract<|
+ *    (NativeMutation<"attributes"> | { value: string })
+ *  | (Omit<NativeMutation<"attributes">, "attributeName" | "attributeNamespace" | "type"> & { type: "classList", className: string, value: boolean })
+ *  | (NativeMutation<"characterData"> | { value: string })
+ *  | (Pick<NativeMutation<"childList">, "previousSibling" | "nextSibling"> | { tree: Tree, parent: Node } & { type: "add" })
+ *  | (Pick<NativeMutation<"childList">, "previousSibling" | "nextSibling"> | { tree: Tree, parent: Node } & { type: "remove" }),
+ * { type: T }>
+ * } EditorMutation
+ */
+/**
+ * Serialized Mutations
+ * --------------------
+ *
+ * Serialized version of `EditorMutation`s for safely passing around the editor
+ * without losing references and to allow as JSON payload.
+ *
+ * @template {"attributes" | "classList" | "characterData" | "add" | "remove"} T
+ * @typedef {Extract<|
+ *     (Omit<EditorMutation<"attributes">, "target"> & { nodeId: NodeId })
+ *   | (Omit<EditorMutation<"classList">, "target"> & { nodeId: NodeId })
+ *   | (Omit<EditorMutation<"characterData">, "target"> & { nodeId: NodeId })
+ *   | (Omit<EditorMutation<"classList">, "target"> & { nodeId: NodeId })
+ *   | (Omit<EditorMutation<"add">, "target" | "previousSibling" | "nextSibling" | "tree" | "parent"> & { nodeId: NodeId, previousNodeId: NodeId, nextNodeId: NodeId, serializedNode: SerializedNode, parentNodeId: NodeId })
+ *   | (Omit<EditorMutation<"remove">, "target" | "previousSibling" | "nextSibling" | "tree" | "parent"> & { nodeId: NodeId, previousNodeId: NodeId, nextNodeId: NodeId, serializedNode: SerializedNode, parentNodeId: NodeId }),
+ *   { type: T }
+ * >} SerializedMutation
+ */
+
+/**
+ * @typedef { Object } PreviewableOperation
+ * @property { Function } commit
+ * @property { Function } preview
+ * @property { Function } revert
+ */
+/**
+ * @typedef { Object } ObservedState
+ * @property { Map<string, string> } attributes
+ * @property { Map<string, boolean> } classList
+ * @property { Map<string, string> } characterData
+ */
+
 /**
  * @typedef { Object } DomMutationShared
  * @property { DomMutationPlugin['commit'] } commit
@@ -133,6 +137,7 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { DomMutationPlugin['stageFocus'] } stageFocus
  * @property { DomMutationPlugin['getIsPreviewing'] } getIsPreviewing
  */
+
 /**
  * @typedef {((
  *    arg: {
@@ -145,12 +150,15 @@ import { EditorCommit } from "@html_editor/utils/commit";
  *    options: { ensureNewMutations: boolean }
  *  ) => arg)[]} attribute_change_processors
  * @typedef {((root: HTMLElement) => void)[]} on_content_updated_handlers
- * @typedef {((record: EditorMutation[]) => void)[]} on_attribute_changed_handlers
- * @typedef {((record: EditorMutation[], currentOperation: CommitType) => void)[]} on_new_records_handled_handlers
+ * @typedef {((record: EditorMutation<any>[]) => void)[]} on_attribute_changed_handlers
+ * @typedef {((record: EditorMutation<any>[], currentOperation: CommitType) => void)[]} on_new_records_handled_handlers
  * @typedef {(() => void)[]} on_savepoint_restored_handlers
  * @typedef {((node: Node, childTreesToSerialize: Tree[]) => Tree[])[]} serializable_descendants_processors
  * @typedef {((type: EditorCommitType) => void)[]} on_will_commit_handlers
+ * @typedef {((records: NativeMutation<any>[]) => void)[]} on_will_filter_mutation_record_handlers
  * @typedef {((commit: Commit) => Commit)[]} editor_commit_processors
+ * @typedef {((record: NativeMutation<any>) => boolean | undefined)[]} is_mutation_savable_predicates
+ * @typedef {((record: EditorMutation<"classList">) => boolean | undefined)[]} is_classlist_mutation_savable_predicates
  */
 export class DomMutationPlugin extends Plugin {
     static id = "domMutation";
@@ -340,7 +348,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation | EditorMutation[]} records
+     * @param {EditorMutation<any> | EditorMutation<any>[]} records
      */
     stage(records) {
         records = Array.isArray(records) ? records : [records];
@@ -353,7 +361,7 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * @param { Object } [params]
-     * @param { NativeMutation[] } [params.records = this.observer.takeRecords()]
+     * @param { NativeMutation<any>[] } [params.records = this.observer.takeRecords()]
      * @param { boolean } [params.dispatch = true]
      * @param { CommitType } [params.currentOperation] the type of the commit we're about to write
      *
@@ -366,21 +374,26 @@ export class DomMutationPlugin extends Plugin {
         }
 
         // First process the records:
-        const editorMutations = this.nativeToEditorMutations(records);
+        const processedRecords = this.processNativeMutations(records);
+        const serializedRecords = this.serializeEditorMutations(processedRecords);
 
         // Then stage them.
-        this.stage(editorMutations);
+        this.stage(serializedRecords);
 
         // And finally, inform other plugins of changes.
-        if (editorMutations.length) {
-            for (const mutation of editorMutations) {
+        if (serializedRecords.length) {
+            for (const mutation of serializedRecords) {
                 if (mutation.type === "attributes") {
                     this.trigger("on_attribute_changed_handlers", mutation);
                 }
             }
             // TODO modify `handleMutations` of web_studio to handle `undoOperation`.
             if (dispatch) {
-                this.trigger("on_new_records_handled_handlers", editorMutations, currentOperation);
+                this.trigger(
+                    "on_new_records_handled_handlers",
+                    serializedRecords,
+                    currentOperation
+                );
                 // Process potential new mutations caused by the handlers.
                 this.flush({ dispatch: false });
             }
@@ -389,87 +402,323 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {NativeMutation[]} records
-     * @returns {EditorMutation[]}
+     * Filter through a batch of `NativeMutation`s then turn them into
+     * `EditorMutation`s by adding information to them and splitting them so we
+     * have individual records for each class change, each added node and each
+     * removed nodes, and assign an ID to any added node.
+     *
+     * @param {NativeMutation<any>[]} mutations
+     * @returns {EditorMutation<any>[]}
      */
-    nativeToEditorMutations(records) {
-        // 1) Filter.
-        records = this.filterNativeMutations(records);
-        // TODO AGE: when this is clarified, maybe split it into functions per
-        // mutation type rather than per step (filer, transform, adjust).
+    processNativeMutations(mutations) {
+        this.trigger("on_will_filter_mutation_record_handlers", mutations);
 
-        // 2) Transform.
-
-        // ChildList record have added/removed trees added to them.
-        // Class attribute records are expanded into multiple classList records.
-        // Attribute records have their oldValue normalized and new value added to it.
-        // CharacterData records have the new value added to it.
-        records = this.transformChildListRecords(records).flatMap((record) => {
-            switch (record.type) {
-                case "attributes": {
-                    if (record.attributeName === "class") {
-                        return this.splitClassMutationRecord(record);
+        // Filter out same-textContent mutations. This needs to happen
+        // first because it could affect the siblings computations below.
+        mutations = mutations.filter((mutation) => {
+            if (mutation.type === "childList") {
+                // Check if a mutation consists of removing and adding a single
+                // text node with the same text content, which occurs in Firefox
+                // but is optimized away in Chrome.
+                const { addedNodes, removedNodes } = mutation;
+                const [firstAdded, firstRemoved] = [addedNodes[0], removedNodes[0]];
+                if (
+                    [addedNodes, removedNodes].every((nodes) => nodes.length === 1) &&
+                    [firstAdded, firstRemoved].every((node) => node.nodeType === Node.TEXT_NODE) &&
+                    firstAdded.textContent === firstRemoved.textContent
+                ) {
+                    const oldId = this.getNodeId(firstRemoved);
+                    if (oldId) {
+                        this.nodeMap.set(oldId, firstAdded);
+                        return false;
                     }
-                    const oldValue = record.oldValue === undefined ? null : record.oldValue;
-                    const value = record.target.getAttribute(record.attributeName);
-                    return { ...pick(record, "type", "target", "attributeName"), oldValue, value };
-                }
-                case "characterData": {
-                    const value = record.target.textContent;
-                    return { ...pick(record, "type", "target", "oldValue"), value };
                 }
             }
-            return record;
+            return true;
         });
 
-        // 3) Filter some more and adjust.
-        records = records.filter((record) => !this.isSystemMutationRecord(record));
+        // Build a map of childList trees for all the mutations.
+        const childListToTrees = this.createChildListToTreesMap(mutations);
 
-        /**
-         * If the observer is disabled, store the last observed state of the
-         * target's affected property (attribute/class/textContent) and drop the
-         * record.
-         *
-         * Otherwise (observer enabled), update the record as follows:
-         * - mutations targeting an unobserved node are dropped
-         * - mutations of type "attributes", "classList", and "characterData" have
-         * their `oldValue` adjusted to the last observed state of that target's
-         * property
-         * - mutations of type "childList" are updated to not include references to
-         * unobserved nodes.
-         */
-        this.trigger("on_will_filter_mutation_record_handlers", records);
-        const isRecordSavable = (record) =>
-            this.checkPredicates("is_mutation_record_savable_predicates", record) ?? true;
-        records = records
-            .map((record) => {
-                if (!this.isObservedNode(record.target)) {
-                    return;
+        // Track the attributes/characterData mutation occurrences.
+        const [isFirstAttribute, isFirstCharData] = [trackOccurrencesPair(), trackOccurrences()];
+        const isFirstOccurrence = (mutation) =>
+            mutation.type === "attributes"
+                ? isFirstAttribute(mutation.target, mutation.attributeName)
+                : isFirstCharData(mutation.target);
+
+        // Now do the processing.
+        return mutations
+            .flatMap((mutation) => {
+                if (!this.isObservedNode(mutation.target)) {
+                    return false;
                 }
-                if (this.isObserverDisabled || !isRecordSavable(record)) {
-                    if (record.type !== "childList") {
-                        this.storeOldValue(record);
+                const isSavable =
+                    !this.isObserverDisabled &&
+                    (this.checkPredicates("is_mutation_savable_predicates", mutation) ?? true);
+                switch (mutation.type) {
+                    case "attributes":
+                    case "characterData": {
+                        if (isSavable) {
+                            // Keep only the first mutation record for each
+                            // (node, attribute) pair. Mutation records of type
+                            // "attribute" and "characterData" provide the old
+                            // value, but not the new value. When multiple
+                            // mutations occur in the same batch for an
+                            // element's attribute or characterData, we only
+                            // know the final value of the accumulated changes,
+                            // which is the DOM's current state. The oldValue
+                            // provided by mutations after the first one are
+                            // intermediate states that we do not care about.
+                            // Discarding them allows us to store a single
+                            // record representing the accumulated changes,
+                            // instead of reconstructing the new value
+                            // introduced by each mutation.
+                            if (isFirstOccurrence(mutation)) {
+                                if (mutation.type === "attributes") {
+                                    return this.processAttributesMutation(mutation);
+                                } else if (mutation.type === "characterData") {
+                                    return this.processCharacterDataMutation(mutation);
+                                }
+                            }
+                        } else {
+                            // If the observer is disabled, store the last
+                            // observed state of the target's affected property
+                            // (attribute/class/textContent) and drop the
+                            // record.
+                            this.storeOldValue(mutation);
+                        }
+                        return false;
                     }
-                    return;
-                }
-                const updatedRecord =
-                    record.type === "childList"
-                        ? this.updateChildListRecord(record)
-                        : this.updateOldValue(record);
-                if (this.isValidRecord(updatedRecord)) {
-                    if (record.type === "childList") {
-                        record.addedTrees
-                            .flatMap(treeToNodes)
-                            .filter((node) => !this.nodeMap.hasNode(node))
-                            .forEach((node) => this.nodeMap.set(this.generateId(), node));
+                    case "childList": {
+                        return (
+                            isSavable && this.processChildListMutation(mutation, childListToTrees)
+                        );
                     }
-                    return updatedRecord;
                 }
             })
             .filter(Boolean);
+    }
 
-        // 4) Serialize
-        records = records.flatMap((record) => {
+    /**
+     * @param {NativeMutation<any>[]} mutations
+     * @returns {WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }>}
+     */
+    createChildListToTreesMap(mutations) {
+        /** @type { WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }> } */
+        const childListToTreesMap = new WeakMap();
+        /** @type {WeakMap<Node, Node[]>} */
+        const childListSnapshot = new WeakMap();
+        /**
+         * @param {Node} node
+         * @returns {Node[]}
+         */
+        const getChildListSnapshot = (node) => childListSnapshot.get(node) || childNodes(node);
+        /**
+         * @param {Node} node
+         * @returns {Tree}
+         */
+        const makeSnapshotTree = (node) => ({
+            node,
+            children: getChildListSnapshot(node).map(makeSnapshotTree),
+        });
+        /**
+         * Reconstructs the child list before a mutation based on the state
+         * after it and the child list modifications
+         *
+         * @param {Node[]} childListAfter
+         * @param {NativeMutation<any>} record
+         * @returns {Node[]}
+         */
+        const reconstructChildList = (childListAfter, record) => {
+            const { removedNodes, previousSibling, nextSibling } = record;
+            const previousSiblingNodes = previousSibling
+                ? childListAfter.slice(0, childListAfter.indexOf(previousSibling) + 1)
+                : [];
+            const nextSiblingNodes = nextSibling
+                ? childListAfter.slice(childListAfter.indexOf(nextSibling))
+                : [];
+            return [...previousSiblingNodes, ...removedNodes, ...nextSiblingNodes];
+        };
+        mutations.toReversed().forEach((/** @type {NativeMutation<any>} */ record) => {
+            // ChildList mutation records do not contain information about
+            // the descendants of the added/removed nodes at the time of the
+            // mutation. Add information about the added/removed trees to
+            // childList mutation records, for use below.
+            if (record.type === "childList") {
+                childListToTreesMap.set(record, {
+                    added: [...record.addedNodes].map(makeSnapshotTree),
+                    removed: [...record.removedNodes].map(makeSnapshotTree),
+                });
+                // Update snapshot for previous mutations
+                const childListAfterMutation = getChildListSnapshot(record.target);
+                const childListBefore = reconstructChildList(childListAfterMutation, record);
+                childListSnapshot.set(record.target, childListBefore);
+            }
+        });
+        return childListToTreesMap;
+    }
+
+    /**
+     * @param {NativeMutation<"attributes">} mutation
+     * @returns {EditorMutation<"attributes"> | EditorMutation<"classList">[] | false}
+     */
+    processAttributesMutation(mutation) {
+        if (
+            // Skip the attributes change on the dom.
+            mutation.target === this.editable ||
+            mutation.attributeName === "contenteditable" ||
+            // Skip system mutations.
+            this.mutationFilteredAttributes.has(mutation.attributeName)
+        ) {
+            return false;
+        }
+        if (mutation.attributeName === "class") {
+            return (
+                this.createClassListMutations(mutation)
+                    .map(this.updateOldValue.bind(this))
+                    // Filter out no-op.
+                    .filter((classRecord) => classRecord.value !== classRecord.oldValue)
+            );
+        } else {
+            const processedMutation = this.updateOldValue(
+                /** @type {EditorMutation<"attributes">} */ {
+                    ...pick(mutation, "type", "target", "attributeName", "oldValue"),
+                    value: mutation.target.getAttribute(mutation.attributeName),
+                }
+            );
+            if (processedMutation.value === processedMutation.oldValue) {
+                // Filter out no-op.
+                return false;
+            }
+            return processedMutation;
+        }
+    }
+
+    /**
+     * Break down a class attribute mutation into individual class
+     * addition/removal records for more precise history tracking.
+     *
+     * @param {NativeMutation<"attributes">} mutation
+     * @returns {EditorMutation<"classList">[]}
+     */
+    createClassListMutations(mutation) {
+        // oldValue can be nullish, or have extra spaces
+        const classesBefore = new Set(mutation.oldValue?.split(" ").filter(Boolean));
+        const classesAfter = new Set(mutation.target.classList);
+        const addedClasses = classesAfter.difference(classesBefore);
+        const removedClasses = classesBefore.difference(classesAfter);
+
+        /** @type {(className: string, isAdded: boolean) => EditorMutation<"classList"> } */
+        const createClassRecord = (className, isAdded) => ({
+            type: "classList",
+            target: mutation.target,
+            className,
+            value: isAdded,
+            oldValue: !isAdded,
+        });
+        // Generate records for each class change, skipping system mutations.
+        return [
+            ...[...addedClasses].map((cls) => createClassRecord(cls, true)),
+            ...[...removedClasses].map((cls) => createClassRecord(cls, false)),
+        ].filter(
+            (classRecord) =>
+                !this.mutationFilteredClasses.has(classRecord.className) &&
+                (this.checkPredicates("is_classlist_mutation_savable_predicates", classRecord) ??
+                    true)
+        );
+    }
+
+    /**
+     * @param {NativeMutation<"characterData">} mutation
+     * @returns {EditorMutation<"characterData"> | false}
+     */
+    processCharacterDataMutation(mutation) {
+        const processedMutation = this.updateOldValue(
+            /** @type {EditorMutation<"characterData">} */ {
+                ...pick(mutation, "type", "target", "oldValue"),
+                value: mutation.target.textContent,
+            }
+        );
+        // Filter out no-ops.
+        return processedMutation.value === processedMutation.oldValue ? false : processedMutation;
+    }
+
+    /**
+     * @param {NativeMutation<"childList">} mutation
+     * @param {WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }>} childListToTrees
+     * @returns {(EditorMutation<"add"> | EditorMutation<"remove">)[] | false}
+     */
+    processChildListMutation(mutation, childListToTrees) {
+        if (!this.nodeMap.hasNode(mutation.target)) {
+            throw new Error("Unknown parent node");
+        }
+
+        const trees = childListToTrees.get(mutation);
+
+        // Filter out unobserved nodes in the removed trees.
+        const removeUnobservedNodes = (tree) =>
+            this.isObservedNode(tree.node)
+                ? {
+                      node: tree.node,
+                      children: tree.children.map(removeUnobservedNodes).filter(Boolean),
+                  }
+                : null;
+        trees.removed = trees.removed.map(removeUnobservedNodes).filter(Boolean);
+        childListToTrees.set(mutation, trees); // TODO AGE: probably not necessary.
+
+        // Invalidate sibling references to unobserved nodes
+        const previousSibling =
+            mutation.previousSibling === null || this.isObservedNode(mutation.previousSibling)
+                ? mutation.previousSibling
+                : undefined;
+        const nextSibling =
+            mutation.nextSibling === null || this.isObservedNode(mutation.nextSibling)
+                ? mutation.nextSibling
+                : undefined;
+
+        if (
+            // Filter out no-op
+            (!trees.added.length && !trees.removed.length) ||
+            // Filter out mutation without a valid position for node insertion
+            (previousSibling === undefined && nextSibling === undefined)
+        ) {
+            return false;
+        }
+
+        // Assign ids to newly added childList nodes early so later records in
+        // the same `MutationObserver` batch can resolve them (notably in
+        // `isObservedNode`).
+        trees.added
+            .flatMap(treeToNodes)
+            .filter((node) => !this.nodeMap.hasNode(node))
+            .forEach((node) => this.nodeMap.set(this.generateId(), node));
+
+        // Split the mutation into single node mutations.
+        return [
+            ...trees.removed.map((tree, index) => ({
+                type: "remove",
+                tree,
+                parent: mutation.target,
+                previousSibling,
+                nextSibling: trees.removed[index + 1]?.node || nextSibling,
+            })),
+            ...trees.added.map((tree, index) => ({
+                type: "add",
+                tree,
+                parent: mutation.target,
+                previousSibling: trees.added[index - 1]?.node || previousSibling,
+                nextSibling,
+            })),
+        ];
+    }
+
+    /**
+     * @param {EditorMutation<any>[]} records
+     * @returns {SerializedMutation<any>[]}
+     */
+    serializeEditorMutations(records) {
+        return records.flatMap((record) => {
             switch (record.type) {
                 case "characterData":
                 case "classList":
@@ -477,64 +726,28 @@ export class DomMutationPlugin extends Plugin {
                     const nodeId = this.getNodeId(record.target);
                     return { ...omit(record, "target"), nodeId };
                 }
-                case "childList": {
-                    // TODO AGE: this splitting should be done in the transform
-                    // stage and here we should only replace `target` with
-                    // `nodeId`.
-                    return this.splitChildListRecord(record);
+                case "add":
+                case "remove": {
+                    const [nextNodeId, previousNodeId] = [
+                        record.nextSibling,
+                        record.previousSibling,
+                    ].map((sibling) =>
+                        // Preserve undefined and null values
+                        sibling ? this.getNodeId(sibling) : sibling
+                    );
+                    // Note AGE: IDs are assigned to added nodes in
+                    // `processChildListMutation`.
+                    return {
+                        type: record.type,
+                        nodeId: this.getNodeId(record.tree.node),
+                        parentNodeId: this.getNodeId(record.parent),
+                        serializedNode: this.serializeTree(record.tree),
+                        nextNodeId,
+                        previousNodeId,
+                    };
                 }
                 default: {
                     return record;
-                }
-            }
-        });
-
-        return records;
-    }
-
-    filterNativeMutations(records) {
-        // Keep track of visited attributes per each node
-        const isFirstAttributeOccurrence = trackOccurrencesPair();
-        // Keep track of visited nodes for characterData mutations
-        const isFirstCharDataOccurence = trackOccurrences();
-        return records.filter((record) => {
-            switch (record.type) {
-                case "childList": {
-                    // Filter same-textContent mutations.
-                    if (this.isSameTextContentMutation(record)) {
-                        const { addedNodes, removedNodes } = record;
-                        const oldId = this.getNodeId(removedNodes[0]);
-                        if (oldId) {
-                            this.nodeMap.set(oldId, addedNodes[0]);
-                            return false;
-                        }
-                    }
-                    return true;
-                }
-                case "attributes": {
-                    // Skip the attributes change on the dom.
-                    return (
-                        record.target !== this.editable &&
-                        record.attributeName !== "contenteditable" &&
-                        // Keep only the first mutation record for each (node, attribute) pair.
-                        // Mutation records of type "attribute" and "characterData" provide the old
-                        // value, but not the new value. When multiple mutations occur in the same
-                        // batch for an element's attribute or characterData, we only know the final
-                        // value of the accumulated changes, which is the DOM's current state.
-                        // The oldValue provided by mutations after the first one are intermediate
-                        // states that we do not care about. Discarding them allows us to store a
-                        // single record representing the accumulated changes, instead of
-                        // reconstructing the new value introduced by each mutation.
-                        isFirstAttributeOccurrence(record.target, record.attributeName)
-                    );
-                }
-                case "characterData": {
-                    // Keep only the first charData mutation record for each
-                    // node (see comment just above).
-                    return isFirstCharDataOccurence(record.target);
-                }
-                default: {
-                    return true;
                 }
             }
         });
@@ -554,7 +767,8 @@ export class DomMutationPlugin extends Plugin {
 
     clean() {
         this.currentChanges = new CurrentChanges();
-        /** @type { WeakMap<Node, { attributes: Map<string, string>, classList: Map<string, boolean>, characterData: Map<string, string> }> } */
+        // TODO AGE: rename to clarify what it is.
+        /** @type { WeakMap<Node, ObservedState } */
         this.lastObservedState = new WeakMap();
         this.nodeMap = new NodeMap();
         this.setNodeId(this.editable);
@@ -828,7 +1042,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation[]} mutations
+     * @param {EditorMutation<any>[]} mutations
      */
     revertMutations(mutations, { ensureNewMutations = false } = {}) {
         const revertedMutations = mutations.map((mutation) => {
@@ -851,7 +1065,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation[]} mutations
+     * @param {EditorMutation<any>[]} mutations
      * @param { Object } options
      * @param { boolean } options.ensureNewMutations whether to ensure new
      *        mutations are generated when applying the mutations
@@ -925,7 +1139,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutationAdd} mutation
+     * @param {EditorMutation<"add">} mutation
      */
     applyAddMutation(mutation) {
         const { nodeId, serializedNode, parentNodeId, nextNodeId, previousNodeId } = mutation;
@@ -963,7 +1177,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutationRemove} mutation
+     * @param {EditorMutation<"remove">} mutation
      */
     applyRemoveMutation(mutation) {
         const parent = this.getNodeById(mutation.parentNodeId);
@@ -1117,128 +1331,6 @@ export class DomMutationPlugin extends Plugin {
         );
     }
 
-    // Mutations filtering/processing
-
-    /**
-     * @param {EditorMutation} record
-     */
-    isValidRecord(record) {
-        switch (record.type) {
-            case "attributes":
-            case "classList":
-            case "characterData":
-                // Filter out no-op
-                return record.value !== record.oldValue;
-            case "childList":
-                return (
-                    // Filter out no-op
-                    (record.addedTrees.length || record.removedTrees.length) &&
-                    // Filter out mutation without a valid position for node insertion
-                    (record.previousSibling !== undefined || record.nextSibling !== undefined)
-                );
-        }
-    }
-
-    /**
-     * @param { EditorMutation } record
-     */
-    isSystemMutationRecord(record) {
-        if (record.type === "attributes") {
-            return this.mutationFilteredAttributes.has(record.attributeName);
-        }
-        if (record.type === "classList") {
-            return this.mutationFilteredClasses.has(record.className);
-        }
-        return false;
-    }
-
-    /**
-     * @param {NativeMutationChildList} record
-     * @returns { (EditorMutationRemove|EditorMutationAdd)[] }
-     */
-    splitChildListRecord(record) {
-        const parentNodeId = this.getNodeId(record.target);
-        if (!parentNodeId) {
-            throw new Error("Unknown parent node");
-        }
-
-        const makeSingleNodeRecords = (trees, type) =>
-            trees.map((tree, index, treeList) => {
-                const node = tree.node;
-                const nodeList = treeList.map((t) => t.node);
-                const [previousSibling, nextSibling] =
-                    type === "add"
-                        ? [nodeList[index - 1] || record.previousSibling, record.nextSibling]
-                        : [record.previousSibling, nodeList[index + 1] || record.nextSibling];
-                const [nextNodeId, previousNodeId] = [nextSibling, previousSibling].map((sibling) =>
-                    // Preserve undefined and null values
-                    sibling ? this.getNodeId(sibling) : sibling
-                );
-                const nodeId = this.getNodeId(node);
-                const serializedNode = this.serializeTree(tree);
-                return { type, nodeId, parentNodeId, serializedNode, nextNodeId, previousNodeId };
-            });
-
-        return [
-            ...makeSingleNodeRecords(record.removedTrees, "remove"),
-            ...makeSingleNodeRecords(record.addedTrees, "add"),
-        ];
-    }
-
-    /**
-     * ChildList mutation records do not contain information about the
-     * descendants of the added/removed nodes at the time of the mutation. This
-     * method transforms childList mutation records to include information about
-     * the added/removed trees.
-     *
-     * @param {NativeMutation[]} records
-     * @returns {(EditorMutation|NativeMutation)[]}
-     */
-    transformChildListRecords(records) {
-        /** @type {WeakMap<Node, Node[]>} */
-        const childListSnapshot = new WeakMap();
-        /** @type {(node: Node) => Node[]} */
-        const getChildListSnapshot = (node) => childListSnapshot.get(node) || childNodes(node);
-        /** @type {(node: Node) => Tree} */
-        const makeSnapshotTree = (node) => ({
-            node,
-            children: getChildListSnapshot(node).map(makeSnapshotTree),
-        });
-
-        // Reconstructs the child list before a mutation based on the state
-        // after it and the child list modifications
-        /** @type {(childListAfter: Node[], record: NativeMutation) => Node[]} */
-        const reconstructChildList = (childListAfter, record) => {
-            const { removedNodes, previousSibling, nextSibling } = record;
-            const previousSiblingNodes = previousSibling
-                ? childListAfter.slice(0, childListAfter.indexOf(previousSibling) + 1)
-                : [];
-            const nextSiblingNodes = nextSibling
-                ? childListAfter.slice(childListAfter.indexOf(nextSibling))
-                : [];
-            return [...previousSiblingNodes, ...removedNodes, ...nextSiblingNodes];
-        };
-
-        return records
-            .toReversed()
-            .map((/** @type {NativeMutation} */ record) => {
-                if (record.type !== "childList") {
-                    return record;
-                }
-                const transformedRecord = {
-                    ...pick(record, "type", "previousSibling", "nextSibling", "target"),
-                    addedTrees: [...record.addedNodes].map(makeSnapshotTree),
-                    removedTrees: [...record.removedNodes].map(makeSnapshotTree),
-                };
-                // Update snapshot for previous mutations
-                const childListAfterMutation = getChildListSnapshot(record.target);
-                const childListBefore = reconstructChildList(childListAfterMutation, record);
-                childListSnapshot.set(record.target, childListBefore);
-                return transformedRecord;
-            })
-            .toReversed();
-    }
-
     /**
      * When applying mutations for a new commit, we expect them to produce
      * observable mutations, which will then be stored in a new commit. However,
@@ -1256,7 +1348,7 @@ export class DomMutationPlugin extends Plugin {
      * recorded history before applying a mutation, that is, oldValue (as
      * oldValue is always !value for staged classList records).
      *
-     * @param { EditorMutation[] } mutations
+     * @param { EditorMutation<any>[] } mutations
      */
     fixClassListMutationsToEnsureNewMutations(mutations) {
         const isFirstOcurrence = trackOccurrencesPair();
@@ -1288,92 +1380,6 @@ export class DomMutationPlugin extends Plugin {
         }
     }
 
-    /**
-     * @param {NativeMutationChildList} record
-     * @returns {NativeMutationChildList}
-     */
-    updateChildListRecord(record) {
-        // Invalidate sibling references to unobserved nodes
-        const isValidReference = (node) => node === null || this.isObservedNode(node);
-        const updateSibling = (sibling) => (isValidReference(sibling) ? sibling : undefined);
-        const previousSibling = updateSibling(record.previousSibling);
-        const nextSibling = updateSibling(record.nextSibling);
-
-        // Filter out unobserved nodes in removedTrees
-        const removeUnobservedNodes = (tree) => {
-            if (!this.isObservedNode(tree.node)) {
-                return null;
-            }
-            return {
-                node: tree.node,
-                children: tree.children.map(removeUnobservedNodes).filter(Boolean),
-            };
-        };
-        const removedTrees = record.removedTrees.map(removeUnobservedNodes).filter(Boolean);
-
-        return {
-            ...record,
-            previousSibling,
-            nextSibling,
-            removedTrees,
-        };
-    }
-
-    /**
-     * Check if a mutation consists of removing and adding a single text node
-     * with the same text content, which occurs in Firefox but is optimized
-     * away in Chrome.
-     *
-     * @param { NativeMutation } record
-     */
-    isSameTextContentMutation(record) {
-        const { addedNodes, removedNodes } = record;
-        return (
-            record.type === "childList" &&
-            addedNodes.length === 1 &&
-            removedNodes.length === 1 &&
-            addedNodes[0].nodeType === Node.TEXT_NODE &&
-            removedNodes[0].nodeType === Node.TEXT_NODE &&
-            addedNodes[0].textContent === removedNodes[0].textContent
-        );
-    }
-
-    /**
-     * Breaks down a class attribute mutation into individual class
-     * addition/removal records for more precise history tracking.
-     *
-     * @param { NativeMutation } record of type "attributes" with attributeName === "class"
-     * @returns { NativeMutationClassList[]}
-     */
-    splitClassMutationRecord(record) {
-        // oldValue can be nullish, or have extra spaces
-        const oldValue = record.oldValue?.split(" ").filter(Boolean);
-        const classesBefore = new Set(oldValue);
-        const classesAfter = new Set(record.target.classList);
-        // @todo: use Set.prototype.difference when it becomes widely available
-        const setDifference = (setA, setB) => {
-            const diff = new Set(setA);
-            setB.forEach((item) => diff.delete(item));
-            return diff;
-        };
-        const addedClasses = setDifference(classesAfter, classesBefore);
-        const removedClasses = setDifference(classesBefore, classesAfter);
-
-        /** @type {(className: string, isAdded: boolean) => NativeMutationClassList } */
-        const createClassRecord = (className, isAdded) => ({
-            type: "classList",
-            target: record.target,
-            className,
-            value: isAdded,
-            oldValue: !isAdded,
-        });
-        // Generate records for each class change
-        return [
-            ...[...addedClasses].map((cls) => createClassRecord(cls, true)),
-            ...[...removedClasses].map((cls) => createClassRecord(cls, false)),
-        ];
-    }
-
     // State storage stuff
 
     /**
@@ -1392,19 +1398,35 @@ export class DomMutationPlugin extends Plugin {
      *
      * @see updateOldValue
      *
-     * @param {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData} record
+     * @param {NativeMutation<"attributes"|"characterData">} record
      */
     storeOldValue(record) {
-        const { stateMap, key } = this.getObservedStateStorage(record);
-        // Only store it if not already stored.
-        if (!stateMap.has(key)) {
-            stateMap.set(key, record.oldValue);
+        /** @type {(NativeMutation<"attributes"|"characterData">|EditorMutation<"classList">)[]} */
+        let mutations = [record];
+        if (record.type === "attributes" && record.attributeName === "class") {
+            // If the record is a change in a class attribute, first split it so
+            // we can handle the old value of each class individually.
+            mutations = this.createClassListMutations(record);
+        }
+        for (const mutation of mutations) {
+            const { stateMap, key } = this.getObservedStateStorage(mutation);
+            // Only store it if not already stored.
+            if (!stateMap.has(key)) {
+                stateMap.set(key, mutation.oldValue);
+            }
         }
     }
 
     /**
-     * @param {EditorMutation} record
-     * @returns { { stateMap: Map, key: string } }
+     * @template {"attributes" | "characterData"} T
+     * @param {|
+     *        NativeMutation<T>
+     *      | EditorMutation<T | "childList">
+     * } record
+     * @returns { {
+     *      stateMap: ObservedState[T | "childList"],
+     *      key: string
+     * } }
      */
     getObservedStateStorage(record) {
         // Add entry for current target if not already present.
@@ -1433,14 +1455,16 @@ export class DomMutationPlugin extends Plugin {
      * have the correct historical "oldValue" by checking against the last
      * observed state.
      *
-     * When the observer is enabled, it updates a record's `oldValue` with the last
-     * observed state, and removes the entry to prevent reuse. Without removing
-     * the entry, the same historical value might be incorrectly applied to
-     * future mutation records targeting the same attribute/class of the same
-     * element, which would create incorrect history mutations.
+     * When the observer is enabled, it updates a record's `oldValue` with the
+     * last observed state, and removes the entry to prevent reuse. Without
+     * removing the entry, the same historical value might be incorrectly
+     * applied to future mutation records targeting the same
+     * attribute/class of the same element, which would create incorrect
+     * history mutations.
      *
-     * @param {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData} record
-     * @returns {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData}
+     * @template {"attributes" | "characterData" | "childList"} T
+     * @param {EditorMutation<T>} record
+     * @returns {EditorMutation<T>}
      */
     updateOldValue(record) {
         const { stateMap, key } = this.getObservedStateStorage(record);
@@ -1726,7 +1750,7 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * Returns the deepest common ancestor element of the given mutations.
-     * @param {(EditorMutation)[]} mutations - The array of mutations.
+     * @param {(EditorMutation<any>)[]} mutations - The array of mutations.
      * @returns {HTMLElement|null} - The common ancestor element.
      */
     getMutationsRoot(mutations) {
@@ -1753,7 +1777,7 @@ class CurrentChanges {
     constructor() {
         /** @type { number } */
         this._authorTimestamp = Date.now();
-        /** @type { EditorMutation[] } */
+        /** @type { EditorMutation<any>[] } */
         this._mutations = [];
         /** @type { NodeId | null } */
         this._activeElementId = null;
@@ -1804,7 +1828,7 @@ class CurrentChanges {
     }
 
     /**
-     * @param  {...EditorMutation} mutations
+     * @param  {...EditorMutation<any>} mutations
      */
     addMutations(...mutations) {
         this._mutations.push(...mutations);

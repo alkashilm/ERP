@@ -49,7 +49,7 @@ export class EmbeddedComponentPlugin extends Plugin {
         attribute_change_processors: this.onChangeAttribute.bind(this),
 
         /** Predicates */
-        is_mutation_record_savable_predicates: this.isMutationRecordSavable.bind(this),
+        is_mutation_savable_predicates: this.isMutationRecordSavable.bind(this),
 
         /** Selectors */
         move_node_whitelist_selectors: "[data-embedded]",
@@ -76,6 +76,10 @@ export class EmbeddedComponentPlugin extends Plugin {
         // when on_editor_started_handlers are called.
     }
 
+    /**
+     * @param {import("@html_editor/core/dom_mutation_plugin").NativeMutation<any>} record
+     * @returns {boolean | undefined}
+     */
     isMutationRecordSavable(record) {
         if (
             this.nodeMap.get(record.target) &&
