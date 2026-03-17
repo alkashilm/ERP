@@ -166,7 +166,8 @@ class ProductPricelist(models.Model):
         self, products, quantity, *, currency=None, uom=None, date=False, compute_price=True,
         **kwargs
     ):
-        """ Low-level method - Mono pricelist, multi products
+        """Low-level method - Mono pricelist, multi products.
+
         Returns: dict{product_id: (price, suitable_rule) for the given pricelist}
 
         Note: self and self.ensure_one()
@@ -196,8 +197,8 @@ class ProductPricelist(models.Model):
             # Used to fetch pricelist rules and currency rates
             date = fields.Datetime.now()
 
-        # Fetch all rules potentially matching specified products/templates/categories and date
-        rules = self._get_applicable_rules(products, date, **kwargs)
+        # Fetch all rules potentially matching specified products/templates/categories/uom and date
+        rules = self._get_applicable_rules(products, date, uom, **kwargs)
 
         results = {}
         for product in products:
@@ -205,9 +206,18 @@ class ProductPricelist(models.Model):
 
             # If no uom is specified, fallback on the product uom
             target_uom = uom or product.uom_id
+            qty_in_product_uom = self._compute_qty_to_consider(
+                product, quantity, product.uom_id, **kwargs
+            )
 
             for rule in rules:
-                if rule._is_applicable_for(product, quantity, uom=target_uom, **kwargs):
+                if rule._is_applicable_for(
+                    product,
+                    quantity,
+                    qty_in_product_uom=qty_in_product_uom,
+                    uom=target_uom,
+                    **kwargs,
+                ):
                     suitable_rule = rule
                     break
 
@@ -224,16 +234,16 @@ class ProductPricelist(models.Model):
         return results
 
     # Split methods to ease (community) overrides
-    def _get_applicable_rules(self, products, date, **kwargs):
+    def _get_applicable_rules(self, products, date, uom=None, **kwargs):
         self and self.ensure_one()  # self is at most one record
         if not self:
             return self.env['product.pricelist.item']
 
         return self.env['product.pricelist.item'].search(
-            self._get_applicable_rules_domain(products=products, date=date, **kwargs)
+            self._get_applicable_rules_domain(products=products, date=date, uom=uom, **kwargs)
         )
 
-    def _get_applicable_rules_domain(self, products, date, **kwargs):
+    def _get_applicable_rules_domain(self, products, date, uom=None, **kwargs):
         self and self.ensure_one()  # self is at most one record
         if products._name == 'product.template':
             templates_domain = ('product_tmpl_id', 'in', products.ids)
@@ -242,7 +252,7 @@ class ProductPricelist(models.Model):
             templates_domain = ('product_tmpl_id', 'in', products.product_tmpl_id.ids)
             products_domain = ('product_id', 'in', products.ids)
 
-        return [
+        domain = [
             ('pricelist_id', '=', self.id),
             '|', ('categ_id', '=', False), ('categ_id', 'parent_of', products.categ_id.ids),
             '|', ('product_tmpl_id', '=', False), templates_domain,
@@ -250,6 +260,19 @@ class ProductPricelist(models.Model):
             '|', ('date_start', '=', False), ('date_start', '<=', date),
             '|', ('date_end', '=', False), ('date_end', '>=', date),
         ]
+
+        if uom:
+            domain.extend(['|', ('uom_ids', '=', False), ('uom_ids', 'in', uom.ids)])
+
+        return domain
+
+    def _compute_qty_to_consider(self, product, quantity, uom, **_kwargs):
+        """Compute quantity in product UoM because the min quantity on pricelist rules are specified
+        w.r.t. product default UoM."""
+        product_uom = product.uom_id
+        if uom != product_uom:
+            return uom._compute_quantity(quantity, product_uom, raise_if_failure=False)
+        return quantity
 
     # Multi pricelists price|rule computation
     def _price_get(self, product, quantity, **kwargs):
@@ -426,6 +449,6 @@ class ProductPricelist(models.Model):
                 & Domain('product_tmpl_id', '=', product.product_tmpl_id.id)
             )
 
-        domain = domain | Domain('applied_on', '=', '3_global')
+        domain |= Domain('applied_on', '=', '3_global')
 
         return self.item_ids.filtered_domain(domain).mapped('uom_ids')

@@ -496,7 +496,7 @@ class ProductPricelistItem(models.Model):
             if applied_on == '3_global':
                 values.update({'product_id': None, 'product_tmpl_id': None, 'categ_id': None})
             elif applied_on == '2_product_category':
-                values.update({'product_id': None, 'product_tmpl_id': None})
+                values.update({'product_id': None, 'product_tmpl_id': None, 'uom_ids': False})
             elif applied_on == '1_product':
                 values.update({'product_id': None, 'categ_id': None})
             elif applied_on == '0_product_variant':
@@ -510,7 +510,7 @@ class ProductPricelistItem(models.Model):
             if applied_on == '3_global':
                 vals.update({'product_id': None, 'product_tmpl_id': None, 'categ_id': None})
             elif applied_on == '2_product_category':
-                vals.update({'product_id': None, 'product_tmpl_id': None})
+                vals.update({'product_id': None, 'product_tmpl_id': None, 'uom_ids': False})
             elif applied_on == '1_product':
                 vals.update({'product_id': None, 'categ_id': None})
             elif applied_on == '0_product_variant':
@@ -519,13 +519,14 @@ class ProductPricelistItem(models.Model):
 
     #=== BUSINESS METHODS ===#
 
-    def _is_applicable_for(self, product, quantity, uom=None, **_kwargs):
+    def _is_applicable_for(self, product, quantity, qty_in_product_uom=False, uom=None, **_kwargs):
         """Check whether the current rule is valid for the given product, qty and uom.
 
         Note: self.ensure_one()
 
         :param product: product record (product.product/product.template)
         :param float quantity: quantity of products requested (in given uom)
+        :param float qty_in_product_uom: quantity of products requested (in product's base uom)
         :param uom: Selected unit of measure (uom.uom record)
         :returns: Whether rules is valid or not
         :rtype: bool
@@ -538,16 +539,15 @@ class ProductPricelistItem(models.Model):
         effective_uom = uom or product.uom_id
 
         # Check UOM restriction only if rule is applied on a specific template/variant
-        if (
-            self.display_applied_on == '1_product'
-            and self.uom_ids
-            and effective_uom not in self.uom_ids
-        ):
+        if self.uom_ids and effective_uom not in self.uom_ids:
             return False
 
-        effective_quantity = self.min_quantity and self._compute_qty_to_consider(
-            product, quantity, effective_uom, **_kwargs
-        )
+        effective_quantity = quantity
+        # qty_in_product_uom could be different only if the product has/support multiple uoms
+        # consider base UoM's quantity if rule isn't UoM specific and given uom isn't product's base
+        # UoM
+        if product._has_multiple_uoms() and not self.uom_ids and uom != product.uom_id:
+            effective_quantity = qty_in_product_uom
 
         if self.min_quantity and effective_quantity < self.min_quantity:
             res = False
@@ -576,17 +576,6 @@ class ProductPricelistItem(models.Model):
             res = False
 
         return res
-
-    def _compute_qty_to_consider(self, product, quantity, uom, **_kwargs):
-        """Compute quantity in product UoM if not specified on pricelist item. Used when the min
-        quantity on pricelist rules are specified w.r.t. product default UoM."""
-
-        if not self.uom_ids and uom != product.uom_id:  # no packaging specified then convert quantity to base uom
-            effective_quantity = uom._compute_quantity(quantity, product.uom_id, raise_if_failure=False)
-        else:
-            effective_quantity = quantity
-
-        return effective_quantity
 
     def _compute_price(self, product, quantity, uom, date, currency=None, **kwargs):
         """Compute the unit price of a product in the context of a pricelist application.
