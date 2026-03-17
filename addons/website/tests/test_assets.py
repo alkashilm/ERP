@@ -159,6 +159,7 @@ class TestWebsiteAssets(odoo.tests.HttpCase):
 
         # Verify that CSS contains link to binary asset
         css = self.url_open('/web/assets/1/_______/web.assets_frontend.min.css').text
+        self.assertNotIn('Could not get content for', css)
         self.assertNotIn('''/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.woff''', css, "Fonts should have been replaced")
         fontface = re.findall(r'''@font-face{font-family: 'FontAwesome'; src: url\("/web/assets/1/\w{7}/web.fontawesome.min.woff2"\) format\('woff2'\), url\("/web/assets/1/\w{7}/web.fontawesome.min.woff"\) format\('woff'\);''', css)
         self.assertTrue(fontface, "Font should have been replaced")
