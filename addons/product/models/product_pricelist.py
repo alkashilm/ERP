@@ -198,32 +198,23 @@ class ProductPricelist(models.Model):
             date = fields.Datetime.now()
 
         # Fetch all rules potentially matching specified products/templates/categories/uom and date
-        rules = self._get_applicable_rules(products, date, uom, **kwargs)
+        rules = self._get_applicable_rules(products, quantity, date, uom=uom, **kwargs)
 
         results = {}
         for product in products:
             suitable_rule = self.env['product.pricelist.item']
 
             # If no uom is specified, fallback on the product uom
-            target_uom = uom or product.uom_id
-            qty_in_product_uom = self._compute_qty_to_consider(
-                product, quantity, product.uom_id, **kwargs
-            )
+            quantity_uom = uom or product.uom_id
 
             for rule in rules:
-                if rule._is_applicable_for(
-                    product,
-                    quantity,
-                    qty_in_product_uom=qty_in_product_uom,
-                    uom=target_uom,
-                    **kwargs,
-                ):
+                if rule._is_applicable_for(product, quantity, uom=quantity_uom, **kwargs):
                     suitable_rule = rule
                     break
 
             if compute_price:
                 price = suitable_rule._compute_price(
-                    product, quantity, target_uom, date=date, currency=currency, **kwargs
+                    product, quantity, quantity_uom, date=date, currency=currency, **kwargs
                 )
             else:
                 # Skip price computation when only the rule is requested.
@@ -234,16 +225,18 @@ class ProductPricelist(models.Model):
         return results
 
     # Split methods to ease (community) overrides
-    def _get_applicable_rules(self, products, date, uom=None, **kwargs):
+    def _get_applicable_rules(self, products, quantity, date, *, uom=None, **kwargs):
         self and self.ensure_one()  # self is at most one record
         if not self:
             return self.env['product.pricelist.item']
 
         return self.env['product.pricelist.item'].search(
-            self._get_applicable_rules_domain(products=products, date=date, uom=uom, **kwargs)
+            self._get_applicable_rules_domain(
+                products=products, quantity=quantity, date=date, uom=uom, **kwargs
+            )
         )
 
-    def _get_applicable_rules_domain(self, products, date, uom=None, **kwargs):
+    def _get_applicable_rules_domain(self, products, quantity, date, *, uom=None, **kwargs):
         self and self.ensure_one()  # self is at most one record
         if products._name == 'product.template':
             templates_domain = ('product_tmpl_id', 'in', products.ids)
@@ -263,16 +256,12 @@ class ProductPricelist(models.Model):
 
         if uom:
             domain.extend(['|', ('uom_ids', '=', False), ('uom_ids', 'in', uom.ids)])
+        else:
+            # ONLY if no uom is given, pre-handle min_qty check as quantity will be in product uom
+            # already.
+            domain.extend(['|', ('min_quantity', '=', 0), ('min_quantity', '<', quantity)])
 
         return domain
-
-    def _compute_qty_to_consider(self, product, quantity, uom, **_kwargs):
-        """Compute quantity in product UoM because the min quantity on pricelist rules are specified
-        w.r.t. product default UoM."""
-        product_uom = product.uom_id
-        if uom != product_uom:
-            return uom._compute_quantity(quantity, product_uom, raise_if_failure=False)
-        return quantity
 
     # Multi pricelists price|rule computation
     def _price_get(self, product, quantity, **kwargs):

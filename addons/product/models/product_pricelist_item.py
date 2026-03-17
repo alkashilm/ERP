@@ -519,7 +519,7 @@ class ProductPricelistItem(models.Model):
 
     #=== BUSINESS METHODS ===#
 
-    def _is_applicable_for(self, product, quantity, qty_in_product_uom=False, uom=None, **_kwargs):
+    def _is_applicable_for(self, product, quantity, *, uom=None, qty_in_product_uom=False, **kwargs):
         """Check whether the current rule is valid for the given product, qty and uom.
 
         Note: self.ensure_one()
@@ -536,20 +536,20 @@ class ProductPricelistItem(models.Model):
         res = True
 
         is_product_template = product._name == 'product.template'
-        effective_uom = uom or product.uom_id
+        product_uom = product.uom_id
+        uom = uom or product_uom
 
-        # Check UOM restriction only if rule is applied on a specific template/variant
-        if self.uom_ids and effective_uom not in self.uom_ids:
+        # Filter the rules restricted to specific units of measure.
+        if self.uom_ids and uom not in self.uom_ids:
             return False
 
-        effective_quantity = quantity
-        # qty_in_product_uom could be different only if the product has/support multiple uoms
-        # consider base UoM's quantity if rule isn't UoM specific and given uom isn't product's base
-        # UoM
-        if product._has_multiple_uoms() and not self.uom_ids and uom != product.uom_id:
-            effective_quantity = qty_in_product_uom
+        qty_to_consider = quantity
+        if uom != product_uom and uom not in self.uom_ids:
+            # Convert the quantity to consider to the product base uom if the requested uom is not
+            # in the rule allowed unit of measures.
+            qty_to_consider = uom._compute_quantity(quantity, product_uom)
 
-        if self.min_quantity and effective_quantity < self.min_quantity:
+        if self.min_quantity and qty_to_consider < self.min_quantity:
             res = False
         elif self.applied_on == "2_product_category":
             if not product.categ_id or (
