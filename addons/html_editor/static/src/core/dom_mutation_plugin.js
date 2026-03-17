@@ -393,76 +393,17 @@ export class DomMutationPlugin extends Plugin {
      * @returns {EditorMutation[]}
      */
     nativeToEditorMutations(records) {
-        // TODO AGE: see if it would be worth grouping all these.
         // 1) Filter.
-        records = records
-            // Filter attribute mutations.
-            .filter((record) => {
-                if (record.type !== "attributes") {
-                    return true;
-                }
-                // Skip the attributes change on the dom.
-                if (record.target === this.editable) {
-                    return false;
-                }
-                if (record.attributeName === "contenteditable") {
-                    return false;
-                }
-                return true;
-            })
-            // Filter same-textContent mutations.
-            .filter((record) => {
-                if (record.type === "childList" && this.isSameTextContentMutation(record)) {
-                    const { addedNodes, removedNodes } = record;
-                    const oldId = this.getNodeId(removedNodes[0]);
-                    if (oldId) {
-                        this.nodeMap.set(oldId, addedNodes[0]);
-                        return false;
-                    }
-                }
-                return true;
-            });
-        /**
-         * Filter out intermediate state mutations.
-         *
-         * Mutation records of type "attribute" and "characterData" provide the old
-         * value, but not the new value. When multiple mutations occur in the same
-         * batch for an element's attribute or characterData, we only know the final
-         * value of the accumulated changes, which is the DOM's current state.
-         *
-         * The oldValue provided by mutations after the first one are intermediate
-         * states that we do not care about. Discarding them allows us to store a
-         * single record representing the accumulated changes, instead of
-         * reconstructing the new value introduced by each mutation.
-         */
-        // Keep track of visited attributes per each node
-        const isFirstAttributeOccurrence = trackOccurrencesPair();
-        // Keep track of visited nodes for characterData mutations
-        const isFirstCharDataOccurence = trackOccurrences();
-        records = records.filter((record) => {
-            if (record.type === "attributes") {
-                // Keep only the first mutation record for each (node, attribute) pair.
-                if (isFirstAttributeOccurrence(record.target, record.attributeName)) {
-                    return true;
-                }
-            } else if (record.type === "characterData") {
-                // Keep only the first charData mutation record for each node.
-                if (isFirstCharDataOccurence(record.target)) {
-                    return true;
-                }
-            } else {
-                return true;
-            }
-        });
+        records = this.filterNativeMutations(records);
+        // TODO AGE: when this is clarified, maybe split it into functions per
+        // mutation type rather than per step (filer, transform, adjust).
 
         // 2) Transform.
 
-        /**
-         * ChildList record have added/removed trees added to them.
-         * Class attribute records are expanded into multiple classList records.
-         * Attribute records have their oldValue normalized and new value added to it.
-         * CharacterData records have the new value added to it.
-         */
+        // ChildList record have added/removed trees added to them.
+        // Class attribute records are expanded into multiple classList records.
+        // Attribute records have their oldValue normalized and new value added to it.
+        // CharacterData records have the new value added to it.
         records = this.transformChildListRecords(records).flatMap((record) => {
             switch (record.type) {
                 case "attributes": {
@@ -549,6 +490,54 @@ export class DomMutationPlugin extends Plugin {
         });
 
         return records;
+    }
+
+    filterNativeMutations(records) {
+        // Keep track of visited attributes per each node
+        const isFirstAttributeOccurrence = trackOccurrencesPair();
+        // Keep track of visited nodes for characterData mutations
+        const isFirstCharDataOccurence = trackOccurrences();
+        return records.filter((record) => {
+            switch (record.type) {
+                case "childList": {
+                    // Filter same-textContent mutations.
+                    if (this.isSameTextContentMutation(record)) {
+                        const { addedNodes, removedNodes } = record;
+                        const oldId = this.getNodeId(removedNodes[0]);
+                        if (oldId) {
+                            this.nodeMap.set(oldId, addedNodes[0]);
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                case "attributes": {
+                    // Skip the attributes change on the dom.
+                    return (
+                        record.target !== this.editable &&
+                        record.attributeName !== "contenteditable" &&
+                        // Keep only the first mutation record for each (node, attribute) pair.
+                        // Mutation records of type "attribute" and "characterData" provide the old
+                        // value, but not the new value. When multiple mutations occur in the same
+                        // batch for an element's attribute or characterData, we only know the final
+                        // value of the accumulated changes, which is the DOM's current state.
+                        // The oldValue provided by mutations after the first one are intermediate
+                        // states that we do not care about. Discarding them allows us to store a
+                        // single record representing the accumulated changes, instead of
+                        // reconstructing the new value introduced by each mutation.
+                        isFirstAttributeOccurrence(record.target, record.attributeName)
+                    );
+                }
+                case "characterData": {
+                    // Keep only the first charData mutation record for each
+                    // node (see comment just above).
+                    return isFirstCharDataOccurence(record.target);
+                }
+                default: {
+                    return true;
+                }
+            }
+        });
     }
 
     /**
