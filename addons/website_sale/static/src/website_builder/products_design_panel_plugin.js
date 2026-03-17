@@ -6,7 +6,7 @@ import { ProductsDesignPanel } from "./products_design_panel";
 
 export class ProductsDesignPanelPlugin extends Plugin {
     static id = "productsDesignPanel";
-    static dependencies = ["builderActions", "builderComponents"];
+    static dependencies = ["builderActions", "builderComponents", "domMutation"];
     static shared = ["registerPanel", "unregisterPanel"];
 
     resources = {
@@ -67,7 +67,7 @@ export class ProductsDesignPanelPlugin extends Plugin {
             if (record.attributeName === "contenteditable") {
                 continue;
             }
-            let targetEl = record.target;
+            let targetEl = this.dependencies.domMutation.getNodeById(record.nodeId);
             if (!targetEl.isConnected) {
                 continue;
             }

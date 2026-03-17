@@ -32,7 +32,7 @@ import { _t } from "@web/core/l10n/translation";
 export class SavePlugin extends Plugin {
     static id = "savePlugin";
     static shared = ["save", "ignoreDirty", "groupElements"];
-    static dependencies = ["history"];
+    static dependencies = ["history", "domMutation"];
 
     /** @type {import("plugins").BuilderResources} */
     resources = {
@@ -156,7 +156,9 @@ export class SavePlugin extends Plugin {
             if (record.attributeName === "contenteditable") {
                 continue;
             }
-            let targetEl = record.target;
+            let targetEl = this.dependencies.domMutation.getNodeById(
+                record.parentNodeId || record.nodeId
+            );
             if (!targetEl.isConnected) {
                 continue;
             }

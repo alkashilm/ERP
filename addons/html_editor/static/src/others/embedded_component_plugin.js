@@ -140,7 +140,7 @@ export class EmbeddedComponentPlugin extends Plugin {
      * the attribute has to be set to a new value, computed by the
      * stateChangeManager.
      *
-     * @param {Object} attributeChange @see HistoryPlugin
+     * @param {import("@html_editor/core/dom_mutation_plugin").EditorMutationAttributes} attributeChange
      * @param { Object } options
      * @param { boolean } options.ensureNewMutations whether the mutation is being used
      *        to create a new commit
@@ -154,7 +154,8 @@ export class EmbeddedComponentPlugin extends Plugin {
             const attrState = attributeChange.reverse
                 ? attributeChange.oldValue
                 : attributeChange.value;
-            const stateChangeManager = this.getStateChangeManager(attributeChange.target);
+            const target = this.dependencies.domMutation.getNodeById(attributeChange.nodeId);
+            const stateChangeManager = this.getStateChangeManager(target);
             if (stateChangeManager) {
                 // onStateChanged returns undefined if no change is needed for
                 // the attribute value

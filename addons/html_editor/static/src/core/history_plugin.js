@@ -43,16 +43,6 @@ import { _t } from "@web/core/l10n/translation";
  * @typedef {((record: EditorMutationRecord) => boolean | undefined)[]} is_mutation_record_savable_predicates
  * @typedef {((commit: EditorCommit) => boolean | undefined)[]} is_commit_reversible_predicates
  *
- * @typedef {((
- *    arg: {
- *      target: Node,
- *      attributeName: string,
- *      oldValue: string,
- *      value: string,
- *      reverse: boolean,
- *    },
- *    options: { ensureNewMutations: boolean }
- *  ) => arg)[]} attribute_change_processors
  * @typedef {((node: Node, attributeName: string, attributeValue: string) => boolean)[]} set_attribute_overrides
  */
 

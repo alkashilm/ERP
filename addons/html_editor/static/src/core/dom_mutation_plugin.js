@@ -27,21 +27,21 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { NodeId } focusNodeId
  * @property { number } focusOffset
  *
- * @typedef {Object} NativeMutationRecordClassList
+ * @typedef {Object} NativeMutationClassList
  * @property { "classList" } type
  * @property { Node } target
  * @property { string } className
  * @property { boolean } oldValue
  * @property { boolean } value
  *
- * @typedef {Object} NativeMutationRecordAttributes
+ * @typedef {Object} NativeMutationAttributes
  * @property { "attributes" } type
  * @property { Node } target
  * @property { string } attributeName
  * @property { string } oldValue
  * @property { string } value
  *
- * @typedef {Object} NativeMutationRecordCharacterData
+ * @typedef {Object} NativeMutationCharacterData
  * @property { "characterData" } type
  * @property { Node } target
  * @property { string } oldValue
@@ -51,7 +51,7 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property {Node} node
  * @property {Tree[]} children
  *
- * @typedef {Object} NativeMutationRecordChildList
+ * @typedef {Object} NativeMutationChildList
  * @property { "childList" } type
  * @property { Node } target
  * @property { Node } previousSibling
@@ -59,7 +59,7 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { Tree[] } addedTrees
  * @property { Tree[] } removedTrees
  *
- * @typedef { NativeMutationRecordClassList | NativeMutationRecordAttributes | NativeMutationRecordCharacterData | NativeMutationRecordChildList } EditorMutationRecord
+ * @typedef { NativeMutationClassList | NativeMutationAttributes | NativeMutationCharacterData | NativeMutationChildList } NativeMutation
  *
  * @typedef { Object } EditorMutationCharacterData
  * @property { "characterData" } type
@@ -134,8 +134,19 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { DomMutationPlugin['getIsPreviewing'] } getIsPreviewing
  */
 /**
+ * @typedef {((
+ *    arg: {
+ *      nodeId: NodeId,
+ *      attributeName: string,
+ *      oldValue: string,
+ *      value: string,
+ *      reverse: boolean,
+ *    },
+ *    options: { ensureNewMutations: boolean }
+ *  ) => arg)[]} attribute_change_processors
  * @typedef {((root: HTMLElement) => void)[]} on_content_updated_handlers
- * @typedef {((record: EditorMutationRecord) => void)[]} on_attribute_changed_handlers
+ * @typedef {((record: EditorMutation[]) => void)[]} on_attribute_changed_handlers
+ * @typedef {((record: EditorMutation[], currentOperation: CommitType) => void)[]} on_new_records_handled_handlers
  * @typedef {(() => void)[]} on_savepoint_restored_handlers
  * @typedef {((node: Node, childTreesToSerialize: Tree[]) => Tree[])[]} serializable_descendants_processors
  * @typedef {((type: EditorCommitType) => void)[]} on_will_commit_handlers
@@ -148,6 +159,8 @@ export class DomMutationPlugin extends Plugin {
         // Main
         "commit",
         "discard",
+        "stage",
+        "unstage",
         "stash",
         "unstash",
         "updateExternal",
@@ -320,15 +333,27 @@ export class DomMutationPlugin extends Plugin {
             // `disableObserver`/`withObserverOff`.
             if (this.isObserverDisabled) {
                 // Make sure the unstashed mutations are recorded.
-                this.currentChanges.addMutations(...changes.mutations);
+                this.stage(changes.mutations);
             }
             // TODO AGE: shouldn't this also apply other changes?
         }
     }
 
     /**
+     * @param {EditorMutation | EditorMutation[]} records
+     */
+    stage(records) {
+        records = Array.isArray(records) ? records : [records];
+        this.currentChanges.addMutations(...records);
+    }
+
+    unstage(mutations) {
+        // TODO AGE
+    }
+
+    /**
      * @param { Object } [params]
-     * @param { NativeMutationRecord[] } [params.records = this.observer.takeRecords()]
+     * @param { NativeMutation[] } [params.records = this.observer.takeRecords()]
      * @param { boolean } [params.dispatch = true]
      * @param { CommitType } [params.currentOperation] the type of the commit we're about to write
      *
@@ -341,57 +366,189 @@ export class DomMutationPlugin extends Plugin {
         }
 
         // First process the records:
-        // 1) Filter.
-        records = this.filterAttributeMutationRecords(records);
-        records = this.filterSameTextContentMutationRecords(records);
-        records = this.filterOutIntermediateStateMutationRecords(records);
-        // 2) Transform.
-        records = this.transformToEditorMutationRecords(records);
-        // 3) Filter some more and adjust.
-        records = records.filter((record) => !this.isSystemMutationRecord(record));
-        records = this.filterAndAdjustEditorMutationRecords(records);
+        const editorMutations = this.nativeToEditorMutations(records);
 
         // Then stage them.
-        // TODO AGE: find out why we need to do this for `currentChanges` but
-        // `on_attribute_changed_handlers` requires `target` and we return
-        // `records`. Those two things can/should probably change.
-        const mutations = [];
-        for (const record of records) {
-            switch (record.type) {
-                case "characterData":
-                case "classList":
-                case "attributes": {
-                    const nodeId = this.getNodeId(record.target);
-                    mutations.push({ ...omit(record, "target"), nodeId });
-                    break;
-                }
-                case "childList": {
-                    mutations.push(...this.splitChildListRecord(record));
-                    break;
-                }
-                case "custom": {
-                    mutations.push(record);
-                    break;
-                }
-            }
-        }
-        this.currentChanges.addMutations(...mutations);
+        this.stage(editorMutations);
 
         // And finally, inform other plugins of changes.
-        if (records.length) {
-            for (const record of records) {
-                if (record.type === "attributes") {
-                    this.trigger("on_attribute_changed_handlers", record);
+        if (editorMutations.length) {
+            for (const mutation of editorMutations) {
+                if (mutation.type === "attributes") {
+                    this.trigger("on_attribute_changed_handlers", mutation);
                 }
             }
             // TODO modify `handleMutations` of web_studio to handle `undoOperation`.
             if (dispatch) {
-                this.trigger("on_new_records_handled_handlers", records, currentOperation);
+                this.trigger("on_new_records_handled_handlers", editorMutations, currentOperation);
                 // Process potential new mutations caused by the handlers.
                 this.flush({ dispatch: false });
             }
             this.dispatchContentUpdated();
         }
+    }
+
+    /**
+     * @param {NativeMutation[]} records
+     * @returns {EditorMutation[]}
+     */
+    nativeToEditorMutations(records) {
+        // TODO AGE: see if it would be worth grouping all these.
+        // 1) Filter.
+        records = records
+            // Filter attribute mutations.
+            .filter((record) => {
+                if (record.type !== "attributes") {
+                    return true;
+                }
+                // Skip the attributes change on the dom.
+                if (record.target === this.editable) {
+                    return false;
+                }
+                if (record.attributeName === "contenteditable") {
+                    return false;
+                }
+                return true;
+            })
+            // Filter same-textContent mutations.
+            .filter((record) => {
+                if (record.type === "childList" && this.isSameTextContentMutation(record)) {
+                    const { addedNodes, removedNodes } = record;
+                    const oldId = this.getNodeId(removedNodes[0]);
+                    if (oldId) {
+                        this.nodeMap.set(oldId, addedNodes[0]);
+                        return false;
+                    }
+                }
+                return true;
+            });
+        /**
+         * Filter out intermediate state mutations.
+         *
+         * Mutation records of type "attribute" and "characterData" provide the old
+         * value, but not the new value. When multiple mutations occur in the same
+         * batch for an element's attribute or characterData, we only know the final
+         * value of the accumulated changes, which is the DOM's current state.
+         *
+         * The oldValue provided by mutations after the first one are intermediate
+         * states that we do not care about. Discarding them allows us to store a
+         * single record representing the accumulated changes, instead of
+         * reconstructing the new value introduced by each mutation.
+         */
+        // Keep track of visited attributes per each node
+        const isFirstAttributeOccurrence = trackOccurrencesPair();
+        // Keep track of visited nodes for characterData mutations
+        const isFirstCharDataOccurence = trackOccurrences();
+        records = records.filter((record) => {
+            if (record.type === "attributes") {
+                // Keep only the first mutation record for each (node, attribute) pair.
+                if (isFirstAttributeOccurrence(record.target, record.attributeName)) {
+                    return true;
+                }
+            } else if (record.type === "characterData") {
+                // Keep only the first charData mutation record for each node.
+                if (isFirstCharDataOccurence(record.target)) {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+        });
+
+        // 2) Transform.
+
+        /**
+         * ChildList record have added/removed trees added to them.
+         * Class attribute records are expanded into multiple classList records.
+         * Attribute records have their oldValue normalized and new value added to it.
+         * CharacterData records have the new value added to it.
+         */
+        records = this.transformChildListRecords(records).flatMap((record) => {
+            switch (record.type) {
+                case "attributes": {
+                    if (record.attributeName === "class") {
+                        return this.splitClassMutationRecord(record);
+                    }
+                    const oldValue = record.oldValue === undefined ? null : record.oldValue;
+                    const value = record.target.getAttribute(record.attributeName);
+                    return { ...pick(record, "type", "target", "attributeName"), oldValue, value };
+                }
+                case "characterData": {
+                    const value = record.target.textContent;
+                    return { ...pick(record, "type", "target", "oldValue"), value };
+                }
+            }
+            return record;
+        });
+
+        // 3) Filter some more and adjust.
+        records = records.filter((record) => !this.isSystemMutationRecord(record));
+
+        /**
+         * If the observer is disabled, store the last observed state of the
+         * target's affected property (attribute/class/textContent) and drop the
+         * record.
+         *
+         * Otherwise (observer enabled), update the record as follows:
+         * - mutations targeting an unobserved node are dropped
+         * - mutations of type "attributes", "classList", and "characterData" have
+         * their `oldValue` adjusted to the last observed state of that target's
+         * property
+         * - mutations of type "childList" are updated to not include references to
+         * unobserved nodes.
+         */
+        this.trigger("on_will_filter_mutation_record_handlers", records);
+        const isRecordSavable = (record) =>
+            this.checkPredicates("is_mutation_record_savable_predicates", record) ?? true;
+        records = records
+            .map((record) => {
+                if (!this.isObservedNode(record.target)) {
+                    return;
+                }
+                if (this.isObserverDisabled || !isRecordSavable(record)) {
+                    if (record.type !== "childList") {
+                        this.storeOldValue(record);
+                    }
+                    return;
+                }
+                const updatedRecord =
+                    record.type === "childList"
+                        ? this.updateChildListRecord(record)
+                        : this.updateOldValue(record);
+                if (this.isValidRecord(updatedRecord)) {
+                    if (record.type === "childList") {
+                        record.addedTrees
+                            .flatMap(treeToNodes)
+                            .filter((node) => !this.nodeMap.hasNode(node))
+                            .forEach((node) => this.nodeMap.set(this.generateId(), node));
+                    }
+                    return updatedRecord;
+                }
+            })
+            .filter(Boolean);
+
+        // 4) Serialize
+        records = records.flatMap((record) => {
+            switch (record.type) {
+                case "characterData":
+                case "classList":
+                case "attributes": {
+                    const nodeId = this.getNodeId(record.target);
+                    return { ...omit(record, "target"), nodeId };
+                }
+                case "childList": {
+                    // TODO AGE: this splitting should be done in the transform
+                    // stage and here we should only replace `target` with
+                    // `nodeId`.
+                    return this.splitChildListRecord(record);
+                }
+                default: {
+                    return record;
+                }
+            }
+        });
+
+        return records;
     }
 
     /**
@@ -741,13 +898,7 @@ export class DomMutationPlugin extends Plugin {
                     if (node) {
                         const { value } = this.processThrough(
                             "attribute_change_processors",
-                            {
-                                target: node,
-                                attributeName: mutation.attributeName,
-                                oldValue: mutation.oldValue,
-                                value: mutation.value,
-                                reverse,
-                            },
+                            { ...mutation, reverse },
                             { ensureNewMutations }
                         );
                         this.setAttribute(node, mutation.attributeName, value);
@@ -977,90 +1128,10 @@ export class DomMutationPlugin extends Plugin {
         );
     }
 
-    // New mutations
-
-    /**
-     * Transforms NativeMutationRecords into EditorMutationRecords.
-     *
-     * ChildList record have added/removed trees added to them.
-     * Class attribute records are expanded into multiple classList records.
-     * Attribute records have their oldValue normalized and new value added to it.
-     * CharacterData records have the new value added to it.
-     *
-     * @param {NativeMutationRecord[]} records
-     * @returns {EditorMutationRecord[]}
-     */
-    transformToEditorMutationRecords(records) {
-        records = this.transformChildListRecords(records);
-        return records.flatMap((record) => {
-            if (record.type === "attributes") {
-                if (record.attributeName === "class") {
-                    return this.splitClassMutationRecord(record);
-                }
-                const oldValue = record.oldValue === undefined ? null : record.oldValue;
-                const value = record.target.getAttribute(record.attributeName);
-                return { ...pick(record, "type", "target", "attributeName"), oldValue, value };
-            }
-            if (record.type === "characterData") {
-                const value = record.target.textContent;
-                return { ...pick(record, "type", "target", "oldValue"), value };
-            }
-            return record;
-        });
-    }
-
     // Mutations filtering/processing
 
     /**
-     * If the observer is disabled, store the last observed state of the
-     * target's affected property (attribute/class/textContent) and drop the
-     * record.
-     *
-     * Otherwise (observer enabled), update the record as follows:
-     * - mutations targeting an unobserved node are dropped
-     * - mutations of type "attributes", "classList", and "characterData" have
-     * their `oldValue` adjusted to the last observed state of that target's
-     * property
-     * - mutations of type "childList" are updated to not include references to
-     * unobserved nodes.
-     *
-     * @param {EditorMutationRecord[]} records
-     * @returns {EditorMutationRecord[]}
-     */
-    filterAndAdjustEditorMutationRecords(records) {
-        this.trigger("on_will_filter_mutation_record_handlers", records);
-        const isRecordSavable = (record) =>
-            this.checkPredicates("is_mutation_record_savable_predicates", record) ?? true;
-        const result = [];
-        for (const record of records) {
-            if (!this.isObservedNode(record.target)) {
-                continue;
-            }
-            if (this.isObserverDisabled || !isRecordSavable(record)) {
-                if (record.type !== "childList") {
-                    this.storeOldValue(record);
-                }
-                continue;
-            }
-            const updatedRecord =
-                record.type === "childList"
-                    ? this.updateChildListRecord(record)
-                    : this.updateOldValue(record);
-            if (this.isValidRecord(updatedRecord)) {
-                if (record.type === "childList") {
-                    record.addedTrees
-                        .flatMap(treeToNodes)
-                        .filter((node) => !this.nodeMap.hasNode(node))
-                        .forEach((node) => this.nodeMap.set(this.generateId(), node));
-                }
-                result.push(updatedRecord);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * @param {EditorMutationRecord} record
+     * @param {EditorMutation} record
      */
     isValidRecord(record) {
         switch (record.type) {
@@ -1080,7 +1151,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param { EditorMutationRecord } record
+     * @param { EditorMutation } record
      */
     isSystemMutationRecord(record) {
         if (record.type === "attributes") {
@@ -1093,7 +1164,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {NativeMutationRecordChildList} record
+     * @param {NativeMutationChildList} record
      * @returns { (EditorMutationRemove|EditorMutationAdd)[] }
      */
     splitChildListRecord(record) {
@@ -1131,8 +1202,8 @@ export class DomMutationPlugin extends Plugin {
      * method transforms childList mutation records to include information about
      * the added/removed trees.
      *
-     * @param {NativeMutationRecord[]} records
-     * @returns {(EditorMutationRecord|NativeMutationRecord)[]}
+     * @param {NativeMutation[]} records
+     * @returns {(EditorMutation|NativeMutation)[]}
      */
     transformChildListRecords(records) {
         /** @type {WeakMap<Node, Node[]>} */
@@ -1147,7 +1218,7 @@ export class DomMutationPlugin extends Plugin {
 
         // Reconstructs the child list before a mutation based on the state
         // after it and the child list modifications
-        /** @type {(childListAfter: Node[], record: NativeMutationRecord) => Node[]} */
+        /** @type {(childListAfter: Node[], record: NativeMutation) => Node[]} */
         const reconstructChildList = (childListAfter, record) => {
             const { removedNodes, previousSibling, nextSibling } = record;
             const previousSiblingNodes = previousSibling
@@ -1161,7 +1232,7 @@ export class DomMutationPlugin extends Plugin {
 
         return records
             .toReversed()
-            .map((/** @type {NativeMutationRecord} */ record) => {
+            .map((/** @type {NativeMutation} */ record) => {
                 if (record.type !== "childList") {
                     return record;
                 }
@@ -1229,47 +1300,8 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param { NativeMutationRecord[] } records
-     */
-    filterAttributeMutationRecords(records) {
-        return records.filter((record) => {
-            if (record.type !== "attributes") {
-                return true;
-            }
-            // Skip the attributes change on the dom.
-            if (record.target === this.editable) {
-                return false;
-            }
-            if (record.attributeName === "contenteditable") {
-                return false;
-            }
-            return true;
-        });
-    }
-
-    /**
-     * @param { NativeMutationRecord[] } records
-     * @returns { NativeMutationRecord[] }
-     */
-    filterSameTextContentMutationRecords(records) {
-        const filteredRecords = [];
-        for (const record of records) {
-            if (record.type === "childList" && this.isSameTextContentMutation(record)) {
-                const { addedNodes, removedNodes } = record;
-                const oldId = this.getNodeId(removedNodes[0]);
-                if (oldId) {
-                    this.nodeMap.set(oldId, addedNodes[0]);
-                    continue;
-                }
-            }
-            filteredRecords.push(record);
-        }
-        return filteredRecords;
-    }
-
-    /**
-     * @param {NativeMutationRecordChildList} record
-     * @returns {NativeMutationRecordChildList}
+     * @param {NativeMutationChildList} record
+     * @returns {NativeMutationChildList}
      */
     updateChildListRecord(record) {
         // Invalidate sibling references to unobserved nodes
@@ -1303,7 +1335,7 @@ export class DomMutationPlugin extends Plugin {
      * with the same text content, which occurs in Firefox but is optimized
      * away in Chrome.
      *
-     * @param { NativeMutationRecord } record
+     * @param { NativeMutation } record
      */
     isSameTextContentMutation(record) {
         const { addedNodes, removedNodes } = record;
@@ -1318,48 +1350,11 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * Mutation records of type "attribute" and "characterData" provide the old
-     * value, but not the new value. When multiple mutations occur in the same
-     * batch for an element's attribute or characterData, we only know the final
-     * value of the accumulated changes, which is the DOM's current state.
-     *
-     *  The oldValue provided by mutations after the first one are intermediate
-     *  states that we do not care about. Discarding them allows us to store a
-     *  single record representing the accumulated changes, instead of
-     *  reconstructing the new value introduced by each mutation.
-     *
-     * @param { NativeMutationRecord[] } records
-     */
-    filterOutIntermediateStateMutationRecords(records) {
-        // Keep track of visited attributes per each node
-        const isFirstAttributeOccurrence = trackOccurrencesPair();
-        // Keep track of visited nodes for characterData mutations
-        const isFirstCharDataOccurence = trackOccurrences();
-        const filteredRecords = [];
-        for (const record of records) {
-            if (record.type === "attributes") {
-                // Keep only the first mutation record for each (node, attribute) pair.
-                if (isFirstAttributeOccurrence(record.target, record.attributeName)) {
-                    filteredRecords.push(record);
-                }
-            } else if (record.type === "characterData") {
-                // Keep only the first charData mutation record for each node.
-                if (isFirstCharDataOccurence(record.target)) {
-                    filteredRecords.push(record);
-                }
-            } else {
-                filteredRecords.push(record);
-            }
-        }
-        return filteredRecords;
-    }
-
-    /**
      * Breaks down a class attribute mutation into individual class
      * addition/removal records for more precise history tracking.
      *
-     * @param { NativeMutationRecord } record of type "attributes" with attributeName === "class"
-     * @returns { NativeMutationRecordClassList[]}
+     * @param { NativeMutation } record of type "attributes" with attributeName === "class"
+     * @returns { NativeMutationClassList[]}
      */
     splitClassMutationRecord(record) {
         // oldValue can be nullish, or have extra spaces
@@ -1375,7 +1370,7 @@ export class DomMutationPlugin extends Plugin {
         const addedClasses = setDifference(classesAfter, classesBefore);
         const removedClasses = setDifference(classesBefore, classesAfter);
 
-        /** @type {(className: string, isAdded: boolean) => NativeMutationRecordClassList } */
+        /** @type {(className: string, isAdded: boolean) => NativeMutationClassList } */
         const createClassRecord = (className, isAdded) => ({
             type: "classList",
             target: record.target,
@@ -1408,7 +1403,7 @@ export class DomMutationPlugin extends Plugin {
      *
      * @see updateOldValue
      *
-     * @param {NativeMutationRecordAttributes|NativeMutationRecordClassList|NativeMutationRecordCharacterData} record
+     * @param {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData} record
      */
     storeOldValue(record) {
         const { stateMap, key } = this.getObservedStateStorage(record);
@@ -1419,7 +1414,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutationRecord} record
+     * @param {EditorMutation} record
      * @returns { { stateMap: Map, key: string } }
      */
     getObservedStateStorage(record) {
@@ -1455,8 +1450,8 @@ export class DomMutationPlugin extends Plugin {
      * future mutation records targeting the same attribute/class of the same
      * element, which would create incorrect history mutations.
      *
-     * @param {NativeMutationRecordAttributes|NativeMutationRecordClassList|NativeMutationRecordCharacterData} record
-     * @returns {NativeMutationRecordAttributes|NativeMutationRecordClassList|NativeMutationRecordCharacterData}
+     * @param {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData} record
+     * @returns {NativeMutationAttributes|NativeMutationClassList|NativeMutationCharacterData}
      */
     updateOldValue(record) {
         const { stateMap, key } = this.getObservedStateStorage(record);
@@ -1529,7 +1524,7 @@ export class DomMutationPlugin extends Plugin {
                 this.stageCustomMutation({ apply: revert, revert: apply });
             },
         };
-        this.currentChanges.addMutations(customMutation);
+        this.stage(customMutation);
     }
 
     // Preview stuff
