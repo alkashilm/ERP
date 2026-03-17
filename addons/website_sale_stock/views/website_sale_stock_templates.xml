@@ -30,7 +30,7 @@
         inherit_id="website_sale.products"
         name="In Stock Ribbon Filter"
     >
-        <xpath expr="//div[@id='o_wsale_ribbon_filters']" position="inside">
+        <xpath expr="//div[@t-attf-id='o_wsale_ribbon_filters']" position="inside">
             <t t-if="show_in_stock_filter">
                 <t t-set="_active" t-value="ribbon_filter == 'in_stock'"/>
                 <a
@@ -52,7 +52,7 @@
         inherit_id="website_sale.o_wsale_offcanvas"
         name="In Stock Ribbon Filter Offcanvas"
     >
-        <xpath expr="//div[@id='o_wsale_ribbon_filters_offcanvas']" position="inside">
+        <xpath expr="//div[@t-attf-id='o_wsale_ribbon_filters_offcanvas']" position="inside">
             <t t-if="show_in_stock_filter">
                 <t t-set="_active" t-value="ribbon_filter == 'in_stock'"/>
                 <a
