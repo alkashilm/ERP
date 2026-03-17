@@ -86,7 +86,6 @@ class TestCloudStorageAttachmentController(HttpCaseWithUserDemo, TestCloudStorag
                                         "image_width": 0,
                                         "original_id": False,
                                         "public": False,
-                                        "res_model": "mail.compose.message",
                                         "res_id": 0,
                                     }
                                 ),

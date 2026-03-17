@@ -14,8 +14,8 @@ import {
     setupWebsiteBuilder,
 } from "@website/../tests/builder/website_helpers";
 import { redo, undo } from "@html_editor/../tests/_helpers/user_actions";
-import { renderToString } from "@web/core/utils/render";
 import { ToggleBodyBgImageAction } from "@website/builder/plugins/customize_website_plugin";
+import { renderToString } from "@web/core/utils/render";
 
 defineWebsiteModels();
 

@@ -1,7 +1,6 @@
 import { MediaDialog } from "@html_editor/main/media/media_dialog/media_dialog";
 import { VideoSelector } from "@html_editor/main/media/media_dialog/video_selector";
 import { _t } from "@web/core/l10n/translation";
-import { customMediaDialogImageSave } from "@html_editor/main/media/media_dialog/media_dialog_utils";
 
 export class CustomMediaDialog extends MediaDialog {
     static defaultProps = {
@@ -16,7 +15,7 @@ export class CustomMediaDialog extends MediaDialog {
             return;
         }
         if (this.state.activeTab == "IMAGES") {
-            await customMediaDialogImageSave({
+            await this.imageSave({
                 attachments: this.selectedMedia[this.state.activeTab],
                 superSaveFunction: () => super.save(),
                 propsSaveFunction: (attachments) => this.props.imageSave(attachments),
@@ -25,5 +24,17 @@ export class CustomMediaDialog extends MediaDialog {
             this.props.videoSave(this.selectedMedia[this.state.activeTab]);
         }
         this.props.close();
+    }
+
+    async imageSave({ attachments, superSaveFunction, propsSaveFunction }) {
+        const preloadedAttachments = attachments.filter((attachment) => attachment.res_model);
+        const nonPreloadedAttachments = attachments.filter((attachment) => !attachment.res_model);
+        if (nonPreloadedAttachments.length > 0) {
+            await superSaveFunction();
+            await propsSaveFunction(nonPreloadedAttachments);
+        }
+        if (preloadedAttachments.length) {
+            await propsSaveFunction(preloadedAttachments);
+        }
     }
 }

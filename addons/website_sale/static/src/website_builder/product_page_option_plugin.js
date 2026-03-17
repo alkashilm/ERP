@@ -317,8 +317,8 @@ export class ProductReplaceMainImageAction extends BaseProductPageAction {
         this.reload = false;
         this.canTimeout = false;
     }
-    apply({ editingElement }) {
-        this.dependencies.media.openMediaDialog(this.getMediaDialogProps({ editingElement }));
+    async apply({ editingElement }) {
+        await this.dependencies.media.openMediaDialog(this.getMediaDialogProps({ editingElement }));
     }
 
     getMediaDialogProps({ editingElement: productDetailMainEl }){

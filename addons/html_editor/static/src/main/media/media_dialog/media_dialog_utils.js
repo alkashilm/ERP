@@ -109,7 +109,6 @@ export async function renderMedia({
         }
         if (aiChannelId) {
             element.dataset.aiChannelId = aiChannelId;
-            element.dataset.aiImageUsed = true;
         }
         for (const otherTab of Object.keys(availableTabs).filter((key) => key !== activeTab)) {
             for (const property of availableTabs[otherTab].Component.mediaSpecificStyles) {
@@ -157,22 +156,6 @@ export async function renderMedia({
         element.classList.add(...availableTabs[activeTab].Component.mediaSpecificClasses);
     });
     return elements;
-}
-
-export async function customMediaDialogImageSave({
-    attachments,
-    superSaveFunction,
-    propsSaveFunction,
-}) {
-    const preloadedAttachments = attachments.filter((attachment) => attachment.res_model);
-    const nonPreloadedAttachments = attachments.filter((attachment) => !attachment.res_model);
-    if (nonPreloadedAttachments.length > 0) {
-        await superSaveFunction();
-        await propsSaveFunction(nonPreloadedAttachments);
-    }
-    if (preloadedAttachments.length) {
-        await propsSaveFunction(preloadedAttachments);
-    }
 }
 
 export function convertAttachmentRecordToObject(attachment_record) {
