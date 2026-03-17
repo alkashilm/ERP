@@ -1148,7 +1148,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 order_sudo.partner_shipping_id == order_sudo.partner_invoice_id
             ),
             "only_services": order_sudo.only_services,
-            **self._prepare_address_data(partner_sudo, **kwargs),
+            **self._prepare_address_data(partner_sudo, order_sudo=order_sudo, **kwargs),
             "address_url": "/shop/address",
         }
 
@@ -1278,15 +1278,15 @@ class WebsiteSale(payment_portal.PaymentPortal):
         :return: A JSON-encoded feedback, with either the success URL or an error message.
         :rtype: str
         """
+        order_sudo = request.cart
         redirect_dict = {}
-
         if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
-            "shop/address", request.cart
+            "shop/address", order_sudo
         ):
             # Delay the redirection to save the address update
             redirect_dict["redirectUrl"] = redirect
 
-        if not (order_sudo := request.cart):
+        if redirect == SHOP_PATH:
             return request.make_json_response(redirect_dict)  # Cart was reset during validation
 
         # Retrieve the partner whose address to update, if any, and its address type.
@@ -1339,13 +1339,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
             return request.make_json_response(redirect_dict)
 
         return json.dumps(feedback_dict)
-
-        # TODO LIPI: move to res.partner model
-
-    def _needs_address(self, **kwargs):
-        if cart := kwargs.get("order_sudo") or request.cart:
-            return cart._needs_customer_address()
-        return super()._needs_address(**kwargs)
 
     def _prepare_address_update(self, order_sudo, partner_id=None, address_type=None):
         """Find the partner whose address to update and return it along with its address type.

@@ -2,6 +2,9 @@
 
 from odoo import api, fields, models
 from odoo.fields import Domain
+from odoo.http import request
+
+from odoo.addons.website_sale import const
 
 
 class WebsiteCheckoutStep(models.Model):
@@ -46,19 +49,19 @@ class WebsiteCheckoutStep(models.Model):
         :return: the incomplete or invalid step href if any; otherwise, None.
         :rtype: str | None
         """
-        website = self.env["website"].get_current_website()
+        website = kwargs.get("website") or self.env["website"].get_current_website()
+        kwargs.setdefault("website", website)
+
         current_step = website._get_checkout_step(step_href)
         previous_steps = current_step._get_previous_checkout_steps(
             website._get_allowed_steps_domain()
         )
 
-        kwargs.setdefault("website", website)
-
         for previous_step in previous_steps.sorted("sequence"):
             if redirect := previous_step._validate_completion(order_sudo, **kwargs):
                 return redirect
 
-    def _validate_completion(self, order_sudo, **kwargs):
+    def _validate_completion(self, order_sudo, /, **kwargs):
         """Perform necessary checks after the given checkout step and redirect to the page where
         actions are still required.
 
@@ -84,7 +87,7 @@ class WebsiteCheckoutStep(models.Model):
         """Check whether the `/shop/cart` step is valid, and redirect to the appropriate page
         otherwise.
 
-        # TODO LIPI: should I keep this description? the code speaks for itself. There is a lot of
+        # NOTE VFE: should I keep this description? the code speaks for itself. There is a lot of
         chance that the code will change and not the description...
 
         The `/shop/cart` step is only valid if:
@@ -100,10 +103,10 @@ class WebsiteCheckoutStep(models.Model):
         """
         # Check that the cart exists and is in the draft state.
         if not order_sudo or order_sudo.state != "draft":
-            # TODO LIPI: where is the session other than on the request?
             request.session["sale_order_id"] = None
+            # NOTE VFE: where is sale_transaction_id ever store or used?
             request.session["sale_transaction_id"] = None
-            return "/shop"
+            return const.SHOP_PATH
 
         # Check that public orders are allowed.
         if self.env.user._is_public() and website and website.account_on_checkout == "mandatory":
@@ -116,7 +119,7 @@ class WebsiteCheckoutStep(models.Model):
         """Check whether the `/shop/address` step is valid, and redirect to the appropriate page
         otherwise.
 
-        # TODO: code/doc missmatch accross time?
+        # NOTE VFE: code/doc missmatch accross time. do we remove
 
         The addresses are considered complete and valid if:
 
@@ -135,10 +138,11 @@ class WebsiteCheckoutStep(models.Model):
         # Check that the delivery address is complete.
         delivery_partner_sudo = order_sudo.partner_shipping_id
         if (
+            # NOTE VFE: should this condition be in _needs_address or something? say we split
+            # _needs_customer_address into _needs_billing_address and _needs_delivery_address
             order_sudo._has_deliverable_products()
-            and delivery_partner_sudo._check_delivery_address(order_sudo=order_sudo)
-            # TODO LIPI: move in check_delivery_address
-            # and delivery_partner_sudo._can_be_edited_by_current_customer(order_sudo=order_sudo)
+            and delivery_partner_sudo._can_be_edited_by_current_customer(order_sudo=order_sudo)
+            and not delivery_partner_sudo._check_delivery_address(order_sudo=order_sudo)
         ):
             order_sudo._add_warning_alert(
                 self.env._(
@@ -150,11 +154,9 @@ class WebsiteCheckoutStep(models.Model):
 
         # Check that the billing address is complete.
         invoice_partner_sudo = order_sudo.partner_invoice_id
-        # TODO LIPI: move to _check_billing_address
-        # invoice_partner_sudo._can_be_edited_by_current_customer(
-        #     order_sudo=order_sudo
-        # ) and not
-        if invoice_partner_sudo._check_billing_address(order_sudo=order_sudo):
+        if invoice_partner_sudo._can_be_edited_by_current_customer(
+            order_sudo=order_sudo
+        ) and not invoice_partner_sudo._check_billing_address(order_sudo=order_sudo):
             order_sudo._add_warning_alert(
                 self.env._(
                     "Your billing address appears to be incomplete or invalid."
@@ -167,7 +169,7 @@ class WebsiteCheckoutStep(models.Model):
         """Check whether the `/shop/checkout` step is valid, and redirect to the appropriate page
         otherwise.
 
-        # TODO: code/doc missmatch accross time?
+        # NOTE VFE: code/doc missmatch accross time. do we remove?
 
         The `/shop/checkout` step is only valid if the cart is ready for payment. See also
         `sale.order._is_cart_ready_for_payment`.
@@ -176,9 +178,8 @@ class WebsiteCheckoutStep(models.Model):
         :return: None if the step is valid; otherwise, a redirection to the appropriate page.
         :rtype: None | http.Response
         """
-        if (
-            not order_sudo._is_cart_ready_for_payment()
-        ):  # TODO LIPI: rename to _check/_validate every where?
+        # TODO LIPI: rename to _check/_validate every where?
+        if not order_sudo._is_cart_ready_for_payment():
             return "/shop/checkout"
 
         # Ensure prices are correct before /shop/payment
