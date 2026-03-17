@@ -596,7 +596,16 @@ export class Record extends DataPoint {
                 context,
                 specification: fieldSpec,
             };
-            const records = await this.model.orm.webRead(resModel, [resId], kwargs);
+            let records;
+            try {
+                records = await this.model.orm.webRead(resModel, [resId], kwargs);
+            } catch (e) {
+                if (e instanceof ConnectionLostError) {
+                    records = [value];
+                } else {
+                    throw e;
+                }
+            }
             for (const fieldName in records[0]) {
                 const field = activeField.related?.fields[fieldName];
                 if (field) {
@@ -750,6 +759,19 @@ export class Record extends DataPoint {
         return value;
     }
 
+    _formatOfflineChanges(changes) {
+        const result = {};
+        for (const [fieldName, value] of Object.entries(changes)) {
+            const field = this.fields[fieldName];
+            if (field.type === "many2one") {
+                result[fieldName] = value;
+                continue;
+            }
+            result[fieldName] = this._formatServerValue(field.type, value);
+        }
+        return result;
+    }
+
     /**
      * @param {RecordType<string, unknown>} [changes]
      * @param {FieldSpecifications} [params]
@@ -759,10 +781,7 @@ export class Record extends DataPoint {
             // Apply the initial changes when the record is new
             changes = { ...this._values, ...changes };
         }
-        return this._formatServerValues(changes, { withReadonly });
-    }
 
-    _formatServerValues(changes, { withReadonly } = {}) {
         const result = {};
         for (const [fieldName, value] of Object.entries(changes)) {
             const field = this.fields[fieldName];
@@ -1315,8 +1334,8 @@ export class Record extends DataPoint {
                 id: this._offlineId,
                 extras: {
                     ...getScheduleORMExtras(this.model, [this]),
-                    changes: this._formatServerValues(this._offlineChanges),
-                    originalValues: this._formatServerValues(
+                    changes: this._formatOfflineChanges(this._offlineChanges),
+                    originalValues: this._formatOfflineChanges(
                         pick(this._values, ...Object.keys(this._offlineChanges))
                     ),
                     timeStamp: this._offlineTimeStamp,

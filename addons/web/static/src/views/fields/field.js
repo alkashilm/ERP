@@ -31,7 +31,7 @@ const validFieldTypes = {
     properties_definition: { availableOffline: false },
     reference: { availableOffline: false },
     many2one_reference: { availableOffline: false },
-    many2one: { availableOffline: false },
+    many2one: { availableOffline: true },
     one2many: { availableOffline: false },
     many2many: { availableOffline: false },
     selection: { availableOffline: true },

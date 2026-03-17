@@ -13,6 +13,7 @@ class OfflineManager extends Reactive {
     static VISITED_UI_TABLE_NAME = "visited-ui-items";
     static VISITED_UI_TABLE_NAME_DEBUG = "visited-ui-items-debug";
     static ORM_SYNC_TABLE_NAME = "orm-to-sync";
+    static MANY2X_TABLE_PREFIX = "many2x_";
 
     static SELECTORS_TO_DISABLE = ["button:not([data-available-offline]):not([disabled])"];
 
@@ -57,6 +58,7 @@ class OfflineManager extends Reactive {
             this._idb.invalidate([
                 OfflineManager.VISITED_UI_TABLE_NAME,
                 OfflineManager.VISITED_UI_TABLE_NAME_DEBUG,
+                OfflineManager.MANY2X_TABLE_PREFIX + "*",
             ]);
             this._visited = {};
         });
@@ -245,6 +247,24 @@ class OfflineManager extends Reactive {
 
     get hasScheduledCalls() {
         return !!Object.keys(this._ormToSync).length;
+    }
+
+    // -------------------------------------------------------------------------
+    // Many2X Offline
+    // -------------------------------------------------------------------------
+
+    cacheMany2XSearch(resModel, result) {
+        const tableName = OfflineManager.MANY2X_TABLE_PREFIX + resModel;
+        this._idb.writeMultiple(
+            tableName,
+            result.map((r) => ({ key: r.id, value: r.display_name }))
+        );
+    }
+
+    async searchMany2XRecords(resModel, name) {
+        const tableName = OfflineManager.MANY2X_TABLE_PREFIX + resModel;
+        const res = await this._idb.search(tableName, name);
+        return res.map((r) => ({ id: r.key, display_name: r.value }));
     }
 
     // -------------------------------------------------------------------------
