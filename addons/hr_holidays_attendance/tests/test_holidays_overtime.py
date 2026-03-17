@@ -103,6 +103,16 @@ class TestHolidaysOvertime(TransactionCase):
             with self.assertRaises(AccessError), self.cr.savepoint():
                 overtime.duration = 8
 
+    def test_check_overtime_request(self):
+        self.assertEqual(self.user.total_overtime, 0, 'No overtime')
+
+        self.new_attendance(check_in=datetime(2021, 1, 2, 8), check_out=datetime(2021, 1, 2, 16))
+
+        overtime_leave_data = self.leave_type_no_alloc.with_company(self.company).with_context(employee_id=self.employee.id).get_allocation_data_request()
+        self.assertEqual(overtime_leave_data[0][0], "Extra Hours")
+        self.assertEqual(overtime_leave_data[0][1]['virtual_remaining_leaves'], 8.0)
+        self.assertEqual(overtime_leave_data[0][1]['max_leaves'], 8.0)
+
     def test_leave_adjust_overtime(self):
         self.new_attendance(check_in=datetime(2021, 1, 2, 8), check_out=datetime(2021, 1, 2, 16))
         self.assertEqual(self.employee.total_overtime, 8, 'Should have 8 hours of overtime')
