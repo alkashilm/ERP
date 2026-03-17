@@ -9,12 +9,11 @@ from odoo.http import request, route
 from odoo.tools import SQL
 
 from odoo.addons.payment.controllers import portal as payment_portal
-from odoo.addons.website_sale.controllers.checkout import Checkout
 
 # TODO ANVFE part of payment routes ? /shop/payment ? express_checkout ?
 
 
-class PaymentPortal(payment_portal.PaymentPortal, Checkout):
+class PaymentPortal(payment_portal.PaymentPortal):
     def _validate_transaction_for_order(self, _transaction, _sale_order):
         """
         Perform final checks against the transaction & sale_order.

@@ -24,7 +24,6 @@ from odoo.addons.sale.controllers import portal as sale_portal
 from odoo.addons.website.controllers.main import QueryURL
 from odoo.addons.website.models.ir_http import sitemap_qs2dom
 from odoo.addons.website_sale.const import SHOP_PATH
-from odoo.addons.website_sale.controllers.checkout import Checkout
 from odoo.addons.website_sale.models.website import (
     PRICELIST_SELECTED_SESSION_CACHE_KEY,
     PRICELIST_SESSION_CACHE_KEY,
@@ -130,7 +129,7 @@ class TableCompute:
         return rows
 
 
-class WebsiteSale(payment_portal.PaymentPortal, Checkout):
+class WebsiteSale(payment_portal.PaymentPortal):
     _express_checkout_route = "/shop/express_checkout"
     _express_checkout_delivery_route = "/shop/express/shipping_address_change"
 
