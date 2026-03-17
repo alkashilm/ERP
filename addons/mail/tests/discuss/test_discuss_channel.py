@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timedelta
 from freezegun import freeze_time
 from unittest.mock import patch
+from lxml import html
 from markupsafe import Markup
 
 from odoo import Command, fields
@@ -14,6 +15,7 @@ from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.addons.mail.tests.common import MailCommon
 from odoo.addons.mail.tools.discuss import Store
 from odoo.exceptions import ValidationError
+from odoo.fields import Domain
 from odoo.tests import HttpCase, users
 from odoo.tools import BinaryBytes, html_escape, mute_logger
 
@@ -1062,3 +1064,160 @@ class TestChannelInternals(MailCommon, HttpCase):
         actual_member_ids = [m.partner_id.id if m.partner_id else m.guest_id.id for m in channel.channel_member_ids]
         expected_member_ids = [self.partner_employee.id, self.guest.id, self.env.user.partner_id.id]
         self.assertCountEqual(actual_member_ids, expected_member_ids)
+
+
+class TestDiscussChannelNotifyMissedMessages(MailCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.registry_enter_test_mode_cls()
+        cls.env["mail.presence"].sudo().create(
+            {
+                "user_id": cls.user_employee.id,
+                "last_poll": fields.Datetime.to_datetime("2026-03-08 10:00:00"),
+                "status": "offline",
+            }
+        )
+        with (
+            freeze_time("2026-03-08 10:00:00"),
+            patch.object(
+                cls.env.cr, "now", lambda: fields.Datetime.to_datetime("2026-03-08 10:00:00")
+            )
+        ):
+            cls.channel = cls.env["discuss.channel"].create({"name": "test channel"})
+            members = cls.channel._add_members(users=cls.user_employee)
+            cls.employee_member = members.filtered(lambda m: m.partner_id == cls.partner_employee)
+
+            cls.message = cls.channel.message_post(
+                body="Message 1",
+            )
+        with (
+            freeze_time("2026-03-08 10:30:00"),
+            patch.object(
+                cls.env.cr, "now", lambda: fields.Datetime.to_datetime("2026-03-08 11:00:00")
+            )
+        ):
+            cls.message_with_mention = cls.channel.message_post(
+                body="Message 2 with mention",
+                partner_ids=cls.partner_employee.ids,
+            )
+        with (
+            freeze_time("2026-03-08 11:00:00"),
+            patch.object(
+                cls.env.cr, "now", lambda: fields.Datetime.to_datetime("2026-03-08 11:00:00")
+            )
+        ):
+            cls.channel.message_post(
+                body="Message 3 with mention",
+                partner_ids=cls.partner_employee.ids,
+            )
+        cls.env.user.partner_id.active = True
+
+    @freeze_time('2026-03-13 10:00:00')
+    def test_notify_missed_messages(self):
+        self.assertFalse(self.employee_member.notified_message_id)
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+
+        self.assertMailMailWEmails(
+            [self.partner_employee.email],
+            email_values={
+                "email_from": self.env.user.email,
+            },
+            fields_values={
+                "model": "discuss.channel",
+                "res_id": self.channel.id,
+            },
+            status="sent",
+        )
+        mail = self.env["mail.mail"].search_fetch(
+            Domain("email_from", "=", self.env.user.email)
+            & Domain("model", "=", "discuss.channel")
+            & Domain("res_id", "=", self.channel.id)
+        )
+        body_html = html.fromstring(mail.body_html)
+        view_link = body_html.xpath('//a[normalize-space(text())="View Message"]')
+        self.assertTrue(view_link, "The email should contain a link to view the message")
+        self.assertEqual(
+            view_link[0].get("href"),
+            f"{self.env['ir.config_parameter'].get_base_url()}/mail/message/{self.message_with_mention.id}",
+            "The view message link should point to the correct message",
+        )
+        message_html = body_html.xpath('//p[normalize-space(text())="Message 2 with mention"]')
+        self.assertTrue(message_html, "The email should contain the message body")
+        self.assertEqual(
+            self.employee_member.notified_message_id.id,
+            self.message_with_mention.id,
+            "The employee member should be marked as notified",
+        )
+        self.env["mail.presence"].search([]).write({"status": "online"})
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+        self.assertNotSentEmail()
+
+    @freeze_time('2026-03-13 10:00:00')
+    def test_notify_missed_messages_all_messages(self):
+        self.employee_member.write({"custom_notifications": "all"})
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+        self.assertMailMailWEmails(
+            [self.partner_employee.email],
+            email_values={
+                "email_from": self.env.user.email,
+            },
+            fields_values={
+                "model": "discuss.channel",
+                "res_id": self.channel.id,
+            },
+            status="sent",
+        )
+        mail = self.env["mail.mail"].search_fetch(
+            Domain("email_from", "=", self.env.user.email)
+            & Domain("model", "=", "discuss.channel")
+            & Domain("res_id", "=", self.channel.id)
+        )
+        body_html = html.fromstring(mail.body_html)
+        message_html = body_html.xpath('//p[normalize-space(text())="Message 1"]')
+        self.assertTrue(message_html, "The email should contain the first message body")
+
+    @freeze_time('2026-03-13 10:00:00')
+    def test_notify_missed_messages_mention_only(self):
+        self.user_employee.res_users_settings_id.write({"channel_notifications": "all"})
+        self.employee_member.write({"custom_notifications": "mentions"})
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+        self.assertMailMailWEmails(
+            [self.partner_employee.email],
+            email_values={
+                "email_from": self.env.user.email,
+            },
+            fields_values={
+                "model": "discuss.channel",
+                "res_id": self.channel.id,
+            },
+            status="sent",
+        )
+        mail = self.env["mail.mail"].search_fetch(
+            Domain("email_from", "=", self.env.user.email)
+            & Domain("model", "=", "discuss.channel")
+            & Domain("res_id", "=", self.channel.id)
+        )
+        body_html = html.fromstring(mail.body_html)
+        message_html = body_html.xpath('//p[normalize-space(text())="Message 2 with mention"]')
+        self.assertTrue(message_html, "The email should contain the first message body")
+
+    @freeze_time('2026-03-13 10:00:00')
+    def test_notify_missed_messages_no_notification(self):
+        self.employee_member.write({"custom_notifications": "no_notif"})
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+        self.assertNotSentEmail()
+
+    @freeze_time('2026-03-13 10:00:00')
+    def test_notify_missed_messages_muted(self):
+        self.employee_member.write(
+            {"mute_until_dt": fields.Datetime.to_datetime("2026-03-13 11:00:00")}
+        )
+        with self.mock_mail_gateway():
+            self.env.ref("mail.ir_cron_notify_missed_messages").sudo().method_direct_trigger()
+        self.assertNotSentEmail()

@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import textwrap
 from collections import defaultdict
 from hashlib import sha512
 from secrets import choice
@@ -1676,3 +1677,172 @@ class DiscussChannel(models.Model):
         else:
             msg = _("You are alone in this channel.")
         self.env.user._bus_send_transient_message(self, msg)
+
+    @api.model
+    def _notify_missed_messages_cron(self):
+        inactive_partners_ids = [
+            p["id"] for p in self.env["res.partner"]._get_inactive_partners_ids()
+        ]
+        if not inactive_partners_ids:
+            return
+        self.env.cr.execute(
+            SQL(
+                """
+                SELECT dc.id as channel_id,
+                       dc.name as channel_name,
+                       dm.id,
+                       dm.partner_id,
+                       last_message.author_id,
+                       last_message.body,
+                       last_message.create_date,
+                       last_message.id as message_id
+                  FROM discuss_channel_member dm
+                  JOIN discuss_channel dc ON dm.channel_id = dc.id
+             LEFT JOIN res_users AS res_user ON res_user.partner_id = dm.partner_id
+             LEFT JOIN res_users_settings res_users_settings_id
+                    ON res_users_settings_id.user_id = res_user.id
+                  JOIN LATERAL (
+                    SELECT mm.id,
+                           mm.author_id,
+                           mm.body,
+                           mm.create_date,
+                           mm.res_id,
+                           mention.res_partner_id
+                      FROM mail_message mm
+                 LEFT JOIN mail_message_res_partner_rel mention
+                        ON mention.mail_message_id = mm.id
+                       AND mention.res_partner_id = dm.partner_id
+                     WHERE create_date < NOW() - INTERVAL '24 hours'
+                       AND dc.id = mm.res_id
+                       AND mm.model = 'discuss.channel'
+                       AND mm.author_id != dm.partner_id
+                       AND (
+                            dm.seen_message_id IS NULL
+                            OR mm.id > dm.seen_message_id
+                       )
+                       AND (
+                           dc.channel_type NOT IN ('channel')
+                           OR (
+                               dc.channel_type = 'channel'
+                               AND ((
+                                       dm.custom_notifications = 'all'
+                                   )
+                                   OR (
+                                       dm.custom_notifications IS NULL
+                                       AND res_users_settings_id.channel_notifications = 'all'
+                                   )
+                                   OR (
+                                       dm.custom_notifications IS NULL
+                                       AND res_users_settings_id.channel_notifications IS NULL
+                                       AND mention.res_partner_id IS NOT NULL
+                                   )
+                                   OR (
+                                       dm.custom_notifications = 'mentions'
+                                       AND mention.res_partner_id IS NOT NULL
+                                   )
+                               )
+                           )
+                       )
+                  ORDER BY id ASC
+                     LIMIT 1
+                     ) as last_message ON TRUE
+                 WHERE (
+                        dm.notified_message_id IS NULL
+                        OR last_message.id > dm.notified_message_id
+                   )
+                   AND dm.partner_id IN %(inactive_partner_ids)s
+                   AND dm.mute_until_dt IS NULL;
+                """,
+
+                inactive_partner_ids=tuple(inactive_partners_ids),
+            )
+        )
+        res = self.env.cr.dictfetchall()
+        all_partners = (
+            self.env["res.partner"]
+            .sudo()
+            .search_fetch([(
+                "id",
+                "in",
+                {data["author_id"] for data in res}
+                | {data["partner_id"] for data in res}
+            )])
+        )
+
+        def derive_mail_value(data):
+            author = all_partners.filtered(Domain("id", "=", data["author_id"]))
+            email_from = author.email
+            destination_partner = all_partners.filtered(Domain("id", "=", data["partner_id"]))
+            email_to = destination_partner.email
+            if not email_from or not email_to:
+                return None
+            message_preview = textwrap.shorten(
+                tools.mail.html_to_inner_content(data["body"] or ""), 190
+            )
+            body = (
+                self.env["ir.qweb"]
+                .with_context(lang=destination_partner.lang or self.env.lang)
+                ._render(
+                    "mail.email_template_missed_message_notification",
+                    {
+                        "author": author,
+                        "base_url": self.env["ir.config_parameter"].get_base_url(),
+                        "date": fields.Datetime.to_string(data["create_date"]),
+                        "mail_message_body": message_preview,
+                        "partner_avatar_url": f"/web/image/res.partner/{data['author_id']}"
+                        f"/avatar_128?access_token={author._get_avatar_128_access_token()}",
+                        "user": destination_partner.main_user_id,
+                    },
+                    minimal_qcontext=True,
+                )
+            )
+            body = self.env["mail.render.mixin"]._replace_local_links(body)
+            body_html = (
+                self.env["mail.render.mixin"]
+                .with_context(lang=destination_partner.lang or self.env.lang)
+                ._render_encapsulate(
+                    "mail.mail_notification_layout",
+                    body,
+                    context_record=self.env["mail.message"].browse(data["message_id"]),
+                    add_context={
+                        "email_notification_force_header": True,
+                        "email_notification_force_footer": True,
+                        "has_button_access": True,
+                        "button_access": {
+                            "url": f"/mail/message/{data['message_id']}",
+                            "title": self.env._("View Message"),
+                        },
+                        "subtitles": [
+                            self.env._("You have unread messages since your last visit."),
+                            Markup("%s")
+                            % self.env._(
+                                "Channel: %(channel_name)s, Author: %(author)s",
+                                author=author.name,
+                                channel_name=data["channel_name"],
+                            ),
+                        ],
+                    },
+                )
+            )
+            return {
+                "body": body,
+                "body_html": body_html,
+                "email_from": email_normalize(email_from),
+                "email_to": email_normalize(email_to),
+                "message_type": "user_notification",
+                "model": "discuss.channel",
+                "res_id": data["channel_id"],
+                "subject": self.env._("You have unread messages in %s", data["channel_name"]),
+            }
+        mails = self.env["mail.mail"].sudo().create([
+            val for data in res if (val := derive_mail_value(data)) is not None
+        ])
+        mails.send()
+        message_ids_by_member_id = {
+            data["id"]: data["message_id"] for data in res
+        }
+        members = self.env["discuss.channel.member"].sudo().search_fetch(
+            Domain("id", "in", message_ids_by_member_id.keys())
+        )
+        for member in members:
+            member.notified_message_id = message_ids_by_member_id[member.id]

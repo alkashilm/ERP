@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="email_template_missed_message_notification">
+            <div style="padding: 16px; background-color: #F1F1F1; font-family: Verdana, Arial, sans-serif; color: #454748; width: 100%; display: flex; justify-content: center;">
+                <div style="max-width: 590px; width: 100%; background-color: #ffffff; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; align-items: center;">
+                    <div style="width: 100%; font-size: 14px; line-height: 1.5; text-align: left;">
+                        <p style="padding: 8px;">
+                            <img
+                                t-attf-src="{{base_url}}{{partner_avatar_url}}"
+                                t-attf-alt="Avatar of {{author.display_name}}"
+                                style="heigh: 24px; width: 24px; margin-right: 12px"
+                                />
+                            <b><t t-out="author.display_name"/></b> on <t t-out="date"/>:<br/><br/>
+                            <p style="border-left: 1px solid lightgray; margin-left: 24px; padding-left: 16px;"><t t-out="mail_message_body"/></p>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </data>
+</odoo>
