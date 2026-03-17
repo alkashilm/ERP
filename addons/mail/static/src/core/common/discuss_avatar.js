@@ -53,9 +53,12 @@ export class DiscussAvatar extends Component {
 
     get showIcon() {
         if (this.channel) {
+            if (this.channel.channel_type === "chat" && !this.channel.correspondent?.im_status) {
+                return false;
+            }
             return this.channel.showThreadIcon({ ignoreTyping: !this.props.typing });
         }
-        if (this.props.member || this.persona) {
+        if (this.props.member?.im_status || this.persona?.im_status) {
             return true;
         }
         return false;
