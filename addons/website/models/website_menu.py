@@ -6,7 +6,7 @@ import werkzeug.urls
 from werkzeug.urls import url_parse
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.tools.translate import html_translate
@@ -39,7 +39,8 @@ class WebsiteMenu(models.Model):
                 menu.mega_menu_classes = False
 
     name = fields.Char('Menu', required=True, translate=True)
-    url = fields.Char("Url", compute="_compute_url", store=True, required=True, readonly=False, default="#", copy=True)
+    url = fields.Char("Url", compute="_compute_url", store=True, readonly=False, copy=True)
+    url_translated = fields.Char("Url translated", compute="_compute_url_translated", search="_search_url_translated")
     page_id = fields.Many2one('website.page', 'Related Page', ondelete='cascade', index='btree_not_null')
     controller_page_id = fields.Many2one('website.controller.page', 'Related Model Page', ondelete='cascade', index='btree_not_null')
     new_window = fields.Boolean('New Window')
@@ -56,6 +57,19 @@ class WebsiteMenu(models.Model):
     mega_menu_content = fields.Html(translate=html_translate, sanitize=False, prefetch=True)
     mega_menu_classes = fields.Char()
 
+    @api.depends("page_id", "page_id.url", "url")
+    def _compute_url_translated(self):
+        menu_items_with_page = self.filtered(lambda m: m.page_id is not False)
+        for menu in menu_items_with_page:
+            menu.url_translated = menu.page_id.url
+        # everything else (no page, static url etc)
+        for menu in (self - menu_items_with_page):
+            menu.url_translated = menu.url
+
+    def _search_url_translated(self, operator, value):
+        return (Domain('page_id', '!=', False) & Domain('page_id.url', operator, value)) | Domain('url', operator, value)
+
+
     @api.depends('website_id')
     @api.depends_context('display_website')
     def _compute_display_name(self):
@@ -68,13 +82,19 @@ class WebsiteMenu(models.Model):
                 menu_name += f' [{menu.website_id.name}]'
             menu.display_name = menu_name
 
-    @api.depends("page_id", "is_mega_menu", "child_id")
+    @api.depends("page_id", "page_id.url", "is_mega_menu", "child_id")
     def _compute_url(self):
         for menu in self:
             if menu.is_mega_menu or menu.child_id:
                 menu.url = "#"
             else:
                 menu.url = (menu.page_id.url if menu.page_id else menu.url) or "#"
+
+    @api.constrains('url')
+    def _check_url_is_set(self):
+        for menu in self:
+            if not menu.url:
+                raise ValidationError("url is required.")
 
     @api.constrains("parent_id", "child_id", "is_mega_menu", "mega_menu_content")
     def _validate_parent_menu(self):
@@ -152,8 +172,8 @@ class WebsiteMenu(models.Model):
         return menus
 
     def write(self, vals):
-        if any(self._ids):
-            self.env.registry.clear_cache('templates')
+        # if any(self._ids):
+        #     self.env.registry.clear_cache('templates')
         res = super().write(vals)
         if 'group_ids' in vals and not self.env.context.get("adding_designer_group_to_menu"):
             self.filtered("group_ids").with_context(
@@ -198,7 +218,7 @@ class WebsiteMenu(models.Model):
 
     def _clean_url(self):
         # clean the url with heuristic
-        url = self.url
+        url = self.url_translated
         if url and not url.startswith('/') and url not in ('#top', '#bottom'):
             if "@" in self.url:
                 if not self.url.startswith("mailto"):
@@ -272,14 +292,14 @@ class WebsiteMenu(models.Model):
                 'fields': {
                     'id': node.id,
                     'name': node.name,
-                    'url': node.url,
+                    'url': node.url_translated,
                     'new_window': node.new_window,
                     'is_mega_menu': node.is_mega_menu,
                     'sequence': node.sequence,
                     'parent_id': node.parent_id.id,
                 },
                 'children': [],
-                'is_homepage': node.url == (website.homepage_url or '/'),
+                'is_homepage': node.url_translated == (website.homepage_url or '/'),
             }
             for child in node.child_id:
                 menu_node['children'].append(make_tree(child))
