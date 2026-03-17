@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 from odoo import Command
 from odoo.tests import Form, HttpCase, new_test_user
-from odoo.tests.common import tagged
+from odoo.tests.common import freeze_time, tagged
 
 
 @tagged('hr_attendance_overtime')
@@ -549,3 +549,81 @@ class TestHrAttendanceUndertime(HttpCase):
 
         all_overtimes = self.env['hr.attendance.overtime.line'].search([('attendance_id.employee_id', '=', self.employee.id)])
         self.assertEqual(len(all_overtimes), 1, 'There should be only 1 overtime record in total for that employee.')
+
+    @freeze_time("2024-02-01 14:00:00")
+    def test_absence_management(self):
+        self.europe_employee.company_id = self.env['res.company'].create({
+            'name': 'No Absence Company',
+            'attendance_overtime_validation': 'no_validation',
+            'absence_management': False,
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.employee.id,
+            'check_in': datetime(2024, 1, 31, 8, 0),
+            'check_out': datetime(2024, 1, 31, 16, 0)
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.other_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.jpn_employee.id,
+            'check_in': datetime(2024, 2, 1, 1, 0),
+            'check_out': datetime(2024, 2, 1, 9, 0)
+
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.honolulu_employee.id,
+            'check_in': datetime(2024, 2, 1, 17, 0),
+            'check_out': datetime(2024, 2, 2, 1, 0)
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.europe_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
+
+        self.env['hr.attendance'].create({
+            'employee_id': self.flexible_employee.id,
+            'check_in': datetime(2024, 2, 1, 8, 0),
+            'check_out': datetime(2024, 2, 1, 16, 0)
+        })
+
+        self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.other_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
+        self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
+
+        self.env['hr.attendance']._cron_absence_detection()
+
+        # Check that absences were correctly attributed
+        self.assertAlmostEqual(self.other_employee._get_total_overtime(), -8, 2)
+        self.assertAlmostEqual(self.jpn_employee._get_total_overtime(), -8, 2)
+        self.assertAlmostEqual(self.honolulu_employee._get_total_overtime(), -8, 2)
+
+        # Employee Checked in yesterday, no absence found
+        self.assertAlmostEqual(self.employee._get_total_overtime(), 0, 2)
+
+        # Flexible schedule employee, no absence found
+        self.assertAlmostEqual(self.flexible_employee._get_total_overtime(), 0, 2)
+
+        # Other company with setting disabled
+        self.assertAlmostEqual(self.europe_employee._get_total_overtime(), 0, 2)
+
+        # Employee with no contract or future contract
+        # self.assertAlmostEqual(self.no_contract_employee._get_total_overtime(), 0, 2)
+        # self.assertAlmostEqual(self.future_contract_employee._get_total_overtime(), 0, 2)

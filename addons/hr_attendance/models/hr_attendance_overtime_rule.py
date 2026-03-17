@@ -411,20 +411,16 @@ class HrAttendanceOvertimeRule(models.Model):
                     })
 
         overtimes, undertimes = self._get_overtime_undertime_intervals_by_employee_by_attendance(min_check_in, max_check_out, attendances, schedules_intervals_by_employee)
-        for employee, intervals_by_attendance in overtimes.items():
-            tz = ZoneInfo(employee._get_tz())
+        for _, intervals_by_attendance in overtimes.items():
             for attendance, intervals in intervals_by_attendance.items():
                 duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
                 record_overlap_intervals = _record_overlap_intervals(intervals)
                 for start, stop, rules in record_overlap_intervals:
-                    # NOTE: start.date() is already localized in _get_attendance_by_periods_by_employee
                     duration_by_day_by_rules[start.date()][rules] += (stop - start).total_seconds() / 3600
                 _add_overtime_val(attendance, duration_by_day_by_rules)
 
-        for employee, intervals_by_attendance in undertimes.items():
-            tz = ZoneInfo(employee._get_tz())
+        for _, intervals_by_attendance in undertimes.items():
             for attendance, intervals in intervals_by_attendance.items():
-                date = attendance.check_in.astimezone(tz).date()
                 duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
 
                 # An attendance accross days can have several undertimes for the same rule
@@ -433,7 +429,7 @@ class HrAttendanceOvertimeRule(models.Model):
                     total_undertime_by_rule[rule] = total_undertime_by_rule.get(rule, 0) + undertime
                 rule, duration = max(total_undertime_by_rule.items(), key=lambda x: x[1])
 
-                duration_by_day_by_rules[date][rule] += duration
+                duration_by_day_by_rules[attendance.date][rule] += duration
                 _add_overtime_val(attendance, duration_by_day_by_rules)
         return vals
 

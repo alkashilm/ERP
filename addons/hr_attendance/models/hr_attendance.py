@@ -308,7 +308,8 @@ class HrAttendance(models.Model):
 
         schedules_intervals_by_employee = all_attendances.employee_id._get_schedules_by_employee_by_work_type(min_check_in, max_check_out)
         overtime_vals_list = []
-        for ruleset, ruleset_attendances in all_attendances.grouped(lambda att: att.sudo().employee_id._get_version(att.check_in.date()).ruleset_id).items():
+        attendances_by_ruleset = all_attendances.grouped(lambda att: att.sudo().employee_id._get_version(att.check_in.date()).ruleset_id)
+        for ruleset, ruleset_attendances in attendances_by_ruleset.items():
             attendances_dates = list(chain(*ruleset_attendances._get_dates().values()))
             overtime_vals_list.extend([
                 {
@@ -616,7 +617,7 @@ class HrAttendance(models.Model):
             } for emp in employees])
 
         technical_attendances = self.env['hr.attendance'].create(technical_attendances_vals)
-        to_unlink = technical_attendances.filtered(lambda a: a.overtime_hours == 0)
+        to_unlink = technical_attendances.filtered(lambda a: not a.linked_overtime_ids)
 
         body = _('This attendance was automatically created to cover an unjustified absence on that day.')
         for technical_attendance in technical_attendances - to_unlink:
