@@ -982,32 +982,15 @@ class Website(models.Model):
 
     def _create_checkout_steps(self):
         generic_steps = (
-            self
-            .env["website.checkout.step"]
-            .sudo()
-            .search(
-                [("website_id", "=", False)],
-                order="parent_id NULLS FIRST",  # Create the root-steps first
-            )
+            self.env["website.checkout.step"].sudo().search([("website_id", "=", False)])
         )
-        created_steps = self.env["website.checkout.step"]
         for step in generic_steps:
-            values = {
-                "website_id": self.id,
-                # "Sub"-steps are not shown explicitly to the user
-                # TODO: breadcrum shouldn't be based on this, but has parent or not
-                "is_published": not step.parent_id,
-                "parent_id": (
-                    created_steps.filtered(lambda s: s.step_href == step.parent_id.step_href).id
-                    if step.parent_id
-                    else False
-                ),
-            }
+            is_published = True
             if step.step_href == "/shop/extra_info":
-                values["is_published"] = (
+                is_published = (
                     self.with_context(website_id=self.id).viewref("website_sale.extra_info").active
                 )
-            created_steps += step.copy(values)
+            step.copy({"website_id": self.id, "is_published": is_published})
 
     def _get_checkout_step(self, href):
         return (
@@ -1028,14 +1011,17 @@ class Website(models.Model):
             .search(self._get_allowed_steps_domain(), order="sequence")
         )
 
-    def _get_checkout_step_values(self):
-        request_href = self.env["ir.http"].url_unrewrite(request.httprequest.path, self.id)
+    # TODO LIPI: pass step href every where
+    def _get_checkout_step_values(self, request_href):
         allowed_steps_domain = self._get_allowed_steps_domain()
 
-        current_step = self._get_checkout_step(request_href)
-        while current_step.parent_id:
-            current_step = current_step.parent_id
-        current_step = current_step.filtered_domain(allowed_steps_domain)
+        current_step_href = request_href
+        if request_href == "/shop/address":
+            current_step_href = "/shop/checkout"
+
+        current_step = self._get_checkout_step(current_step_href).filtered_domain(
+            allowed_steps_domain
+        )
 
         next_step = current_step._get_next_checkout_step(allowed_steps_domain)
         previous_step = current_step._get_previous_checkout_step(allowed_steps_domain)

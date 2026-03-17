@@ -53,13 +53,13 @@ class PaymentPortal(payment_portal.PaymentPortal, Checkout):
             raise ValidationError(_("The order has been cancelled."))
 
         # Ensure the cart is still valid before proceeding any further.
-        if redirection := self._validate_previous_checkout_steps(
-            step_href="/shop/payment", order_sudo=order_sudo, block_on_price_change=True
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "/shop/payment", order_sudo, block_on_price_change=True
         ):
             return {
                 "state": "error",
                 "state_message": order_sudo._join_alert_messages(),
-                "redirect": redirection.location,
+                "redirect": redirect,
             }
 
         self._validate_transaction_kwargs(kwargs)

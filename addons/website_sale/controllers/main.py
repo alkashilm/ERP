@@ -1102,11 +1102,14 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
         :return: The rendered checkout page.
         :rtype: str
         """
-        if redirection := self._validate_previous_checkout_steps():
-            return redirection
-
         try_skip_step = str2bool(try_skip_step or "false")
         order_sudo = request.cart
+
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "/shop/checkout", order_sudo
+        ):
+            return request.redirect(redirect)
+
         request.session["sale_last_order_id"] = order_sudo.id
         checkout_page_values = self._prepare_checkout_page_values(order_sudo, **query_params)
 
@@ -1170,11 +1173,13 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
         :return: The rendered address form.
         :rtype: str
         """
-        if redirection := self._validate_previous_checkout_steps():
-            return redirection
-
         use_delivery_as_billing = str2bool(use_delivery_as_billing or "false")
         order_sudo = request.cart
+
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "shop/address", order_sudo
+        ):
+            return request.redirect(redirect)
 
         # Retrieve the partner whose address to update, if any, and its address type.
         partner_sudo, address_type = self._prepare_address_update(
@@ -1274,15 +1279,18 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
         :return: A JSON-encoded feedback, with either the success URL or an error message.
         :rtype: str
         """
-        redirect_response = None
-        if redirection := self._validate_previous_checkout_steps(step_href="/shop/address"):
+        redirect_dict = {}
+
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "shop/address", request.cart
+        ):
             # Delay the redirection to save the address update
-            redirect_response = json.dumps({"redirectUrl": redirection.location})
+            redirect_dict["redirectUrl"] = redirect
+
+        if not (order_sudo := request.cart):
+            return request.make_json_response(redirect_dict)  # Cart was reset during validation
 
         # Retrieve the partner whose address to update, if any, and its address type.
-        if not (order_sudo := request.cart):
-            return redirect_response or "{}"  # Cart was reset during validation
-
         partner_sudo, address_type = self._prepare_address_update(
             order_sudo, partner_id=partner_id and int(partner_id), address_type=address_type
         )
@@ -1327,10 +1335,13 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
             # Unsubscribe the public partner if the cart was previously anonymous.
             order_sudo.message_unsubscribe(order_sudo.website_id.partner_id.ids)
 
-        if redirect_response:
-            return redirect_response
+        if redirect_dict:
+            # Redirect after the address is complete and saved
+            return request.make_json_response(redirect_dict)
 
         return json.dumps(feedback_dict)
+
+        # TODO LIPI: move to res.partner model
 
     def _needs_address(self, **kwargs):
         if cart := kwargs.get("order_sudo") or request.cart:
@@ -1605,11 +1616,12 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
         if not extra_step.active:
             return request.redirect("/shop/payment")
 
-        # check that cart is valid
-        if redirection := self._validate_previous_checkout_steps():
-            return redirection
-
         order_sudo = request.cart
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "/shop/extra_info", order_sudo
+        ):
+            return request.redirect(redirect)
+
         values = {
             "website_sale_order": order_sudo,
             "post": post,
@@ -1665,8 +1677,10 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
            did go to a payment.provider website but closed the tab without
            paying / canceling.
         """
-        if redirection := self._validate_previous_checkout_steps():
-            return redirection
+        if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+            "/shop/payment", request.cart
+        ):
+            return request.redirect(redirect)
 
         return request.render(
             "website_sale.payment", self._get_shop_payment_values(request.cart, **post)
@@ -1699,24 +1713,10 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
         if not order_sudo.amount_total and not tx_sudo and order_sudo.state == "draft":
             # Customer didn't go though /shop/payment/transaction since there is nothing to pay,
             # confirm the order if it is valid.
-            if redirection := self._validate_previous_checkout_steps(
-                step_href="/shop/payment", block_on_price_change=True
+            if redirect := self.env["website.checkout.step"]._validate_checkout_progress(
+                "/shop/payment", order_sudo, block_on_price_change=True
             ):
-                message = request.env._(
-                    "An unexpected error occurred, and we could not process your order."
-                    " Please contact us to resolve the issue (Order reference: %(order_ref)s)."
-                    " We apologize for any inconvenience caused.",
-                    order_ref=order_sudo.name,
-                )
-                if redirection.location == SHOP_PATH:
-                    # The /shop page won't show the alerts. Fallback to an Exception page with the
-                    # error as last resort.
-                    message += request.env._(
-                        "\n\nError details: %s", order_sudo._join_alert_messages()
-                    )
-                    raise ValidationError(message)
-                order_sudo._add_blocking_alert(message)
-                return redirection
+                return request.redirect(redirect)
 
             order_sudo._validate_order()
 
@@ -1826,125 +1826,6 @@ class WebsiteSale(payment_portal.PaymentPortal, Checkout):
                 ]
                 return request.make_response(pdf, headers=pdfhttpheaders)
         return request.redirect(self._get_shop_path())
-
-    # === CHECK METHODS === #
-
-    def _check_post_checkout_step(self, step_href, order_sudo, /, **kwargs):
-        """Check that the given step is finished and valid; otherwise, redirect to the page where
-        actions are still required.
-
-        This method is intended to be overridden by other modules if further validation is needed at
-        a specific step.
-
-        :param str step_href: The checkout step href to check.
-        :param sale.order order_sudo: The current cart.
-        :return: None if the given step is valid; otherwise, a redirection to the appropriate page.
-        :rtype: None | http.Response
-        """
-        match step_href:
-            case "/shop/cart":
-                return self._check_post_shop_cart_step(order_sudo, **kwargs)
-            case "/shop/address":
-                return self._check_post_shop_address_step(order_sudo, **kwargs)
-            case "/shop/checkout":
-                return self._check_post_shop_checkout_step(order_sudo, **kwargs)
-
-        return super()._check_post_checkout_step(step_href, order_sudo, **kwargs)
-
-    def _check_post_shop_cart_step(self, order_sudo, /, **_kwargs):
-        """Check whether the `/shop/cart` step is valid, and redirect to the appropriate page
-        otherwise.
-
-        The `/shop/cart` step is only valid if:
-
-        - the cart exists and is in the draft state;
-        - either the user is logged in, or public orders are allowed;
-        - the cart is ready for checkout (see also `sale.order._is_cart_ready_for_checkout`);
-        - the cart's addresses are complete and valid.
-
-        :param sale.order order_sudo: The cart to check.
-        :return: None if the step is valid; otherwise, a redirection to the appropriate page.
-        :rtype: None | http.Response
-        """
-        # Check that the cart exists and is in the draft state.
-        if not order_sudo or order_sudo.state != "draft":
-            request.session["sale_order_id"] = None
-            request.session["sale_transaction_id"] = None
-            return request.redirect(self._get_shop_path())
-
-        # Check that public orders are allowed.
-        if request.env.user._is_public() and request.website.account_on_checkout == "mandatory":
-            return request.redirect("/web/login?redirect=/shop/checkout")
-
-        if not order_sudo._is_cart_ready_for_checkout():
-            return request.redirect("/shop/cart")
-
-    def _check_post_shop_address_step(self, order_sudo, /, **_kwargs):
-        """Check whether the `/shop/address` step is valid, and redirect to the appropriate page
-        otherwise.
-
-        The addresses are considered complete and valid if:
-
-        - at least one address has been added;
-        - the delivery address is complete;
-        - the billing address is complete.
-
-        :param sale.order order_sudo: The cart whose addresses are to be checked.
-        :return: None if the step is valid; otherwise, a redirection to the appropriate page.
-        :rtype: None | http.Response
-        """
-        # Check that an address has been added.
-        if order_sudo._is_anonymous_cart():
-            return request.redirect("/shop/address")
-
-        # Check that the delivery address is complete.
-        delivery_partner_sudo = order_sudo.partner_shipping_id
-        if (
-            order_sudo._has_deliverable_products()
-            and delivery_partner_sudo._can_be_edited_by_current_customer(order_sudo=order_sudo)
-            and not self._check_delivery_address(delivery_partner_sudo, order_sudo=order_sudo)
-        ):
-            order_sudo._add_warning_alert(
-                request.env._(
-                    "Your delivery address appears to be incomplete or invalid."
-                    " Please ensure all required fields are correctly filled and try again."
-                )
-            )
-            return request.redirect(
-                f"/shop/address?partner_id={delivery_partner_sudo.id}&address_type=delivery"
-            )
-        # Check that the billing address is complete.
-        invoice_partner_sudo = order_sudo.partner_invoice_id
-        if invoice_partner_sudo._can_be_edited_by_current_customer(
-            order_sudo=order_sudo
-        ) and not self._check_billing_address(invoice_partner_sudo, order_sudo=order_sudo):
-            order_sudo._add_warning_alert(
-                request.env._(
-                    "Your billing address appears to be incomplete or invalid."
-                    " Please ensure all required fields are correctly filled and try again."
-                )
-            )
-            return request.redirect(
-                f"/shop/address?partner_id={invoice_partner_sudo.id}&address_type=billing"
-            )
-
-    def _check_post_shop_checkout_step(self, order_sudo, /, **kwargs):
-        """Check whether the `/shop/checkout` step is valid, and redirect to the appropriate page
-        otherwise.
-
-        The `/shop/checkout` step is only valid if the cart is ready for payment. See also
-        `sale.order._is_cart_ready_for_payment`.
-
-        :param sale.order order_sudo: The cart to check.
-        :return: None if the step is valid; otherwise, a redirection to the appropriate page.
-        :rtype: None | http.Response
-        """
-        if not order_sudo._is_cart_ready_for_payment():
-            return request.redirect("/shop/checkout")
-
-        # Ensure prices are correct before loading /shop/payment
-        if order_sudo._update_cart_taxes_and_prices() and kwargs.get("block_on_price_change"):
-            return request.redirect("/shop/payment")
 
     # ------------------------------------------------------
     # Edit
