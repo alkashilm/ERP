@@ -252,7 +252,7 @@
 
                 <BuilderRow
                     label.translate="Hover Effect"
-                    t-if="anyThumb || anyCard || catalogThumb || catalogChips || listCondensed || (this.catalogPanel and this.isActiveItem('o_has_description_opt'))"
+                    t-if="anyThumb || anyCard || catalogThumb || catalogChips || listCondensed"
                     >
                     <BuilderSelect>
                         <BuilderSelectItem
@@ -283,11 +283,6 @@
                             t-if="anyCard || catalogChips"
                             classAction="'o_wsale_products_opt_hover_border_primary'">
                             Border-Primary
-                        </BuilderSelectItem>
-                        <BuilderSelectItem
-                            t-if="this.catalogPanel"
-                            classAction="'o_wsale_products_opt_hover_show_description'">
-                            Show description
                         </BuilderSelectItem>
                     </BuilderSelect>
                 </BuilderRow>
