@@ -315,7 +315,7 @@ class TestConsumeComponent(TestConsumeComponentCommon):
                 self.executeConsumptionTriggers(mo)
             elif serialTrigger == 1:
                 mo.qty_producing = 1
-                mo._set_qty_producing(False)
+                mo._set_qty_producing()
             elif serialTrigger == 2:
                 mo.action_generate_serial()
 

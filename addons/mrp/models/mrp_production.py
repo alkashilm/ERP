@@ -929,7 +929,7 @@ class MrpProduction(models.Model):
             self.qty_producing = len(self.lot_producing_ids)
         productions_bypass_qty_producting = self.filtered(lambda p: p.lot_producing_ids and p.product_tracking == 'lot' and p._origin and p._origin.qty_producing == p.qty_producing)
         # sudo needed for portal users
-        (self - productions_bypass_qty_producting).sudo()._set_qty_producing(False)
+        (self - productions_bypass_qty_producting).sudo()._set_qty_producing()
         return True
 
     @api.onchange('qty_producing')
@@ -1376,7 +1376,6 @@ class MrpProduction(models.Model):
             'warehouse_id': source_location.warehouse_id.id,
             'reference_ids': self.reference_ids.ids,
             'propagate_cancel': self.propagate_cancel,
-            'manual_consumption': self.env['stock.move']._determine_is_manual_consumption(bom_line),
         }
         return data
 
@@ -1390,7 +1389,7 @@ class MrpProduction(models.Model):
     def _mark_byproducts_as_produced(self):
         self.move_byproduct_ids.picked = True
 
-    def _set_qty_producing(self, pick_manual_consumption_moves=True):
+    def _set_qty_producing(self):
         if self.product_id.tracking == 'serial':
             qty_producing_uom = self.uom_id._compute_quantity(self.qty_producing, self.product_id.uom_id, rounding_method='HALF-UP')
             qty_production_uom = self.uom_id._compute_quantity(self.product_qty, self.product_id.uom_id, rounding_method='HALF-UP')
@@ -1405,22 +1404,12 @@ class MrpProduction(models.Model):
             self.move_raw_ids.filtered(lambda m: not is_waiting or m.product_id.tracking not in ['lot', 'serial'])
             | self.move_finished_ids.filtered(lambda m: m.product_id != self.product_id or m.product_id.tracking == 'serial')
         ):
-            is_byproduct = move in self.move_byproduct_ids
-            # Never update already produced by-product moves.
-            if move.picked and (is_byproduct or move.manual_consumption):
-                continue
-
-            # sudo needed for portal users
-            if move.sudo()._should_bypass_set_qty_producing():
+            # Never update already picked moves.
+            if move.picked or move.sudo()._should_bypass_set_qty_producing():
                 continue
 
             new_qty = move.uom_id.round((self.qty_producing - self.qty_produced) * move.unit_factor)
             move._set_quantity_done(new_qty)
-            if (not move.manual_consumption or pick_manual_consumption_moves) \
-                    and move.quantity \
-                    and not is_byproduct \
-                    and (move.raw_material_production_id or move.product_id.tracking != 'serial'):
-                move.picked = True
 
     def _should_postpone_date_finished(self, date_finished):
         self.ensure_one()
@@ -1506,7 +1495,7 @@ class MrpProduction(models.Model):
 
     def set_qty_producing(self):
         self.ensure_one()
-        self._set_qty_producing(False)
+        self._set_qty_producing()
 
     def action_view_mrp_production_childs(self):
         self.ensure_one()
@@ -2338,9 +2327,7 @@ class MrpProduction(models.Model):
         production_auto_ids = set()
         for production in self:
             if not production.uom_id.is_zero(production.qty_producing):
-                production.move_raw_ids.filtered(
-                    lambda move: move.manual_consumption and not move.picked
-                ).picked = True
+                production.move_raw_ids.picked = True
                 continue
             if production._auto_production_checks():
                 production_auto_ids.add(production.id)
@@ -2705,7 +2692,6 @@ class MrpProduction(models.Model):
                 if move_raw.operation_id != bom_line.operation_id:
                     move_raw.operation_id = bom_line.operation_id
                     move_raw.workorder_id = self.workorder_ids.filtered(lambda wo: wo.operation_id == move_raw.operation_id)
-                move_raw.manual_consumption = move_raw._determine_is_manual_consumption(bom_line)
             elif not bom_line:
                 moves_to_unlink |= move_raw
         # Creates a raw moves for each remaining BoM's lines.
@@ -2929,14 +2915,14 @@ class MrpProduction(models.Model):
         self.qty_producing = self.product_qty - self.qty_produced
         self._set_qty_producing()
         self._mark_byproducts_as_produced()
+        self.move_raw_ids.filtered(lambda move: not move.picked and move.quantity).picked = True
 
         missing_lot_id_products = ""
         for move in self.move_raw_ids:
             if move.state in ('done', 'cancel') or not move.product_uom_qty:
                 continue
-            if move.manual_consumption:
-                if move.has_tracking in ('serial', 'lot') and (not move.picked or any(not line.lot_id for line in move.move_line_ids if line.quantity and line.picked)):
-                    missing_lot_id_products += "\n  - %s" % move.product_id.display_name
+            if move.picked and move.has_tracking in ('serial', 'lot') and any(not line.lot_id for line in move.move_line_ids if line.quantity):
+                missing_lot_id_products += "\n  - %s" % move.product_id.display_name
         if missing_lot_id_products:
             error_msg = _(
                 "You need to supply Lot/Serial Number for products and 'consume' them: %(missing_products)s",
@@ -3066,7 +3052,7 @@ class MrpProduction(models.Model):
     def action_clear_lot_producing_ids(self):
         self.lot_producing_ids = [Command.clear()]
         self.qty_producing = 0
-        self._set_qty_producing(False)
+        self._set_qty_producing()
 
     def _track_subtype(self, init_values):
         self.ensure_one()
