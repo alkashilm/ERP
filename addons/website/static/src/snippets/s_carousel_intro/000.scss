@@ -1,6 +1,7 @@
 .s_carousel_intro_wrapper {
-    &.o_full_screen_height {
-        @extend %full_screen_carousel;
+    &.o_full_screen_height,
+    &.o_half_screen_height {
+        @extend %screen_height_carousel;
     }
 
     .s_carousel_intro {

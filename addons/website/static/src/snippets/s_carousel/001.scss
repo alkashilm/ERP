@@ -10,17 +10,18 @@
             }
         }
     }
-    &.o_full_screen_height {
-        @extend %full_screen_carousel;
+    &.o_full_screen_height,
+    &.o_half_screen_height {
+        @extend %screen_height_carousel;
     }
 }
 
-// Reusable full-screen carousel behavior
-%full_screen_carousel {
+// Reusable carousel height behavior for full/half screen sections.
+%screen_height_carousel {
     .carousel,
     .carousel-inner,
     .carousel-item {
-        min-height: inherit !important;
+        min-height: inherit;
     }
     .carousel-item {
         align-content: center;
