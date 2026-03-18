@@ -14,6 +14,7 @@ import {
 } from "@odoo/hoot-dom";
 import {
     contains,
+    getMockEnv,
     getService,
     mountWithCleanup,
     patchWithCleanup,
@@ -237,6 +238,7 @@ test("custom placeholder", async () => {
     expect(".o_command_palette_search input").toHaveAttribute("placeholder", "@ placeholder");
 });
 
+test.tags("desktop");
 test("add a footer", async () => {
     await mountWithCleanup(MainComponentsContainer);
     const config = {
@@ -251,6 +253,22 @@ test("add a footer", async () => {
     expect(".o_command").toHaveCount(0);
     expect(".o_command_palette_footer").toHaveCount(1);
     expect(".o_command_palette_footer").toHaveText("My footer");
+});
+
+test.tags("mobile");
+test("no footer in mobile", async () => {
+    await mountWithCleanup(MainComponentsContainer);
+    const config = {
+        providers: [],
+        FooterComponent,
+    };
+    getService("dialog").add(CommandPalette, {
+        config,
+    });
+    await animationFrame();
+    expect(".o_command_palette").toHaveCount(1);
+    expect(".o_command").toHaveCount(0);
+    expect(".o_command_palette_footer").toHaveCount(0);
 });
 
 test("command with a Custom Component", async () => {
@@ -530,6 +548,7 @@ test("open the command palette with a searchValue already in the searchbar", asy
     expect(queryAllTexts(".o_command")).toEqual(["Command1"]);
 });
 
+test.tags("desktop");
 test("command palette keeps the same top position when its content changes", async () => {
     await mountWithCleanup(MainComponentsContainer);
     const action = () => {};
@@ -883,11 +902,12 @@ test("click on command", async () => {
     expect(".o_command_palette").toHaveCount(1);
     expect(".o_command").toHaveCount(2);
     expect(queryAllTexts(".o_command")).toEqual(["Command1", "Command2"]);
-    expect(".o_command.focused").toHaveText(commands[0].name);
-    await contains(".o_command.focused").click();
+    expect(".o_command:first").toHaveText(commands[0].name);
+    await contains(".o_command:first").click();
     expect.verifySteps(["C1"]);
 });
 
+test.tags("desktop");
 test("press enter on command", async () => {
     await mountWithCleanup(MainComponentsContainer);
     const commands = [
@@ -928,6 +948,7 @@ test("press enter on command", async () => {
     expect.verifySteps(["C2"]);
 });
 
+test.tags("desktop");
 test("keyboard navigation scroll", async () => {
     await mountWithCleanup(MainComponentsContainer);
     const commands = [
@@ -1109,14 +1130,16 @@ test("multi level command", async () => {
     await runAllTimers();
     expect(".o_command_palette_listbox_empty").toHaveText("Empty Default");
     expect(".o_command_palette_search input").toHaveAttribute("placeholder", "placeholder test");
-    expect(".o_command_palette_footer").toHaveCount(1);
-    expect(".o_command_palette_footer").toHaveText("My footer");
+    if (!getMockEnv().isSmall) {
+        expect(".o_command_palette_footer").toHaveCount(1);
+        expect(".o_command_palette_footer").toHaveText("My footer");
+    }
 
     await edit("");
     await runAllTimers();
     expect(".o_command").toHaveCount(1);
     expect(queryAllTexts(".o_command")).toEqual(["Command1"]);
-    expect(".o_command.focused").toHaveText(commands[0].name);
+    expect(".o_command:first").toHaveText(commands[0].name);
     await press("enter");
     await animationFrame();
     expect(".o_command").toHaveCount(1);
@@ -1149,6 +1172,7 @@ test("command palette dialog can be rendered and closed on outside click", async
     expect(".o_command_palette").toHaveCount(0);
 });
 
+test.tags("desktop");
 test("navigate in the command palette with the arrows", async () => {
     expect.assertions(6);
 
