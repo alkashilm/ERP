@@ -53,7 +53,6 @@ class ResPartner(models.Model):
         """Require VAT/NIF for Spanish customers in billing addresses on Spanish e-commerce."""
         field_names = super()._get_mandatory_billing_address_fields(country_sudo, **kwargs)
 
-        # TODO LIPI: why check the company country??? weird
         if self.env.company.country_code == country_sudo.code == 'ES':
             field_names.add('vat')
 

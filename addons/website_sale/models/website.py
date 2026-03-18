@@ -9,7 +9,7 @@ from lxml import etree
 from werkzeug import urls
 from werkzeug.exceptions import NotFound
 
-from odoo import SUPERUSER_ID, api, fields, models
+from odoo import SUPERUSER_ID, api, fields, models, tools
 from odoo.exceptions import AccessError, MissingError
 from odoo.fields import Domain
 from odoo.http import request
@@ -992,54 +992,80 @@ class Website(models.Model):
                 )
             step.copy({"website_id": self.id, "is_published": is_published})
 
-    def _get_checkout_step(self, href):
-        return (
-            self
-            .env["website.checkout.step"]
-            .sudo()
-            .search([("website_id", "=", self.id), ("step_href", "=", href)], limit=1)
-        )
+    def _get_checkout_step_values(self, href):
+        CheckoutStepSudo = self.env["website.checkout.step"].sudo()
 
-    def _get_allowed_steps_domain(self):
-        return [("website_id", "=", self.id), ("is_published", "=", True)]
+        # `/shop/address` is a sub-step of `/shop/checkout`; both share the same navigation buttons.
+        if href == "/shop/address":
+            href = "/shop/checkout"
 
-    def _get_checkout_steps(self):
-        return (
-            self
-            .env["website.checkout.step"]
-            .sudo()
-            .search(self._get_allowed_steps_domain(), order="sequence")
-        )
-
-    # TODO LIPI: pass step href every where
-    def _get_checkout_step_values(self, request_href):
-        allowed_steps_domain = self._get_allowed_steps_domain()
-
-        current_step_href = request_href
-        if request_href == "/shop/address":
-            current_step_href = "/shop/checkout"
-
-        current_step = self._get_checkout_step(current_step_href).filtered_domain(
-            allowed_steps_domain
-        )
-
-        next_step = current_step._get_next_checkout_step(allowed_steps_domain)
-        previous_step = current_step._get_previous_checkout_step(allowed_steps_domain)
-
-        next_href = next_step.step_href
-        # try_skip_step option required on /shop/checkout next button
-        if next_step.step_href == "/shop/checkout":
-            next_href = "/shop/checkout?try_skip_step=true"
-        # redirect handled by '/shop/address/submit' route when all values are properly filled
-        if request_href == "/shop/address":
-            next_href = False
+        current_step_sudo = CheckoutStepSudo.browse(self._get_checkout_step_id(href))
+        next_step_sudo = CheckoutStepSudo.browse(self._get_next_checkout_step_id(href))
+        previous_step_sudo = CheckoutStepSudo.browse(self._get_next_checkout_step_id(href))
+        next_href = self._get_next_checkout_step_href(href)
 
         return {
-            "current_website_checkout_step_href": current_step.step_href,
-            "previous_website_checkout_step": previous_step,
-            "next_website_checkout_step": next_step,
+            "current_website_checkout_step_href": current_step_sudo.step_href,
+            "previous_website_checkout_step": previous_step_sudo,
+            "next_website_checkout_step": next_step_sudo,
             "next_website_checkout_step_href": next_href,
         }
+
+    def _get_checkout_step(self, href):
+        return self.env["website.checkout.step"].sudo().browse(self._get_checkout_step_id(href))
+
+    @tools.ormcache("self.id", "href")
+    def _get_checkout_step_id(self, href):
+        self.ensure_one()
+        return (
+            self
+            .env["website.checkout.step"]
+            .sudo()
+            ._get_step_by_href(href, additional_domain=Domain("website_id", "=", self.id))
+            .id
+        )
+
+    @tools.ormcache("self.id", "href")
+    def _get_next_checkout_step_id(self, href):
+        current_step_sudo = self._get_checkout_step(href)
+        return current_step_sudo._get_next_steps(
+            self._get_breadcrumb_checkout_steps_domain(), limit=1
+        ).id
+
+    @tools.ormcache("self.id", "href")
+    def _get_previous_checkout_step_id(self, href):
+        current_step_sudo = self._get_checkout_step(href)
+        return current_step_sudo._get_previous_steps(
+            self._get_breadcrumb_checkout_steps_domain(), limit=1
+        ).id
+
+    def _get_next_checkout_step_href(self, href):
+        # redirect handled by '/shop/address/submit' route when all values are properly filled
+        if href == "/shop/address":
+            return False
+
+        next_step_sudo = (
+            self.env["website.checkout.step"].sudo().browse(self._get_next_checkout_step_id(href))
+        )
+
+        # try_skip_step option required on /shop/checkout next button
+        if next_step_sudo.step_href == "/shop/checkout":
+            return "/shop/checkout?try_skip_step=true"
+        return next_step_sudo.step_href
+
+    def _get_checkout_breadcrumb_steps(self):
+        return (
+            self
+            .env["website.checkout.step"]
+            .sudo()
+            .search(self._get_breadcrumb_checkout_steps_domain(), order="sequence")
+        )
+
+    def _get_breadcrumb_checkout_steps_domain(self):
+        return self._get_allowed_checkout_steps_domain() & Domain("show_in_breadcrumb", "=", True)
+
+    def _get_allowed_checkout_steps_domain(self):
+        return Domain([("website_id", "=", self.id), ("is_published", "=", True)])
 
     def has_ecommerce_access(self):
         """Return whether the current user is allowed to access eCommerce-related content."""
