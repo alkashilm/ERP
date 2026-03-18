@@ -80,11 +80,30 @@ export class BlockTab extends Component {
                             onSelect: (snippet) => {
                                 snippetEl = snippet.content.cloneNode(true);
 
+<<<<<<< 5baa887ddb5b91e76bde97cc8ecab68772c3fc08
                                 // Add the dropzones corresponding to a section and
                                 // make them invisible.
                                 const selectors = this.shared.dropzone.getSelectors(baseSectionEl);
                                 const dropzoneEls =
                                     this.shared.dropzone.activateDropzones(selectors);
+||||||| 3d8bc77ea1433cb52edc0a596468c9735741f325
+                                // Add the dropzones corresponding to the snippet
+                                // and make them invisible.
+                                const selectors = this.shared.dropzone.getSelectors(snippetEl);
+                                const dropzoneEls =
+                                    this.shared.dropzone.activateDropzones(selectors);
+=======
+                                // Add the dropzones corresponding to the snippet
+                                // and make them invisible.
+                                const selectors = this.shared.dropzone.getSelectors(snippetEl);
+                                let dropzoneEls = this.shared.dropzone.activateDropzones(selectors);
+
+                                dropzoneEls = dropzoneEls.filter(
+                                    (dropzoneEl) =>
+                                        !dropzoneEl.closest("[data-snippet]:not(:has(> .modal))")
+                                );
+
+>>>>>>> 977783c45a59f237a2417a32128ef44e25f35183
                                 this.editable
                                     .querySelectorAll(".oe_drop_zone")
                                     .forEach((dropzoneEl) => dropzoneEl.classList.add("invisible"));

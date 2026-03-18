@@ -9,8 +9,18 @@ import {
 registerWebsitePreviewTour(
     "snippet_countdown",
     {
+<<<<<<< 5baa887ddb5b91e76bde97cc8ecab68772c3fc08
         url: "/",
         edition: true,
+||||||| 3d8bc77ea1433cb52edc0a596468c9735741f325
+        content: "Hover an option which has a preview",
+        trigger: "[data-action-param='o_half_screen_height']",
+        run: "hover",
+=======
+        content: "Hover an option which has a preview",
+        trigger: "[data-container-title='Countdown'] [data-action-param='o_half_screen_height']",
+        run: "hover",
+>>>>>>> 977783c45a59f237a2417a32128ef44e25f35183
     },
     () => [
         ...insertSnippet({ id: "s_countdown", name: "Countdown", groupName: "Content" }),
