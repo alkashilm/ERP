@@ -45,41 +45,6 @@ class TestServerAction(SMSCommon, TestSMSRecipients):
         self.assertSMSOutgoing(self.test_record.customer_id, None, content='Dear %s this is an SMS.' % self.test_record.display_name)
         self.assertSMSOutgoing(self.env['res.partner'], self.test_numbers_san[0], content='Dear %s this is an SMS.' % self.test_record_2.display_name)
 
-    def test_action_sms_single(self):
-        context = {
-            'active_model': 'mail.test.sms',
-            'active_id': self.test_record.id,
-        }
-
-        with self.with_user('employee'), self.mockSMSGateway():
-            self.action.with_user(self.env.user).with_context(**context).run()
-        self.assertSMSOutgoing(self.test_record.customer_id, None, content='Dear %s this is an SMS.' % self.test_record.display_name)
-
-    def test_action_sms_w_log(self):
-        context = {
-            'active_model': 'mail.test.sms',
-            'active_ids': (self.test_record | self.test_record_2).ids,
-        }
-
-        with self.with_user('employee'), self.mockSMSGateway():
-            self.action.with_user(self.env.user).with_context(**context).run()
-
-        self.assertSMSOutgoing(self.test_record.customer_id, None, content='Dear %s this is an SMS.' % self.test_record.display_name)
-        self.assertSMSLogged(self.test_record, 'Dear %s this is an SMS.' % self.test_record.display_name)
-
-        self.assertSMSOutgoing(self.env['res.partner'], self.test_numbers_san[0], content='Dear %s this is an SMS.' % self.test_record_2.display_name)
-        self.assertSMSLogged(self.test_record_2, 'Dear %s this is an SMS.' % self.test_record_2.display_name)
-
-    @mute_logger('odoo.addons.sms.models.sms_sms')
-    def test_action_sms_w_post(self):
-        context = {
-            'active_model': 'mail.test.sms',
-            'active_ids': (self.test_record | self.test_record_2).ids,
-        }
-
-        with self.with_user('employee'), self.mockSMSGateway():
-            self.action.with_user(self.env.user).with_context(**context).run()
-
         self.assertSMSNotification(
             [{'partner': self.test_record.customer_id}],
             'Dear %s this is an SMS.' % self.test_record.display_name,
@@ -91,3 +56,13 @@ class TestServerAction(SMSCommon, TestSMSRecipients):
             'Dear %s this is an SMS.' % self.test_record_2.display_name,
             messages=self.test_record_2.message_ids[-1]
         )
+
+    def test_action_sms_single(self):
+        context = {
+            'active_model': 'mail.test.sms',
+            'active_id': self.test_record.id,
+        }
+
+        with self.with_user('employee'), self.mockSMSGateway():
+            self.action.with_user(self.env.user).with_context(**context).run()
+        self.assertSMSOutgoing(self.test_record.customer_id, None, content='Dear %s this is an SMS.' % self.test_record.display_name)

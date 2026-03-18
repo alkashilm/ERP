@@ -79,16 +79,10 @@ class IrActionsServer(models.Model):
         ctx_defaults = dict(
             default_res_model=records._name,
             default_res_ids=records.ids,
-            default_composition_mode='comment',
+            default_composition_mode='mass',
             default_template_id=self.sms_template_id.id,
-            default_mass_keep_log=False
+            default_mass_keep_log=True
         )
-        if not isinstance(records, self.env.registry.get("mail.thread")):
-            ctx_defaults.update({
-                "default_composition_mode": "mass",
-                "default_mass_keep_log": True
-            })
-
         composer = self.env['sms.composer'].with_context(**ctx_defaults).create({})
         composer.action_send_sms()
         return False
