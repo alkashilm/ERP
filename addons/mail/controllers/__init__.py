@@ -5,6 +5,7 @@ from . import google_translate
 from . import guest
 from . import im_status
 from . import link_preview
+from . import res_users
 from . import mail
 from . import mailbox
 from . import message_reaction

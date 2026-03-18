@@ -436,6 +436,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                     "partner_id": self.partner_root.id,
                     "share": False,
                     "active": False,
+                    "status_message": False,
                 },
                 {
                     "id": user_0.id,
@@ -1875,6 +1876,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
             }
         if user == self.users[1]:
             return {
@@ -1896,6 +1898,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
             }
         if user == self.users[3]:
             return {
@@ -1904,6 +1907,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
             }
         if user == self.users[12]:
             return {
@@ -1912,6 +1916,8 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
+
             }
         if user == self.users[14]:
             return {
@@ -1920,6 +1926,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
             }
         if user == self.users[15]:
             return {
@@ -1928,6 +1935,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "employee_ids": user.employee_ids.ids,
                 "partner_id": partner.id,
                 "share": False,
+                "status_message": False,
             }
         if user == self.user_root:
             return {

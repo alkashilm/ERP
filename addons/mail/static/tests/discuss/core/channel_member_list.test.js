@@ -120,6 +120,27 @@ test("chat with member should be opened after clicking on channel member", async
     await contains(".o-mail-AutoresizeInput[title='Demo']");
 });
 
+test("Avatar card shows status message", async () => {
+    const pyEnv = await startServer();
+    const partnerId = pyEnv["res.partner"].create({ name: "Demo" });
+    pyEnv["res.users"].create({ partner_id: partnerId, status_message: "Working remotely" });
+    const channelId = pyEnv["discuss.channel"].create({
+        name: "TestChannel",
+        channel_member_ids: [
+            Command.create({ partner_id: serverState.partnerId }),
+            Command.create({ partner_id: partnerId }),
+        ],
+        channel_type: "channel",
+    });
+    listenStoreFetch(["avatar_card"]);
+    await start();
+    await openDiscuss(channelId);
+    await click(".o-discuss-ChannelMember:has(:text('Demo'))");
+    await waitStoreFetch(["avatar_card"]);
+    await contains(".o-mail-avatar-card-name:text('Demo')");
+    await contains(".o_card_user_infos:has(:text('Working remotely'))");
+});
+
 test("Avatar card shows local timezone", async () => {
     mockDate("2026-01-01 12:00:00");
     const pyEnv = await startServer();
