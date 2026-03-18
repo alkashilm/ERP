@@ -2,7 +2,6 @@ import { ConfirmationDialog } from '@web/core/confirmation_dialog/confirmation_d
 import { _t } from '@web/core/l10n/translation';
 import { rpc, RPCError } from '@web/core/network/rpc';
 import { registry } from '@web/core/registry';
-import { redirect } from '@web/core/utils/urls';
 import { Interaction } from '@web/public/interaction';
 
 export class ExpressCheckout extends Interaction {
@@ -90,28 +89,23 @@ export class ExpressCheckout extends Interaction {
      * @return {Object} - The transaction processing values.
      */
     async _prepareExpressTransaction() {
+        let processingValues = {};
         try {
             // Create a transaction and retrieve its processing values.
-            const processingValues = await this.waitFor(rpc(
+            processingValues = await this.waitFor(rpc(
                 this.paymentContext['transactionRoute'],
                 this._prepareTransactionRouteParams(),
             ));
-            if (processingValues.state === 'error') {
-                if (processingValues.redirect) {
-                    redirect(processingValues.redirect);
-                } else {
-                    this._displayErrorDialog(
-                        _t("Payment processing failed"), processingValues.state_message
-                    );
-                }
-            }
-            return processingValues;
         } catch (error) {
             if (error instanceof RPCError) {
-                this._displayErrorDialog(_t("Payment processing failed"), error.data.message);
+                processingValues = {state: 'error', state_message: error.data.message};
             }
-            return {state: 'error', state_message: error.data.message};
         }
+
+        if (processingValues.state === 'error') {
+            this._handlePaymentProcessingError(processingValues);
+        }
+        return processingValues;
     }
 
     /**
@@ -131,6 +125,16 @@ export class ExpressCheckout extends Interaction {
             'access_token': this.paymentContext['accessToken'],
             'csrf_token': odoo.csrf_token,
         };
+    }
+
+    /**
+     * Handle the processing values if the transaction creation failed by displaying a dialog.
+     *
+     * @param {Object} processingValues - The response values returned at the transaction creation
+     * @param {string} processingValues.state_message - The error message to display to the user
+     */
+    _handlePaymentProcessingError(processingValues) {
+        this._displayErrorDialog(_t("Payment processing failed"), processingValues.state_message);
     }
 
     /**
