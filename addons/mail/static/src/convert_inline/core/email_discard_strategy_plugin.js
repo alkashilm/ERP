@@ -13,7 +13,7 @@ export class DiscardStrategyPlugin extends Plugin {
             return;
         }
         nodeAnalysis.nodeInfo.defineLayoutStrategy({
-            origin: DiscardStrategyPlugin.id,
+            strategy: DiscardStrategyPlugin.id,
             isDiscarded: true,
         });
         return true;

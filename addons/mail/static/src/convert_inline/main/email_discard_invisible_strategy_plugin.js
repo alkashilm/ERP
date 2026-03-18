@@ -5,7 +5,7 @@ import { useShorthands } from "../core/hooks";
 
 export class DiscardInvisibleStrategyPlugin extends Plugin {
     static id = "discardInvisibleStrategy";
-    static dependencies = ["layoutSnapshotCache"];
+    static dependencies = ["layoutSnapshotCache", "responsive"];
     resources = {
         should_use_discard_strategy_predicates: this.isInvisible.bind(this),
     };

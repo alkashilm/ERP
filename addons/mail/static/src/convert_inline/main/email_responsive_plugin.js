@@ -205,6 +205,11 @@ export class ResponsivePlugin extends Plugin {
         return clusters;
     }
 
+    /**
+     * TODO EGGMAIL NOW: consider cases where content overflows from its container block
+     * is the computation here broken? What is the boundingclientrect of an
+     * overflowing content?
+     */
     computeLayoutBands(clusters) {
         let bands = new Set();
         for (const cluster of clusters) {

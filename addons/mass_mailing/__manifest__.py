@@ -137,16 +137,16 @@
         ],
         # style assets used to view the mail content with a basic editor
         'mass_mailing.assets_inside_basic_editor_iframe': [
-            ('include', 'mass_mailing.assets_iframe_style'),
             ('include', 'html_editor.assets_editor'),
+            ('include', 'mass_mailing.assets_iframe_style'),
         ],
         # TODO EGGMAIL: fix bundle definitions
         # style assets used to view the mail content in Odoo, but not used
         # during html conversion, specific to the builder
         'mass_mailing.assets_inside_builder_iframe': [
-            ('include', 'mass_mailing.assets_iframe_style'),
             ('include', 'html_editor.assets_editor'),
             ('include', 'html_builder.assets_inside_builder_iframe'),
+            ('include', 'mass_mailing.assets_iframe_style'),
             'mass_mailing/static/src/builder/**/*.inside.scss'
         ],
         'mass_mailing.iframe_add_dialog': [

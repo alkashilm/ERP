@@ -57,9 +57,9 @@ export class LayoutStrategyPlugin extends Plugin {
             });
             if (!this.delegateTo("apply_layout_strategy_overrides", nodeAnalysis)) {
                 // Define default layout strategy (use an exact clone in the final render)
-                nodeInfo.defineLayoutStrategy({ origin: LayoutStrategyPlugin.id });
+                nodeInfo.defineLayoutStrategy({ strategy: LayoutStrategyPlugin.id });
             }
-            console.log(nodeAnalysis, nodeAnalysis.nodeInfo.origin.replace("Strategy", ""));
+            console.log(nodeAnalysis, nodeAnalysis.nodeInfo.strategy.replace("Strategy", ""));
         }
     }
 }

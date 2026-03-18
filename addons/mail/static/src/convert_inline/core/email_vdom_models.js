@@ -26,9 +26,9 @@ export class NodeInfo {
         this.vNode = vNode;
     }
 
-    defineLayoutStrategy({ origin, isDiscarded = false } = {}) {
+    defineLayoutStrategy({ strategy, isDiscarded = false } = {}) {
         this.hasLayoutStrategy = true;
         this.isDiscarded = isDiscarded;
-        this.origin = origin;
+        this.strategy = strategy;
     }
 }
