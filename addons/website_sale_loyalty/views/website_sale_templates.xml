@@ -163,12 +163,6 @@
         </xpath>
     </template>
 
-    <template id="reduction_coupon_code" inherit_id="website_sale.reduction_code">
-        <xpath expr="//t[@t-set='force_coupon']" position="after">
-            <t t-set="_placeholder" t-value="'Discount code or gift card'"/>
-        </xpath>
-    </template>
-
     <template id="cart_summary" name="Payment" inherit_id="website_sale.cart_product_price">
         <xpath expr="//span" position="attributes">
             <attribute name="t-att-data-reward-type">line.reward_id.reward_type</attribute>
