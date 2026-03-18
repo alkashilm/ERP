@@ -15,7 +15,7 @@ import { findUpTo } from "@html_editor/utils/dom_traversal";
  */
 export class OverlayPlugin extends Plugin {
     static id = "overlay";
-    static dependencies = ["history"];
+    static dependencies = ["history", "selection"];
     static shared = ["createOverlay"];
     resources = {
         step_added_handlers: this.getScrollContainer.bind(this),
@@ -95,7 +95,9 @@ export class Overlay {
             let initialSelection;
             if (selection && selection.type !== "None") {
                 initialSelection = {
-                    range: selection.getRangeAt(0),
+                    range:
+                        this.plugin.dependencies.selection.getCustomSelectionRange() ||
+                        selection.getRangeAt(0),
                 };
             }
             this._remove = this.plugin.services.overlay.add(
@@ -107,6 +109,8 @@ export class Overlay {
                     props,
                     target,
                     initialSelection,
+                    getCustomSelectionRange:
+                        this.plugin.dependencies.selection.getCustomSelectionRange,
                     bus: this.bus,
                     getContainer: this.getContainer,
                     close: this.close.bind(this),

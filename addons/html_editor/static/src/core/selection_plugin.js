@@ -192,6 +192,7 @@ export class SelectionPlugin extends Plugin {
         // "collapseIfZWS",
         "isSelectionInEditable",
         "isNodeEditable",
+        "getCustomSelectionRange",
     ];
     resources = {
         user_commands: { id: "selectAll", run: this.selectAll.bind(this) },
@@ -233,6 +234,7 @@ export class SelectionPlugin extends Plugin {
             }
         });
         this.preservedCursors = [];
+        this.customRangeProviders = this.getResource("custom_selection_range_providers");
     }
 
     selectAll() {
@@ -1105,6 +1107,15 @@ export class SelectionPlugin extends Plugin {
             const selection = this.document.getSelection();
             if (selection) {
                 selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+            }
+        }
+    }
+
+    getCustomSelectionRange() {
+        for (const cb of this.customRangeProviders) {
+            const customSelectionRange = cb();
+            if (customSelectionRange) {
+                return customSelectionRange;
             }
         }
     }
