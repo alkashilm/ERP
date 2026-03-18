@@ -202,7 +202,9 @@ export class ImageEmailFormatPlugin extends Plugin {
     forEachBackgroundImg(callback, editable) {
         const promises = [];
         for (const el of editable.querySelectorAll(`[style*="background-image"]`)) {
-            const { url } = backgroundImageCssToParts(el.style.getProperty("background-image"));
+            const { url } = backgroundImageCssToParts(
+                el.style.getPropertyValue("background-image")
+            );
             if (this.bgImgNodes.has(el) && this.bgImgNodes.get(el) === url) {
                 continue;
             }

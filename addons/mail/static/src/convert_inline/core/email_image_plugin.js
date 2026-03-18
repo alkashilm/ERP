@@ -26,7 +26,7 @@ export class ImagePlugin extends Plugin {
         for (const img of root.querySelectorAll("img")) {
             const src = getImageSrc(img);
             if (src) {
-                promises.push(loadImage(src));
+                promises.push(loadImage(src, img));
             }
         }
         return Promise.allSettled(promises);
