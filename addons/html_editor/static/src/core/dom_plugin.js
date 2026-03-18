@@ -151,21 +151,19 @@ export class DomPlugin extends Plugin {
     ) {
         // Helpers to manipulate preserving selection.
         const wrapInBlock = (node, cursors) => {
-            const block = isPhrasingContent(node)
-                ? createBaseContainer(baseContainerNodeName, node.ownerDocument)
+            const nextSibling = node.nextSibling;
+            const parent = node.parentElement;
+            const isPhrasing = isPhrasingContent(node);
+            const block = isPhrasing
+                ? createBaseContainer(baseContainerNodeName, node.ownerDocument, [node])
                 : node.ownerDocument.createElement("DIV");
             cursors.update(callbacksForCursorUpdate.append(block, node));
             cursors.update(callbacksForCursorUpdate.before(node, block));
-            if (node.nextSibling) {
-                const sibling = node.nextSibling;
+            if (!isPhrasing) {
                 node.remove();
-                sibling.before(block);
-            } else {
-                const parent = node.parentElement;
-                node.remove();
-                parent.append(block);
+                block.append(node);
             }
-            block.append(node);
+            nextSibling ? nextSibling.before(block) : parent.append(block);
             return block;
         };
         const appendToCurrentBlock = (currentBlock, node, cursors) => {
@@ -725,15 +723,16 @@ export class DomPlugin extends Plugin {
      * @param {string} [param0.extraClass]
      */
     setBlock({ tagName, extraClass = "" }) {
-        const createNewCandidate = () => {
+        const createNewCandidate = (children) => {
             let newCandidate = this.document.createElement(tagName.toUpperCase());
             if (extraClass) {
                 newCandidate.classList.add(extraClass);
             }
             if (this.dependencies.baseContainer.isCandidateForBaseContainer(newCandidate)) {
-                const baseContainer = this.dependencies.baseContainer.createBaseContainer(
-                    newCandidate.nodeName
-                );
+                const baseContainer = this.dependencies.baseContainer.createBaseContainer({
+                    nodeName: newCandidate.nodeName,
+                    children,
+                });
                 this.copyAttributes(newCandidate, baseContainer);
                 newCandidate = baseContainer;
             }
@@ -771,7 +770,7 @@ export class DomPlugin extends Plugin {
             } else {
                 // eg do not change a <div> into a h1: insert the h1
                 // into it instead.
-                newCandidate.append(...childNodes(block));
+                newCandidate.replaceChildren(...childNodes(block));
                 block.append(newCandidate);
                 cursors.remapNode(block, newCandidate);
                 newCandidate = createNewCandidate();

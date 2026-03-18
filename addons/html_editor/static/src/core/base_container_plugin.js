@@ -92,8 +92,8 @@ export class BaseContainerPlugin extends Plugin {
         system_classes: [BASE_CONTAINER_CLASS],
     };
 
-    createBaseContainer(nodeName = this.getDefaultNodeName()) {
-        return createBaseContainer(nodeName, this.document);
+    createBaseContainer({ nodeName = this.getDefaultNodeName(), children } = {}) {
+        return createBaseContainer(nodeName, this.document, children);
     }
 
     getDefaultNodeName() {
@@ -110,7 +110,9 @@ export class BaseContainerPlugin extends Plugin {
         const closestEditable = (n) =>
             isContentEditable(n.parentElement) ? closestEditable(n.parentElement) : n;
 
-        const isUnsplittable = !(this.checkPredicates("is_node_splittable_predicates", node) ?? true);
+        const isUnsplittable = !(
+            this.checkPredicates("is_node_splittable_predicates", node) ?? true
+        );
         const isCandidateForBase = this.isCandidateForBaseContainerAllowUnsplittable(node);
 
         if (isUnsplittable || !isCandidateForBase) {
