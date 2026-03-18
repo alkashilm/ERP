@@ -1,5 +1,5 @@
 import { Plugin } from "../plugin";
-import { withSequence } from "@html_editor/utils/resource";
+// import { withSequence } from "@html_editor/utils/resource";
 import { parseCssText, parseSelector } from "@mail/convert_inline/css_parsers";
 import { splitSelectorList } from "@mail/convert_inline/style_utils";
 import { registry } from "@web/core/registry";
@@ -23,10 +23,10 @@ export class StylePlugin extends Plugin {
         reference_content_loaded_handlers: this.registerCSSRules.bind(this),
         // TODO EGGMAIL NOW: probably remove this for good/refactor, only specific style should
         // be added, and we should probably let strategies apply the style on their template
-        template_node_created_handlers: withSequence(
-            1,
-            this.applyStyleInfoOnTemplateNode.bind(this)
-        ),
+        // template_node_created_handlers: withSequence(
+        //     1,
+        //     this.applyStyleInfoOnTemplateNode.bind(this)
+        // ),
     };
 
     setup() {

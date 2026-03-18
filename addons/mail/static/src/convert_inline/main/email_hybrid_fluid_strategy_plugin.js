@@ -8,16 +8,18 @@ import { EMAIL_DESKTOP_DIMENSIONS, EMAIL_MOBILE_DIMENSIONS } from "../hooks";
 // } from "../layout_models/hybrid_fluid_models";
 import { useShorthands } from "../core/hooks";
 import { zip } from "@web/core/utils/arrays";
+import { HybridFluidCell, HybridFluidRow } from "../layout_models/hybrid_fluid_models";
 
 export class HybridFluidStrategyPlugin extends Plugin {
     static id = "hybridFluidStrategy";
-    static dependencies = ["responsive", "vDom"];
+    static dependencies = ["layoutSnapshotCache", "responsive", "vDom"];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
     };
 
     setup() {
         useShorthands(this, "vDom", ["getNodeInfo"]);
+        useShorthands(this, "layoutSnapshotCache", ["getStylePropertyValue"]);
     }
 
     /**
@@ -63,33 +65,30 @@ export class HybridFluidStrategyPlugin extends Plugin {
         return isHybridFluidCandidate;
     }
 
-    // TODO EGGMAIL NOW: redo the rendering, use the simpler solution by la meuf
-    // TODO EGGMAIL: implement heuristics to determine when to use which LayoutModel
-    // (currently using hybrid-fluid every time)
-    // TODO EGGMAIL: identify what logic should be in the strategy and what
-    // logic should be in the plugin
     buildFragment({ nodeInfo, layoutToBlocks }) {
-        // TODO EGGMAIL NOW: render fragment
-        nodeInfo.fragment;
-        // const desktopBlocks = layoutToBlocks
-        //     .get(EMAIL_DESKTOP_DIMENSIONS)
-        //     .get(nodeInfo.referenceNode);
-        // const table = new HybridFluidTable();
-        // for (const band of desktopBlocks.bands) {
-        //     const row = new HybridFluidResponsiveRow();
-        //     table.addRow(row);
-        //     for (const cluster of band.clusters) {
-        //         const vNodes = cluster.nodes.map((node) => this.getNodeInfo(node).vNode);
-        //         const cell = new HybridFluidResponsiveCell(vNodes);
-        //         row.addCell(cell);
-        //     }
-        // }
-        // // TODO EGGMAIL: should probably copy `class` and `dataset` attributes
-        // // but maybe the reverse idea: remove every attribute/class that is
-        // // useless in the email => we will spare a LOT of data/storage
-        // // Exceptions: qweb instructions/accessibility attributes/...?
-        // const templateFragment = table.renderToFragment();
-        // nodeInfo.fragment = templateFragment;
+        const desktopBlocks = layoutToBlocks.get(EMAIL_DESKTOP_DIMENSIONS);
+        const desktopBlock = desktopBlocks?.get(nodeInfo.referenceNode);
+        const rows = [];
+        const styleContext = {
+            textAlign: this.getStylePropertyValue(nodeInfo.referenceNode, "text-align"),
+            fontSize: this.getStylePropertyValue(nodeInfo.referenceNode, "font-size"),
+        };
+        for (const band of desktopBlock.bands) {
+            const row = new HybridFluidRow();
+            rows.push(row);
+            for (const cluster of band.clusters) {
+                const vNodes = cluster.nodes.map((node) => this.getNodeInfo(node).vNode);
+                const cell = new HybridFluidCell(
+                    vNodes,
+                    { maxWidth: `${cluster.rect.width}px` },
+                    styleContext
+                );
+                row.addCell(cell);
+            }
+        }
+        const fragment = this.config.referenceDocument.createDocumentFragment();
+        fragment.append(...rows.map((row) => row.renderToFragment()));
+        nodeInfo.fragment = fragment;
     }
 }
 
