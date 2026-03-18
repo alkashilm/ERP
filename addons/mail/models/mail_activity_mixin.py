@@ -48,6 +48,7 @@ class MailActivityMixin(models.AbstractModel):
 
     activity_ids = fields.One2many(
         'mail.activity', 'res_id', 'Activities',
+        domain=[('active', '=', True)],
         auto_join=True,
         groups="base.group_user",)
     activity_state = fields.Selection([

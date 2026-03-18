@@ -2,6 +2,7 @@ from freezegun import freeze_time
 
 from odoo import exceptions
 from odoo.addons.mail.tests.common_activity import ActivityScheduleCase
+from odoo.addons.mail.tests.common import MailCommon
 from odoo.tests import tagged, HttpCase
 
 
@@ -69,3 +70,22 @@ class TestMailActivityIntegrity(ActivityScheduleCase):
             meeting.unlink()
         with self.assertRaises(exceptions.UserError):
             todo.unlink()
+
+
+@tagged('mail_activity_mixin')
+class TestMailActivityMixinGeneral(MailCommon):
+
+    def test_next_activity_fields_ignore_done_activities_with_active_test_disabled(self):
+        record = self.env['res.partner'].create({'name': 'Next Activity Mixin Test'})
+        old_activity = record.activity_schedule(
+            'mail.mail_activity_data_todo',
+            summary='Old archived activity',
+        )
+        old_activity._action_done()
+        new_activity = record.activity_schedule(
+            'mail.mail_activity_data_todo',
+            summary='New active activity',
+        )
+        record = record.with_context(active_test=False)
+        self.assertEqual(record.activity_summary, new_activity.summary)
+        self.assertEqual(record.activity_type_id, new_activity.activity_type_id)
