@@ -51,6 +51,11 @@ registry.category("web_tour.tours").add("version_timeline_auto_save_tour", {
             run: "click",
         },
         {
+            content: "Close the End of Contract dialog",
+            trigger: ".modal button.btn-secondary",
+            run: "click",
+        },
+        {
             content: "Wait until the form is saved",
             trigger: "body .o_form_saved",
         },
