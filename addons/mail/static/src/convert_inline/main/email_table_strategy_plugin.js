@@ -15,7 +15,11 @@ export class TableStrategyPlugin extends Plugin {
         useShorthands(this, "vDom", ["getNodeInfo"]);
     }
 
-    // TODO EGGMAIL: move to its own plugin (table)
+    // TODO EGGMAIL NOW: special case for the first element inside the reference:
+    // - basic editor case (investigate)
+    // - builder case (convert to mega wrapper table + background color -> smaller table (mail_wrapper) with margin)
+    // - unknown case (add mega wrapper table -> can use "reference" element for this, if mega table strategy was not applied
+    // below)
     applyLayoutStrategy(nodeAnalysis) {
         const { nodeInfo } = nodeAnalysis;
         // TODO EGGMAIL NOW: check that `hasTableLayout` can capture a table

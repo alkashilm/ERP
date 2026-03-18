@@ -1,4 +1,13 @@
 <templates>
+    <t t-name="mail.HybridFluidRow">
+        <div t-att="this.renderAttributes()">
+            <t t-foreach="this.cells" t-as="cell" t-key="cell_index">
+                <t t-call="{{row.template}}"
+                    t-call-context="row.renderContext(nodePositionManager)"/>
+            </t>
+        </div>
+    </t>
+    <!-- Obsolete ideas -->
     <t t-name="mail.HybridFluidTable">
         <table t-att="this.renderAttributes()">
             <t t-foreach="this.rows" t-as="row" t-key="row_index">
