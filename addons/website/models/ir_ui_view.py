@@ -442,13 +442,9 @@ class IrUiView(models.Model):
         return True
 
     def _render_template(self, template, values=None):
-        """ Render the template. If website is enabled on request, then extend rendering context with website values. """
-        view = self._get_template_view(template).sudo()
-        view._handle_visibility(do_raise=True)
-        if values is None:
-            values = {}
-        if 'main_object' not in values:
-            values['main_object'] = view
+        if values and values.get('request') and values['request'].is_frontend:
+            website = self.env["website"].get_current_website()
+            return website._render_template(template, values)
         return super()._render_template(template, values=values)
 
     @api.model
