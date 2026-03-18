@@ -1270,7 +1270,6 @@ class Website(models.CachedModel):
             if not menu:
                 default_menu_values = {
                     'name': name,
-                    'url': page_url,
                     'parent_id': website.menu_id.id,
                     'page_id': page.id,
                     'website_id': website.id,
@@ -2406,6 +2405,6 @@ class Website(models.CachedModel):
     def is_reachable(menu):
         return (
             menu.is_visible
-            and menu.url not in ('/', '', '#')
-            and not menu.url.startswith(('/?', '/#', ' '))
+            and menu.url_translated not in ('/', '', '#')
+            and not menu.url_translated.startswith(('/?', '/#', ' '))
         )

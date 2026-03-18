@@ -105,7 +105,8 @@ class Website(Home):
         top_menu = Website.menu_id
         reachable_menus = top_menu.child_id.filtered(Website.is_reachable)
         if reachable_menus:
-            loc = reachable_menus[0].url
+            ## to check
+            loc = reachable_menus[0].url_translated
             if match(loc):
                 yield {'loc': loc}
 
@@ -147,7 +148,7 @@ class Website(Home):
         top_menu = request.website.menu_id
         reachable_menus = top_menu.child_id.filtered(request.website.is_reachable)
         if reachable_menus:
-            return request.redirect(reachable_menus[0].url)
+            return request.redirect(reachable_menus[0].url_translated)
 
         raise request.not_found()
 
