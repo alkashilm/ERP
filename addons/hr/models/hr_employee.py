@@ -745,12 +745,14 @@ class HrEmployee(models.Model):
         # (could be a CASE WHEN with the version_id from the content for the current user)
         return table.current_version_id
 
-    def _get_version(self, date=fields.Date.today()):
+    def _get_version(self, date=None):
         """
         Return the version that should be used for the given date.
         If no valid version is found, we return the very first version of the employee.
         """
         self.ensure_one()
+        if not date:
+            date = fields.Date.today()
         versions = self.version_ids.filtered_domain([('date_version', '<=', date)])
         return max(versions, key=lambda v: v.date_version) if versions else self.version_ids[0]
 
