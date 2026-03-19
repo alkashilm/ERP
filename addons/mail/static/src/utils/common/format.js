@@ -116,13 +116,13 @@ function linkify(text) {
     while ((match = urlRegexp.exec(text)) !== null) {
         result = htmlJoin(result, text.slice(curIndex, match.index));
         // Decode the url first, in case it's already an encoded url
-        const url = decodeURI(match[0]);
-        const href = encodeURI(!/^https?:\/\//i.test(url) ? "http://" + url : url);
+        const textContent = match[0];
+        const url = new URL(!/^https?:\/\//i.test(match[0]) ? "http://" + match[0] : match[0]);
         result = htmlJoin(
             result,
             markup(
-                `<a target="_blank" rel="noreferrer noopener" href="${href}">${_escapeEntities(
-                    url
+                `<a target="_blank" rel="noreferrer noopener" href="${url.href}">${_escapeEntities(
+                    textContent
                 )}</a>`
             )
         );
