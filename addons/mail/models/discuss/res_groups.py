@@ -9,5 +9,7 @@ class ResGroups(models.Model):
     def write(self, vals):
         res = super().write(vals)
         if vals.get("users"):
-            self.env["discuss.channel"].search([("group_ids", "in", self._ids)])._subscribe_users_automatically()
+            self.env["discuss.channel"].with_context(active_test=False).search(
+                [("group_ids", "in", self._ids)]
+            )._subscribe_users_automatically()
         return res
