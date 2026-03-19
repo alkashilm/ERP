@@ -1,6 +1,5 @@
 import { escapeTextNodes } from "@html_builder/utils/escaping";
 import { Plugin } from "@html_editor/plugin";
-import { selectElements } from "@html_editor/utils/dom_traversal";
 import { registry } from "@web/core/registry";
 
 /**
@@ -26,7 +25,7 @@ export class WebsiteSavePlugin extends Plugin {
         for (const elType of Object.keys(ATTRS_TO_TRANSLATE)) {
             const attrs = ATTRS_TO_TRANSLATE[elType];
             const translateSelector = attrs.map((attr) => `${elType}[${attr}]`).join(", ");
-            for (const el of selectElements(rootEl, translateSelector)) {
+            for (const el of rootEl.querySelectorAll(translateSelector)) {
                 for (const attr of attrs) {
                     el.setAttribute(`${attr}.translate`, el.getAttribute(attr));
                     el.removeAttribute(attr);
@@ -42,7 +41,6 @@ export class WebsiteSavePlugin extends Plugin {
      */
     saveView(el, delayTranslations = true) {
         const viewID = Number(el.dataset["oeId"]);
-        this.setTranslateAttributes(el);
         if (!viewID) {
             return;
         }
@@ -57,6 +55,14 @@ export class WebsiteSavePlugin extends Plugin {
             };
         }
 
+        // Only translate attributes within arch views (website pages) or html
+        // fields. Any other type should not be translated.
+        if (
+            (el.dataset.oeModel === "ir.ui.view" && el.dataset.oeField === "arch") ||
+            el.dataset.oeType === "html"
+        ) {
+            this.setTranslateAttributes(el);
+        }
         escapeTextNodes(el);
         return this.services.orm.call(
             "ir.ui.view",

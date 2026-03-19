@@ -147,6 +147,13 @@ class IrQweb(models.AbstractModel):
                     atts['data-oe-translatable-link'] = atts.get('src.translate')
                     atts['src.translate'] = match.group(1)
 
+        # Clean up `.translate` suffix. While it's done for pages (in
+        # `_compile_static_node`), it's not for html fields (going through
+        # `IrQwebFieldHtml.value_to_html`).
+        for att in list(atts):
+            if att.endswith(".translate"):
+                atts[att.removesuffix('.translate')] = atts.pop(att)
+
         if self.env.context.get('inherit_branding') or self.env.context.get('rendering_bundle') or \
            self.env.context.get('edit_translations') or self.env.context.get('debug') or (request and request.session.debug):
             return atts
