@@ -204,11 +204,10 @@ class AccountMoveLine(models.Model):
         if self.company_id.currency_id and amount and self.company_id.currency_id == order.currency_id:
             return self.company_id.currency_id.round(abs(amount / unit_amount))
 
-        price_unit = abs(amount / unit_amount)
         currency_id = self.company_id.currency_id
         if currency_id and currency_id != order.currency_id:
-            price_unit = currency_id._convert(price_unit, order.currency_id, order.company_id, order.date_order or fields.Date.today())
-        return price_unit
+            amount = currency_id._convert(amount, order.currency_id, order.company_id, order.date_order or fields.Date.today())
+        return abs(amount / unit_amount)
 
     def _get_downpayment_lines(self):
         # OVERRIDE
