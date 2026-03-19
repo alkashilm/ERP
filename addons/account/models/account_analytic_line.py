@@ -74,10 +74,10 @@ class AccountAnalyticLine(models.Model):
         for line in self:
             line.partner_id = line.move_line_id.partner_id or line.partner_id
 
-    @api.depends('product_id')
+    @api.depends('product_id', 'product_id.uom_id', 'product_id.uom_ids', 'product_id.extra_uom_ids')
     def _compute_allowed_uom_ids(self):
         for line in self:
-            line.allowed_uom_ids = line.product_id.product_tmpl_id._get_available_uoms()
+            line.allowed_uom_ids = line.product_id._get_available_uoms()
 
     @api.onchange('product_id', 'product_uom_id', 'unit_amount', 'currency_id')
     def on_change_unit_amount(self):
