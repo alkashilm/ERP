@@ -7,7 +7,8 @@ import { SettingHeader } from "./settings/setting_header";
 import { SettingsBlock } from "./settings/settings_block";
 import { SettingsApp } from "./settings/settings_app";
 import { SettingsPage } from "./settings/settings_page";
-
+import { normalizedMatch } from "@web/core/l10n/utils";
+import { escapeRegExp } from "@web/core/utils/strings";
 
 export class SettingsFormRenderer extends FormRenderer {
     static components = {
@@ -32,6 +33,27 @@ export class SettingsFormRenderer extends FormRenderer {
     }
 
     get shouldAutoFocus() {
+        return false;
+    }
+
+    isSettingVisible(fieldName, string, help, blockTitle, blockTip) {
+        if (!this.searchState.value) {
+            return true;
+        }
+        const blockTexts = [blockTitle, blockTip].filter(Boolean).join();
+        if (normalizedMatch(blockTexts, this.searchState.value).match) {
+            return true;
+        }
+        const settingTexts = [string ? string : this.props.record?.fields[fieldName]?.string, help]
+            // .filter(Boolean)
+            .join();
+
+        const regexp = new RegExp(escapeRegExp(this.searchState.value), "i");
+        if (regexp.test(settingTexts)) {
+            // t : Event keypress: 481ms + Animation fires: 448ms
+            // if (normalizedMatch(settingTexts, this.searchState.value).match) { // t : Event keypress:541ms + Animation Frame fires : 475ms
+            return true;
+        }
         return false;
     }
 }

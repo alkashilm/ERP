@@ -1,7 +1,6 @@
 import { append, createElement } from "@web/core/utils/xml";
 import { FormCompiler } from "@web/views/form/form_compiler";
 import { toStringExpression } from "@web/views/utils";
-import { isTextNode } from "@web/views/view_compiler";
 
 export class SettingsFormCompiler extends FormCompiler {
     setup() {
@@ -92,9 +91,11 @@ export class SettingsFormCompiler extends FormCompiler {
     }
 
     compileBlock(el, params) {
+        params.blockTitle = toStringExpression(el.getAttribute("title") || "");
+        params.blockTip = toStringExpression(el.getAttribute("help") || "");
         const settingsContainer = createElement("SettingsBlock", {
-            title: toStringExpression(el.getAttribute("title") || ""),
-            tip: toStringExpression(el.getAttribute("help") || ""),
+            title: params.blockTitle,
+            tip: params.blockTip,
         });
         for (const child of el.children) {
             append(settingsContainer, this.compileNode(child, params));
@@ -106,31 +107,13 @@ export class SettingsFormCompiler extends FormCompiler {
         params.componentName =
             el.getAttribute("type") === "header" ? "SettingHeader" : "SearchableSetting";
         const res = super.compileSetting(el, params);
-        return res;
-    }
-
-    compileNode(node, params, evalInvisible) {
-        if (isTextNode(node)) {
-            if (node.textContent.trim()) {
-                return createElement("HighlightText", {
-                    originalText: toStringExpression(node.textContent),
-                });
-            }
-        }
-        return super.compileNode(node, params, evalInvisible);
-    }
-
-    compileButton(el, params) {
-        const res = super.compileButton(el, params);
-        if (res.hasAttribute("string") && res.children.length === 0) {
-            const contentSlot = createElement("t");
-            contentSlot.setAttribute("t-set-slot", "contents");
-            const content = createElement("HighlightText", {
-                originalText: res.getAttribute("string"),
-            });
-            append(contentSlot, content);
-            append(res, contentSlot);
-        }
+        const fieldName = res.getAttribute("fieldName");
+        const string = res.getAttribute("string");
+        const help = res.getAttribute("help");
+        res.setAttribute(
+            "t-if",
+            `__comp__.isSettingVisible(${fieldName}, ${string}, ${help}, ${params.blockTitle}, ${params.blockTip})`
+        );
         return res;
     }
 }
