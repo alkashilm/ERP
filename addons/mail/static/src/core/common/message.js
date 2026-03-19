@@ -300,7 +300,7 @@ export class Message extends Component {
         ) {
             return url("/mail/static/src/img/email_icon.png");
         }
-        if (this.message.author) {
+        if (this.message.author?.id) {
             return this.message.author.avatarUrl;
         }
         return this.store.DEFAULT_AVATAR;

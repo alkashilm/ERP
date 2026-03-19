@@ -148,7 +148,8 @@ class MailMessage(models.Model):
                     "author_id": {
                         "id": message.author_id.id,
                         "name": message.author_id.name,
-                        "avatar_128_access_token": message.author_id._get_avatar_128_access_token(),
+                        "avatar_128_access_token": message.author_id._get_avatar_128_access_token()
+                            if message.author_id else None,
                     },
                     "thread": {"model": values["model"], "id": values["res_id"]},
                 }
