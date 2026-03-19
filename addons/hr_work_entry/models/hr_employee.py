@@ -6,7 +6,6 @@ from odoo import models, fields
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
-    work_entry_source = fields.Selection(readonly=False, related="version_id.work_entry_source", inherited=True, groups="base.group_system,hr.group_hr_manager")
     external_code = fields.Char("External Code", copy=False, help="Use this code to export your data to a third party", groups="hr.group_hr_user")
 
     # YTI TODO: Rename private method into _get_work_entries_vals()
@@ -20,3 +19,6 @@ class HrEmployee(models.Model):
         else:
             versions = self._get_all_versions_with_contract_overlap_with_period(date_start, date_stop)
         return versions.generate_work_entries(date_start, date_stop)
+
+    def _get_work_entry_source(self):
+        return 'calendar'
