@@ -2,7 +2,13 @@
 <templates xml:space="preserve">
     <t t-inherit="mail.Thread" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('o-mail-Thread')]" position="before">
+<<<<<<< 254348cebb75d8ae5cc7220be44bb2b9062e357c
             <div t-if="this.showVisitorDisconnected" class="o-livechat-VisitorDisconnected bg-secondary py-1 px-3 fw-bold smaller shadow-sm border border-secondary" t-out="this.disconnectedText"/>
+||||||| 937cb6725bc7d8d974766e094f8d6562ec20f0a8
+            <div t-if="showVisitorDisconnected" class="o-livechat-VisitorDisconnected bg-secondary py-1 px-3 fw-bold smaller shadow-sm border border-secondary" t-out="disconnectedText"/>
+=======
+            <div t-if="showVisitorDisconnected" class="o-livechat-VisitorDisconnected bg-secondary py-1 px-3 fw-bold smaller shadow-sm border border-secondary d-print-none" t-out="disconnectedText"/>
+>>>>>>> 98af79a9b04fea0532a468714111c1b04b4664b7
         </xpath>
     </t>
 </templates>
