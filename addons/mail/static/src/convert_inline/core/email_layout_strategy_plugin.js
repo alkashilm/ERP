@@ -59,7 +59,7 @@ export class LayoutStrategyPlugin extends Plugin {
                 // Define default layout strategy (use an exact clone in the final render)
                 nodeInfo.defineLayoutStrategy({ strategy: LayoutStrategyPlugin.id });
             }
-            // console.log(nodeAnalysis, nodeAnalysis.nodeInfo.strategy.replace("Strategy", ""));
+            console.log(nodeAnalysis, nodeAnalysis.nodeInfo.strategy.replace("Strategy", ""));
         }
     }
 }

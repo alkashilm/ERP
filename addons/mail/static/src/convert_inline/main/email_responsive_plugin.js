@@ -33,6 +33,7 @@ export class ResponsivePlugin extends Plugin {
      * TODO EGGMAIL: maybe refactor and make plugin functions instead
      */
     getResponsiveUtils() {
+        // TODO EGGMAIL: evaluate if 0.25 - 1 is a reasonable range for epsilon (or if it should be increased)
         const epsilon = Math.min(
             1,
             Math.max(0.25, 1 / this.config.referenceDocument.defaultView.devicePixelRatio)
@@ -46,19 +47,19 @@ export class ResponsivePlugin extends Plugin {
             Math.max(t1, t2) - Math.min(b1, b2);
         const getOverlapX = (rect1, rect2) => {
             const dx = getDX(rect1, rect2);
-            return isNegativeZero(dx) ? 0 : Math.max(0, -dx);
+            return isZero(dx) ? 0 : Math.max(0, -dx);
         };
         const getOverlapY = (rect1, rect2) => {
             const dy = getDY(rect1, rect2);
-            return isNegativeZero(dy) ? 0 : Math.max(0, -dy);
+            return isZero(dy) ? 0 : Math.max(0, -dy);
         };
         const getGapX = (rect1, rect2) => {
             const dx = getDX(rect1, rect2);
-            return isPositiveZero(dx) ? 0 : Math.max(0, dx);
+            return isZero(dx) ? 0 : Math.max(0, dx);
         };
         const getGapY = (rect1, rect2) => {
             const dy = getDY(rect1, rect2);
-            return isPositiveZero(dy) ? 0 : Math.max(0, dy);
+            return isZero(dy) ? 0 : Math.max(0, dy);
         };
         const getSiblingSpacing = (siblingRect1, siblingRect2) => ({
             // TODO EGGMAIL: reconsider the 4x4 quadrant with 2 empty space cells,

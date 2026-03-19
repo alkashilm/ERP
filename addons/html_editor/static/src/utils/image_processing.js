@@ -79,7 +79,7 @@ export async function loadImage(src, img = new Image()) {
         img.addEventListener("error", reject, { once: true });
         img.src = source;
         if (img.complete) {
-            return resolve(img);
+            resolve(img);
         }
     });
 }
