@@ -2,7 +2,7 @@ import { Plugin } from "../plugin";
 import { registry } from "@web/core/registry";
 import { EMAIL_DESKTOP_DIMENSIONS, EMAIL_MOBILE_DIMENSIONS } from "../hooks";
 import { memoize } from "@web/core/utils/functions";
-import { useShorthands } from "../core/hooks";
+
 import { Band, Block, Cluster } from "./email_responsive_models";
 import { blockTagNames } from "@html_editor/utils/blocks";
 
@@ -17,13 +17,6 @@ export class ResponsivePlugin extends Plugin {
     };
 
     setup() {
-        useShorthands(this, "layoutSnapshotCache", [
-            "getBoundingClientRect",
-            "getNodeClusterRange",
-            "getStylePropertyValue",
-        ]);
-        useShorthands(this, "math", ["overlapY", "containerPadding"]);
-        useShorthands(this, "vDom", ["createReferenceTreeWalker", "processChildNodes"]);
         this.layoutToFilters = new Map(); // layoutDimensions (desktop/mobile) -> filterClusterNodes function
         this.layoutToBlocks = new Map(); // layoutDimensions (desktop/mobile) -> map: element -> Block
         this.layoutToClusters = new Map(); // layoutDimensions (desktop/mobile) -> map: parent -> Array<Cluster>

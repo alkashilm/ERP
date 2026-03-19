@@ -1,7 +1,7 @@
 import { Plugin } from "../plugin";
 import { EMAIL_DESKTOP_DIMENSIONS } from "../hooks";
 import { registry } from "@web/core/registry";
-import { useShorthands } from "../core/hooks";
+
 
 export class DiscardInvisibleStrategyPlugin extends Plugin {
     static id = "discardInvisibleStrategy";
@@ -9,10 +9,6 @@ export class DiscardInvisibleStrategyPlugin extends Plugin {
     resources = {
         should_use_discard_strategy_predicates: this.isInvisible.bind(this),
     };
-
-    setup() {
-        useShorthands(this, "layoutSnapshotCache", ["getBoundingClientRect"]);
-    }
 
     isInvisible({ nodeInfo, layoutToBlocks }) {
         let { rect } =

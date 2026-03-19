@@ -14,7 +14,6 @@ export class MathPlugin extends Plugin {
         "gapY",
         "siblingSpacing",
         "containerPadding",
-        "applyLayoutStrategies",
     ];
 
     pixelTolerance() {

@@ -37,6 +37,8 @@ export class Plugin {
                     reservedKeys.add(functionName);
                     shortHands.set(functionName, functionObject);
                 } else {
+                    // TODO EGGMAIL: remove (or display only in dev mode?)
+                    console.warn("overlap", functionName);
                     shortHands.delete(functionName);
                 }
             }

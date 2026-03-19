@@ -6,9 +6,13 @@ import { EMAIL_DESKTOP_DIMENSIONS, EMAIL_MOBILE_DIMENSIONS } from "../hooks";
 //     HybridFluidResponsiveRow,
 //     HybridFluidTable,
 // } from "../layout_models/hybrid_fluid_models";
-import { useShorthands } from "../core/hooks";
+
 import { zip } from "@web/core/utils/arrays";
-import { HybridFluidCell, HybridFluidRow } from "../layout_models/hybrid_fluid_models";
+import {
+    HybridFluidCell,
+    HybridFluidEmptyCell,
+    HybridFluidRow,
+} from "../layout_models/hybrid_fluid_models";
 
 export class HybridFluidStrategyPlugin extends Plugin {
     static id = "hybridFluidStrategy";
@@ -16,12 +20,6 @@ export class HybridFluidStrategyPlugin extends Plugin {
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
     };
-
-    setup() {
-        useShorthands(this, "vDom", ["getNodeInfo"]);
-        useShorthands(this, "math", ["pixelTolerance", ])
-        useShorthands(this, "layoutSnapshotCache", ["getStylePropertyValue"]);
-    }
 
     /**
      * Attempt1:
@@ -74,13 +72,20 @@ export class HybridFluidStrategyPlugin extends Plugin {
             textAlign: this.getStylePropertyValue(nodeInfo.referenceNode, "text-align"),
             fontSize: this.getStylePropertyValue(nodeInfo.referenceNode, "font-size"),
         };
-        if (desktopBlock.padding.left > 0) {
-
-        }
         for (const band of desktopBlock.bands) {
             const row = new HybridFluidRow();
             rows.push(row);
-            for (const cluster of band.clusters) {
+            if (!this.isZero(desktopBlock.padding.left)) {
+                row.addCell(
+                    new HybridFluidEmptyCell(
+                        [],
+                        { maxWidth: `${desktopBlock.padding.left}px` },
+                        styleContext
+                    )
+                );
+            }
+            for (let i = 0; i < band.clusters.length; i++) {
+                const cluster = band.clusters[i];
                 const vNodes = cluster.nodes.map((node) => this.getNodeInfo(node).vNode);
                 const cell = new HybridFluidCell(
                     vNodes,
@@ -88,6 +93,25 @@ export class HybridFluidStrategyPlugin extends Plugin {
                     styleContext
                 );
                 row.addCell(cell);
+                const nextCluster = band.clusters[i + 1];
+                if (!nextCluster) {
+                    continue;
+                }
+                const gap = this.gapX(cluster.rect, nextCluster.rect);
+                if (gap > 0) {
+                    row.addCell(
+                        new HybridFluidEmptyCell([], { maxWidth: `${gap}px` }, styleContext)
+                    );
+                }
+            }
+            if (!this.isZero(desktopBlock.padding.right)) {
+                row.addCell(
+                    new HybridFluidEmptyCell(
+                        [],
+                        { maxWidth: `${desktopBlock.padding.right}px` },
+                        styleContext
+                    )
+                );
             }
         }
         const fragment = this.config.referenceDocument.createDocumentFragment();

@@ -2,7 +2,7 @@ import { registry } from "@web/core/registry";
 import { Plugin } from "../plugin";
 import { getImageSrc } from "@html_editor/utils/image";
 import { loadImage } from "@html_editor/utils/image_processing";
-import { useShorthands } from "@mail/convert_inline/core/hooks";
+
 
 export class ImagePlugin extends Plugin {
     static id = "image";
@@ -10,10 +10,6 @@ export class ImagePlugin extends Plugin {
     resources = {
         load_reference_content_handlers: () => this.loadImages(this.config.reference),
     };
-
-    setup() {
-        useShorthands(this, "layoutSnapshotCache", ["getComputedStyle", "getStylePropertyValue"]);
-    }
 
     /**
      * Return promises for every image to control when they have their final

@@ -42,3 +42,14 @@ export class HybridFluidCell extends LayoutCell {
         );
     }
 }
+
+export class HybridFluidEmptyCell extends HybridFluidCell {
+    constructor() {
+        super(...arguments);
+        this.setAttributes({
+            styles: {
+                height: 0,
+            },
+        });
+    }
+}

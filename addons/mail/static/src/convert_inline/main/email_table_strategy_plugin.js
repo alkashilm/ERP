@@ -1,7 +1,7 @@
 import { registry } from "@web/core/registry";
 import { Plugin } from "../plugin";
 import { EMAIL_DESKTOP_DIMENSIONS, EMAIL_MOBILE_DIMENSIONS } from "../hooks";
-import { useShorthands } from "../core/hooks";
+
 import { zip } from "@web/core/utils/arrays";
 
 export class TableStrategyPlugin extends Plugin {
@@ -10,10 +10,6 @@ export class TableStrategyPlugin extends Plugin {
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
     };
-
-    setup() {
-        useShorthands(this, "vDom", ["getNodeInfo"]);
-    }
 
     // TODO EGGMAIL NOW: special case for the first element inside the reference:
     // - basic editor case (investigate)

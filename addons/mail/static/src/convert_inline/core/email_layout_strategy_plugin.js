@@ -1,25 +1,17 @@
 import { withSequence } from "@html_editor/utils/resource";
 import { Plugin } from "../plugin";
-import { useShorthands } from "./hooks";
+
 import { registry } from "@web/core/registry";
 
 export class LayoutStrategyPlugin extends Plugin {
     static id = "layoutStrategy";
-    static dependencies = ["vDom", "math"];
+    static dependencies = ["vDom"];
     resources = {
         reference_content_loaded_handlers: withSequence(
             Infinity,
             this.applyLayoutStrategies.bind(this)
         ),
     };
-
-    setup() {
-        useShorthands(this, "vDom", [
-            "createReferenceTreeWalker",
-            "getNodeInfo",
-            "processChildNodes",
-        ]);
-    }
 
     applyLayoutStrategies() {
         // TODO EGGMAIL: create a tree walker to go over every node in the reference

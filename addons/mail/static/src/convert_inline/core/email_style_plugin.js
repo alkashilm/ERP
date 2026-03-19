@@ -3,7 +3,7 @@ import { Plugin } from "../plugin";
 import { parseCssText, parseSelector } from "@mail/convert_inline/css_parsers";
 import { splitSelectorList } from "@mail/convert_inline/style_utils";
 import { registry } from "@web/core/registry";
-import { useShorthands } from "@mail/convert_inline/core/hooks";
+
 import { StyleInfo } from "./email_style_models";
 
 // TODO EGGMAIL: review regex, maybe use (future) selector parser instead
@@ -30,7 +30,6 @@ export class StylePlugin extends Plugin {
     };
 
     setup() {
-        useShorthands(this, "layoutSnapshotCache", ["getComputedStyle"]);
         // TODO EGGMAIL: currently storing only one styleInfo, we should probably
         // associate a styleInfo per layout (will be used when implementing mobile media-queries
         // and custom mail style element)
