@@ -1,0 +1,128 @@
+<templates xml:space="preserve">
+
+<t t-name="html_builder.TextShadowSelector">
+    <button t-custom-ref="root" class="btn btn-light" t-att-title="props.title" t-att-class="{ active: state.isActive }" t-att="{ disabled: state.isDisabled }" t-on-click="onClick">
+        <t t-call="html_builder.TextShadowSelectorSvg"/>
+    </button>
+</t>
+
+<t t-name="html_builder.TextShadowSelectorSvg">
+    <svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="#1f1f1f">
+        <path d="m389-347 337-337q-11-12-22-23.5T680-729L367-415q4 18 9 34.5t13 33.5Zm385-6q18-41 23-86L547-189q8 3 16.5 7t16.5 6q44-14 81-40t66-61q29-35 47-76ZM160-480q0 122 79 211.5T436-163q-72-55-114-137.5T280-480q0-97 42-179.5T436-797q-118 16-197 105.5T160-480Zm317 247 315-314q-4-18-9-35t-13-33L432-278q11 13 21 23.5t24 21.5ZM324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM363-525l247-247q-8-3-14.5-6.5T581-784q-86 28-145.5 97.5T363-525Zm217 45Z"/>
+    </svg>
+</t>
+
+<t t-name="html_builder.TextShadowPopover">
+    <div class="o_text_shadow_popover p-2" data-prevent-closing-overlay="true" t-custom-ref="content">
+        <TextShadowOption editShadow="props.editShadow"/>
+    </div>
+</t>
+
+<t t-name="html_builder.TextShadowOptionItem">
+    <div class="d-flex">
+        <div class="o-hb-text-shadow-text">
+            <t t-out="0"/>
+        </div>
+        <a class="fa fa-pencil btn o-hb-text-shadow-button"
+                title="Edit"
+                t-on-click="onClick"/>
+    </div>
+</t>
+
+<t t-name="html_builder.TextShadowOption">
+    <BuilderContext t-if="this.state.isOptionActive" action="'updateTextShadow'">
+        <BuilderRow label.translate="Presets" actionParam="'loadPreset'">
+            <BuilderSelect dropdownClass="''">
+                <t t-set-slot="fixedButton">
+                    <div class="text-muted">Select a preset</div>
+                </t>
+                <t t-foreach="this.getPresets()" t-as="preset" t-key="preset_index">
+                    <BuilderSelectItem actionValue="preset.effectJson"><t t-out="preset.name"/></BuilderSelectItem>
+                </t>
+            </BuilderSelect>
+            <button type="button" class="o-hb-btn btn ms-auto fa fa-fw fa-save px-2 py-2 btn-secondary"
+                t-on-click="onClickSavePreset"
+                title="Save" aria-label="Save"/>
+        </BuilderRow>
+        <hr class="mx-2 mt-1 mb-0"/>
+        <BuilderRow label.translate="Shadow" actionParam="'mode'">
+            <BuilderSelect dropdownClass="''">
+                <BuilderSelectItem actionValue="'none'" id="'no_text_shadow_opt'">None</BuilderSelectItem>
+                <BuilderSelectItem actionValue="'normal'" id="'medium__text_shadow_opt'">
+                    <t t-set="onClick" t-value="this.props.editShadow('shadow')"/>
+                    <t t-call="html_builder.TextShadowOptionItem">Normal</t>
+                </BuilderSelectItem>
+                <BuilderSelectItem actionValue="'small'" id="'small_text_shadow_opt'">
+                    <t t-set="onClick" t-value="this.props.editShadow('shadow-sm')"/>
+                    <t t-call="html_builder.TextShadowOptionItem">Small</t>
+                </BuilderSelectItem>
+                <BuilderSelectItem actionValue="'large'" id="'large_text_shadow_opt'">
+                    <t t-set="onClick" t-value="this.props.editShadow('shadow-lg')"/>
+                    <t t-call="html_builder.TextShadowOptionItem">Large</t>
+                </BuilderSelectItem>
+                <BuilderSelectItem actionValue="'custom'" id="'custom_text_shadow_opt'">Custom</BuilderSelectItem>
+            </BuilderSelect>
+            <BuilderButton t-if="!isActiveItem('no_text_shadow_opt')" title.translate="Remove" actionValue="'none'"
+                className="'ms-auto fa fa-fw fa-trash px-2'"
+            />
+        </BuilderRow>
+        <t t-if="this.isActiveItem('custom_text_shadow_opt')">
+            <BuilderRow label.translate="Color" actionParam="'color'" level="1">
+                <BuilderColorPicker
+                    enabledTabs="['custom', 'solid']"
+                    id="'text_shadow_color_opt'"/>
+            </BuilderRow>
+            <BuilderRow label.translate="Offset" tooltip.translate="Horizontal and Vertical offset" level="1">
+                <BuilderNumberInput actionParam="'offsetX'" unit="'px'" prefixIcon="'oi oi-arrows-h'"/>
+                <BuilderNumberInput actionParam="'offsetY'" unit="'px'" prefixIcon="'oi oi-arrows-v'"/>
+            </BuilderRow>
+            <BuilderRow label.translate="Blur" level="1">
+                <BuilderNumberInput actionParam="'blur'" unit="'px'"/>
+            </BuilderRow>
+        </t>
+        <BuilderRow label.translate="Outline">
+            <BuilderNumberInput actionParam="'outline'" min="0" max="10" unit="'px'" id="'text_outline_width_opt'"/>
+            <BuilderColorPicker actionParam="'outlineColor'"
+                enabledTabs="['custom', 'solid']"
+                t-if="state.hasOutline"
+                id="'text_outline_color_opt'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Trail">
+            <BuilderRange actionParam="'trailCount'" min="0" max="10" step="1" displayRangeValue="true" id="'text_trail_count_opt'"/>
+        </BuilderRow>
+        <t t-if="state.hasTrail">
+            <BuilderRow label.translate="Offset" tooltip.translate="Horizontal and Vertical offset" level="1">
+                <BuilderNumberInput actionParam="'trailOffsetX'" unit="'px'" prefixIcon="'oi oi-arrows-h'"/>
+                <BuilderNumberInput actionParam="'trailOffsetY'" unit="'px'" prefixIcon="'oi oi-arrows-v'"/>
+            </BuilderRow>
+            <BuilderRow label.translate="Colors" tooltip.translate="Start and end colors" level="1">
+                <BuilderColorPicker actionParam="'trailStartColor'" enabledTabs="['custom', 'solid']"/>
+                <BuilderColorPicker actionParam="'trailEndColor'" enabledTabs="['custom', 'solid']"/>
+            </BuilderRow>
+        </t>
+        <BuilderRow label.translate="Geometry"> </BuilderRow>
+        <BuilderRow label.translate="Rotate" level="1">
+            <BuilderNumberInput actionParam="'rotate'" min="-180" max="180" unit="'deg'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Tilt" level="1">
+            <BuilderNumberInput actionParam="'tiltX'" min="-180" max="180" unit="'deg'" prefixIcon="'oi oi-arrows-v'"/>
+            <BuilderNumberInput actionParam="'tiltY'" min="-180" max="180" unit="'deg'" prefixIcon="'oi oi-arrows-h'"/>
+        </BuilderRow>
+        <BuilderRow t-if="state.hasTilt" label.translate="Perspective" level="2">
+            <BuilderNumberInput actionParam="'tiltPerspective'" min="0.1" max="10" step="0.1" unit="'✕'" saveUnit="''" applyWithUnit="false" prefixIcon="'oi oi-chevron-up'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Skew" level="1">
+            <BuilderNumberInput actionParam="'skewX'" min="-50" max="50" unit="'deg'" prefixIcon="'oi oi-arrows-h'"/>
+            <BuilderNumberInput actionParam="'skewY'" min="-50" max="50" unit="'deg'" prefixIcon="'oi oi-arrows-v'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Move" level="1">
+            <BuilderNumberInput actionParam="'moveX'" min="-1000" max="1000" unit="'%'" prefixIcon="'oi oi-arrows-h'"/>
+            <BuilderNumberInput actionParam="'moveY'" min="-1000" max="1000" unit="'%'" prefixIcon="'oi oi-arrows-v'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Scale" level="1">
+            <BuilderNumberInput actionParam="'scale'" min="1" max="1000" unit="'%'" prefixIcon="'oi oi-resize'"/>
+        </BuilderRow>
+    </BuilderContext>
+</t>
+
+</templates>
