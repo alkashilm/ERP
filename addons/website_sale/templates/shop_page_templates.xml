@@ -239,7 +239,7 @@
                             class="d-none d-lg-block position-sticky align-self-start col clearfix pt-2"
                         >
                             <t t-call="website_sale.sidebar_dropzone_at_top"/>
-                            <div class="o_wsale_products_grid_before_rail vh-100 ms-n2 px-lg-2 ps-2 overflow-y-scroll">
+                            <div class="o_wsale_products_grid_before_rail ms-n2 px-lg-2 ps-2 overflow-y-scroll">
                                 <t
                                     t-set="is_sidebar_collapsible"
                                     t-value="is_view_active('website_sale.products_categories_list_collapsible')"
@@ -256,13 +256,13 @@
                                     t-value="opt_wsale_filter_price and opt_wsale_attributes"
                                 />
                                 <div
-                                    t-if="attrib_values or tags or (
+                                    t-if="attrib_values or tags or ribbon_filter or (
                                         show_price_filter and isFilteringByPrice
                                     )"
                                     class="py-3 border-bottom"
                                 >
                                     <a
-                                        t-att-href="keep(attribute_values=0, tags=0, min_price=0, max_price=0)"
+                                        t-att-href="keep(attribute_values=0, tags=0, min_price=0, max_price=0, ribbon=0)"
                                         t-attf-class="btn btn-{{navClass}} d-flex align-items-center py-1"
                                         title="Clear Filters"
                                     >
@@ -272,6 +272,11 @@
                                 </div>
                                 <div
                                     t-attf-class="products_attributes_filters d-empty-none {{opt_wsale_categories and 'border-top'}} {{'pt-3' if not is_sidebar_collapsible else ''}}"
+                                />
+                                <t
+                                    t-if="available_ribbon_filters or show_in_stock_filter"
+                                    t-call="website_sale.filter_products_ribbons"
+                                    _classes.f="{{is_sidebar_collapsible and 'accordion accordion-flush'}} {{is_sidebar_collapsible and (opt_wsale_categories or len(attributes) > 0) and 'border-top'}}"
                                 />
                                 <t
                                     t-if="show_price_filter"
@@ -1070,6 +1075,12 @@
                     </div>
                 </div>
                 <t t-call="website_sale.product_attribute_filters_form" isMobile="True"/>
+                <t
+                    t-if="available_ribbon_filters or show_in_stock_filter"
+                    t-call="website_sale.filter_products_ribbons"
+                    _classes.f="o_wsale_offcanvas_title accordion accordion-flush px-4 border-bottom"
+                    isOffcanvas="True"
+                />
                 <t t-if="opt_wsale_filter_price and (opt_wsale_attributes or opt_wsale_attributes_top)"
                    t-call="website_sale.filter_products_price"
                    _classes.f="o_wsale_offcanvas_title accordion accordion-flush px-4"
@@ -1077,9 +1088,9 @@
                    isOffcanvas="True"/>
             </div>
             <div class="offcanvas-body d-flex justify-content-between flex-grow-0 border-top overflow-hidden">
-                <a t-attf-class="btn btn-{{navClass}} d-flex py-1 mb-2 {{(not attrib_values and not isFilteringByPrice and not tags) and 'disabled' }}"
-                   t-att-aria-disabled="(not attrib_values and not isFilteringByPrice and not tags) and 'true' or 'false'"
-                   t-att-href="keep(attribute_values=0, tags=0, min_price=0, max_price=0)"
+                <a t-attf-class="btn btn-{{navClass}} d-flex py-1 mb-2 {{(not attrib_values and not isFilteringByPrice and not tags and not ribbon_filter) and 'disabled' }}"
+                   t-att-aria-disabled="(not attrib_values and not isFilteringByPrice and not tags and not ribbon_filter) and 'true' or 'false'"
+                   t-att-href="keep(attribute_values=0, tags=0, min_price=0, max_price=0, ribbon=0)"
                    title="Clear Filters">
                     Clear Filters
                 </a>
@@ -1590,6 +1601,116 @@
                 <label class="form-check-label fw-normal" t-attf-for="tag_#{tag.id}" t-field="tag.name"/>
             </div>
         </t>
+    </template>
+
+    <template id="website_sale.filter_products_ribbons" name="Filter by Ribbons">
+        <t t-set="ribbon_filters_id" t-value="o_wsale_ribbon_filters"/>
+        <t t-if="isOffcanvas">
+            <t t-set="ribbon_filters_id" t-value="o_wsale_ribbon_filters_offcanvas"/>
+        </t>
+        <div
+            t-attf-id="{{ribbon_filters_id}}"
+            t-attf-class="position-relative {{_classes}}"
+        >
+            <t t-if="is_sidebar_collapsible">
+                <div class="accordion-item">
+                    <div class="accordion-header h6 mb-0">
+                        <button
+                            class="accordion-button collapsed px-0 bg-transparent shadow-none"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            t-attf-data-bs-target="#o_wsale_ribbon_filters_inner"
+                            t-attf-aria-controls="o_wsale_ribbon_filters_inner"
+                            aria-expanded="false"
+                        >
+                            <b>Status</b>
+                        </button>
+                    </div>
+                    <div
+                        id="o_wsale_ribbon_filters_inner"
+                        t-attf-class="accordion-collapse collapse {{(ribbon_filter and ribbon_filter != '0') and 'show'}}"
+                    >
+                        <div class="dropdown mb-3">
+                            <button class="dropdown-toggle btn d-flex align-items-center justify-content-between w-100 border" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <t t-set="active_ribbon" t-value="None"/>
+                                <t t-foreach="available_ribbon_filters" t-as="rb">
+                                    <t t-if="str(rb.id) == ribbon_filter">
+                                        <t t-set="active_ribbon" t-value="rb"/>
+                                    </t>
+                                </t>
+                                <t t-if="active_ribbon">
+                                    <span class="d-flex align-items-center gap-1">
+                                        <span class="rounded-circle" t-attf-style="width: .75rem; height: .75rem; background-color: {{ active_ribbon.bg_color }}" />
+                                        <t t-out="active_ribbon.name"/>
+                                    </span>
+                                </t>
+                                <t t-else="">
+                                    Status
+                                </t>
+                            </button>
+                            <ul class="dropdown-menu w-100 py-1">
+                                <t t-foreach="available_ribbon_filters" t-as="rb">
+                                    <t
+                                        t-set="_active"
+                                        t-value="str(rb.id) == ribbon_filter"
+                                    />
+                                    <li>
+                                        <a
+                                            t-att-href="keep(ribbon=0 if _active else rb.id)"
+                                            t-attf-class="dropdown-item d-flex align-items-center gap-1 {{ '' if _active else '' }}"
+                                        >
+                                            <span class="rounded-circle" t-attf-style="width: .75rem; height: .75rem; background-color: {{ rb.bg_color }}" />
+                                            <t t-out="rb.name"/>
+                                        </a>
+                                    </li>
+                                </t>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <h6 class="mb-3">
+                    <b>Status</b>
+                </h6>
+                <div class="dropdown mb-3">
+                    <button class="dropdown-toggle btn d-flex align-items-center justify-content-between w-100 border" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <t t-set="active_ribbon" t-value="None"/>
+                        <t t-foreach="available_ribbon_filters" t-as="rb">
+                            <t t-if="str(rb.id) == ribbon_filter">
+                                <t t-set="active_ribbon" t-value="rb"/>
+                            </t>
+                        </t>
+                        <t t-if="active_ribbon">
+                            <span class="d-flex align-items-center gap-1">
+                                <span class="rounded-circle" t-attf-style="width: .75rem; height: .75rem; background-color: {{ active_ribbon.bg_color }}" />
+                                <t t-out="active_ribbon.name"/>
+                            </span>
+                        </t>
+                        <t t-else="">
+                            Status
+                        </t>
+                    </button>
+                    <ul class="dropdown-menu w-100 py-1">
+                        <t t-foreach="available_ribbon_filters" t-as="rb">
+                            <t
+                                t-set="_active"
+                                t-value="str(rb.id) == ribbon_filter"
+                            />
+                            <li>
+                                <a
+                                    t-att-href="keep(ribbon=0 if _active else rb.id)"
+                                    t-attf-class="dropdown-item d-flex align-items-center gap-1 {{ '' if _active else '' }}"
+                                >
+                                    <span class="rounded-circle" t-attf-style="width: .75rem; height: .75rem; background-color: {{ rb.bg_color }}" />
+                                    <t t-out="rb.name"/>
+                                </a>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </t>
+        </div>
     </template>
 
     <!-- Enable HTML previews in edition mode. The template is active by default, but can be
