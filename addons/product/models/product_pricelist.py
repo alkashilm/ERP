@@ -259,7 +259,7 @@ class ProductPricelist(models.Model):
         else:
             # ONLY if no uom is given, pre-handle min_qty check as quantity will be in product uom
             # already.
-            domain.extend(['|', ('min_quantity', '=', 0), ('min_quantity', '<', quantity)])
+            domain.extend(['|', ('min_quantity', '=', 0), ('min_quantity', '<=', quantity)])
 
         return domain
 
