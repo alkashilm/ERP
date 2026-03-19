@@ -717,7 +717,7 @@ class PosOrder(models.Model):
             amount_paid = (-1 if self.amount_total < 0.0 else 1) * self.amount_paid
             difference_currency = sign * (amount_paid - invoice.amount_total)
             difference_balance = invoice.company_currency_id.round(difference_currency / rate) if rate else 0.0
-            if not self.currency_id.is_zero(difference_currency):
+            if not self.currency_id.is_zero(difference_currency) and invoice.invoice_cash_rounding_id:
                 rounding_line = invoice.line_ids.filtered(lambda line: line.display_type == 'rounding' and not line.tax_line_id)
                 if rounding_line:
                     line_ids_commands.append(Command.update(rounding_line.id, {
