@@ -1026,3 +1026,26 @@ class MrpSubcontractingPurchaseTest(TestAccountSubcontractingFlows):
         po.action_create_invoice()
         invoice = po.invoice_ids
         self.assertTrue(invoice)
+
+    def test_subcontracted_products_single_resupply_picking(self):
+        """ Test that two subcontracted products in the same PO
+        result in ONE resupply picking to the subcontractor."""
+
+        resupply_sub_on_order_route = self.env['stock.route'].search([('name', '=', 'Resupply Subcontractor on Order')])
+        (self.comp1 + self.comp2 + self.comp3).write({'route_ids': [Command.link(resupply_sub_on_order_route.id)]})
+
+        # 1. Create a PO with two lines
+        purchase_order = self.env['purchase.order'].create({
+            'partner_id': self.subcontractor_partner1.id,
+            'order_line': [
+                Command.create({'product_id': self.finished.id}),
+                Command.create({'product_id': self.finished2.id}),
+            ],
+        })
+        purchase_order.button_confirm()
+
+        # 2. Check the Resupply Pickings
+        resupply_pickings = purchase_order._get_subcontracting_resupplies()
+
+        self.assertEqual(len(resupply_pickings), 1, "Should have grouped both products into one picking.")
+        self.assertEqual(len(resupply_pickings.move_ids), 3, "The picking should contain the sum of both product's components.")

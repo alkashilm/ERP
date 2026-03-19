@@ -298,3 +298,8 @@ class StockMove(models.Model):
             if route and self.rule_id.route_id == route:
                 return self.raw_material_production_id.subcontractor_id.id
         return super()._get_partner_id()
+
+    def _get_additional_domain(self):
+        if self.move_dest_ids.raw_material_production_id.subcontractor_id:
+            return []
+        return super()._get_additional_domain()
