@@ -88,6 +88,15 @@ export class FieldMany2ManyTagsEmail extends Many2ManyTagsField {
         };
     }
 
+    onFocusOut(ev) {
+        if (ev.relatedTarget?.closest(".o-mail-RecipientsInputTagsListPopover")) {
+            // If element that just lost / is going to gain focus belongs to the
+            // popover where we add email address --> keep focus
+            return;
+        }
+        super.onFocusOut(ev);
+    }
+
     async quickCreateRecipient(request) {
         const [name, email] = parseEmail(request);
         const [partnerId] = await this.orm.create("res.partner", [{ name, email }]);

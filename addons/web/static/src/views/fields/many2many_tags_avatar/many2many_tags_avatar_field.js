@@ -60,7 +60,10 @@ export const many2ManyTagsAvatarField = {
 registry.category("fields").add("many2many_tags_avatar", many2ManyTagsAvatarField);
 
 export class ListMany2ManyTagsAvatarField extends Many2ManyTagsAvatarField {
-    visibleItemsLimit = 5;
+    static defaultProps = {
+        ...Many2ManyTagsAvatarField.defaultProps,
+        visibleItemsLimit: 5,
+    };
 }
 
 export const listMany2ManyTagsAvatarField = {
@@ -109,7 +112,10 @@ export class KanbanMany2ManyTagsAvatarField extends Many2ManyTagsAvatarField {
         ...super.props,
         isEditable: { type: Boolean, optional: true },
     };
-    visibleItemsLimit = 3;
+    static defaultProps = {
+        ...Many2ManyTagsAvatarField.defaultProps,
+        visibleItemsLimit: 3,
+    };
 
     setup() {
         super.setup();
@@ -127,6 +133,7 @@ export class KanbanMany2ManyTagsAvatarField extends Many2ManyTagsAvatarField {
         const props = { ...this.props };
         delete props.isEditable;
         delete props.relation;
+        props.visibleItemsLimit = 0; // See all tags when editing in popover
         return props;
     }
 
