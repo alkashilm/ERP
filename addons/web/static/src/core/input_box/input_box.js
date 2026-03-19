@@ -7,6 +7,7 @@ import { Component } from "@odoo/owl";
 import { getVisibleElements } from "../utils/ui";
 
 function _positionInputBoxOverlay(target) {
+    return;
     const _hasTouch = hasTouch();
     const closestInputBox =
         target.closest(".o_input_box:not(.o_input_box .o_input_box)") ||

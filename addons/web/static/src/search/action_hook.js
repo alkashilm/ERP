@@ -39,14 +39,14 @@ export class CallbackRecorder {
  * @param {Function} callback
  */
 export function useCallbackRecorder(callbackRecorder, callback) {
-    const component = useComponent();
-    useLayoutEffect(
-        () => {
-            callbackRecorder.add(component, callback);
-            return () => callbackRecorder.remove(component);
-        },
-        () => []
-    );
+    // const component = useComponent();
+    // useLayoutEffect(
+    //     () => {
+    //         // callbackRecorder.add(component, callback);
+    //         // return () => callbackRecorder.remove(component);
+    //     },
+    //     () => []
+    // );
 }
 
 /**
