@@ -9,7 +9,7 @@
     </t>
     <t t-name="mail.HybridFluidCell">
         <div t-att="model.renderAttributes()">
-            <div t-att="model.renderAttributes('styleContext')">
+            <div t-if="model.childNodes.length" t-att="model.renderAttributes('styleContext')">
                 <t t-call="{{nodePositionManager.template}}"
                     t-call-context="nodePositionManager.renderContext(model.childNodes)"/>
             </div>

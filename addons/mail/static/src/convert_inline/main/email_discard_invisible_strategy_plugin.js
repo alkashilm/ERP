@@ -3,8 +3,8 @@ import { EMAIL_DESKTOP_DIMENSIONS } from "../hooks";
 import { registry } from "@web/core/registry";
 
 
-export class DiscardInvisibleStrategyPlugin extends Plugin {
-    static id = "discardInvisibleStrategy";
+export class CleanupPlugin extends Plugin {
+    static id = "cleanup";
     static dependencies = ["layoutSnapshotCache", "responsive"];
     resources = {
         should_use_discard_strategy_predicates: this.isInvisible.bind(this),
@@ -22,6 +22,4 @@ export class DiscardInvisibleStrategyPlugin extends Plugin {
     }
 }
 
-registry
-    .category("mail-html-conversion-main-plugins")
-    .add(DiscardInvisibleStrategyPlugin.id, DiscardInvisibleStrategyPlugin);
+registry.category("mail-html-conversion-main-plugins").add(CleanupPlugin.id, CleanupPlugin);

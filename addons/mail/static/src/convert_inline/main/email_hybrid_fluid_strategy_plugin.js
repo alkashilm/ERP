@@ -68,6 +68,9 @@ export class HybridFluidStrategyPlugin extends Plugin {
         const desktopBlocks = layoutToBlocks.get(EMAIL_DESKTOP_DIMENSIONS);
         const desktopBlock = desktopBlocks?.get(nodeInfo.referenceNode);
         const rows = [];
+        // TODO EGGMAIL: some values for text-align are not supported
+        // getStylePropertyValue should probably filter values and only
+        // return what is allowed
         const styleContext = {
             textAlign: this.getStylePropertyValue(nodeInfo.referenceNode, "text-align"),
             fontSize: this.getStylePropertyValue(nodeInfo.referenceNode, "font-size"),
@@ -77,11 +80,7 @@ export class HybridFluidStrategyPlugin extends Plugin {
             rows.push(row);
             if (!this.isZero(desktopBlock.padding.left)) {
                 row.addCell(
-                    new HybridFluidEmptyCell(
-                        [],
-                        { maxWidth: `${desktopBlock.padding.left}px` },
-                        styleContext
-                    )
+                    new HybridFluidEmptyCell([], { maxWidth: `${desktopBlock.padding.left}px` })
                 );
             }
             for (let i = 0; i < band.clusters.length; i++) {
@@ -99,24 +98,24 @@ export class HybridFluidStrategyPlugin extends Plugin {
                 }
                 const gap = this.gapX(cluster.rect, nextCluster.rect);
                 if (gap > 0) {
-                    row.addCell(
-                        new HybridFluidEmptyCell([], { maxWidth: `${gap}px` }, styleContext)
-                    );
+                    row.addCell(new HybridFluidEmptyCell([], { maxWidth: `${gap}px` }));
                 }
             }
             if (!this.isZero(desktopBlock.padding.right)) {
                 row.addCell(
-                    new HybridFluidEmptyCell(
-                        [],
-                        { maxWidth: `${desktopBlock.padding.right}px` },
-                        styleContext
-                    )
+                    new HybridFluidEmptyCell([], { maxWidth: `${desktopBlock.padding.right}px` })
                 );
             }
         }
         const fragment = this.config.referenceDocument.createDocumentFragment();
-        fragment.append(...rows.map((row) => row.renderToFragment()));
+        const templateNode = nodeInfo.referenceNode.cloneNode();
+        templateNode.append(...rows.map((row) => row.renderToFragment()));
+        fragment.append(templateNode);
         nodeInfo.fragment = fragment;
+        this.trigger("template_node_created_handlers", {
+            nodeInfo,
+            templateNode,
+        });
     }
 }
 

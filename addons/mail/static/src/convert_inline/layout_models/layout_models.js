@@ -108,6 +108,7 @@ export class LayoutModel {
                 // TODO EGGMAIL: protect against style entries without key/value ?
                 style:
                     Object.entries(this.refToStyles.get(ref))
+                        .filter((entry) => entry[1] !== undefined)
                         .map((entry) => `${entry.join(":")};`)
                         .join("") || undefined,
             }

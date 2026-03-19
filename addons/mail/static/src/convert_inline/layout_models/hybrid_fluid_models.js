@@ -2,7 +2,7 @@ import { LayoutCell, LayoutRow } from "./layout_models";
 
 export class HybridFluidRow extends LayoutRow {
     static template = "mail.HybridFluidRow";
-    constructor({ textAlign = "center" } = {}) {
+    constructor({ textAlign = "left" } = {}) {
         super();
         this.setAttributes({
             classes: "o-ci-hybrid-fluid-row",

@@ -6,6 +6,8 @@ import { registry } from "@web/core/registry";
 
 import { StyleInfo } from "./email_style_models";
 
+// TODO EGGMAIL: review all regex usages + filtering and remove them, ideally this
+// plugin should only have generic "truest" style
 // TODO EGGMAIL: review regex, maybe use (future) selector parser instead
 const SELECTORS_IGNORE = /(^\*$|:hover|:before|:after|:active|:link|::|')|@page/;
 

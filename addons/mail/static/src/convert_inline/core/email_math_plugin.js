@@ -25,11 +25,11 @@ export class MathPlugin extends Plugin {
     }
 
     isNegativeZero(value) {
-        return value < 0 && value > -this.pixelTolerance();
+        return value === 0 || (value < 0 && value > -this.pixelTolerance());
     }
 
     isPositiveZero(value) {
-        return value > 0 && value < this.pixelTolerance();
+        return value === 0 || (value > 0 && value < this.pixelTolerance());
     }
 
     isZero(value) {
