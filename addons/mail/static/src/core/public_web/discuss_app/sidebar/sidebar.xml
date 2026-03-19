@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="mail.DiscussSidebar">
+<<<<<<< 254348cebb75d8ae5cc7220be44bb2b9062e357c
         <div class="o-mail-DiscussSidebar-resizablePanelContainer h-100 d-flex">
             <ResizablePanel handleSide="'end'" initialWidth="this.store.discuss.isSidebarCompact ? this.store.discuss.COMPACT_SIDEBAR_WIDTH : this.store.discuss.INSPECTOR_WIDTH" minWidth="60" onResize.bind="this.onResize">
                 <div class="o-mail-DiscussSidebar d-flex d-print-none flex-column overflow-auto o-scrollbar-thin flex-shrink-0 h-100 border-end border-dark o-border-opacity-15 z-1 o-mail-discussSidebarBgColor o-gap-0_5" t-att-class="{ 'o-compact': this.store.discuss.isSidebarCompact }">
+||||||| 937cb6725bc7d8d974766e094f8d6562ec20f0a8
+        <div class="o-mail-DiscussSidebar-resizablePanelContainer h-100 d-flex">
+            <ResizablePanel handleSide="'end'" initialWidth="store.discuss.isSidebarCompact ? store.discuss.COMPACT_SIDEBAR_WIDTH : store.discuss.INSPECTOR_WIDTH" minWidth="60" onResize.bind="onResize">
+                <div class="o-mail-DiscussSidebar d-flex d-print-none flex-column overflow-auto o-scrollbar-thin flex-shrink-0 h-100 border-end border-dark o-border-opacity-15 z-1 o-mail-discussSidebarBgColor o-gap-0_5" t-att-class="{ 'o-compact': store.discuss.isSidebarCompact }">
+=======
+        <div class="o-mail-DiscussSidebar-resizablePanelContainer h-100 d-flex d-print-none">
+            <ResizablePanel handleSide="'end'" initialWidth="store.discuss.isSidebarCompact ? store.discuss.COMPACT_SIDEBAR_WIDTH : store.discuss.INSPECTOR_WIDTH" minWidth="60" onResize.bind="onResize">
+                <div class="o-mail-DiscussSidebar d-flex flex-column overflow-auto o-scrollbar-thin flex-shrink-0 h-100 border-end border-dark o-border-opacity-15 z-1 o-mail-discussSidebarBgColor o-gap-0_5" t-att-class="{ 'o-compact': store.discuss.isSidebarCompact }">
+>>>>>>> 98af79a9b04fea0532a468714111c1b04b4664b7
                     <DiscussSearch class="{
                         'position-sticky top-0 z-2 o-mail-discussSidebarBgColor': true,
                         'pt-2 o-pb-0_5 o-mb-0_5': !this.store.inPublicPage and this.store.discuss.isSidebarCompact,
