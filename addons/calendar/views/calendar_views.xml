@@ -351,8 +351,8 @@
                     <span class="d-flex text-nowrap justify-content-between justify-content-md-start align-items-center mx-3">
                         <!-- This is needed so that show_as can be set as 'free' when creating all day events -->
                         <field name="show_as" invisible="1"/>
-                        <label for="allday" string="All day"/>
-                        <field name="allday" widget="boolean_toggle"  class="mb-0" title="All Day" nolabel="1"/>
+                        <label for="allday" string="All day" class="ms-md-3"/>
+                        <field name="allday" widget="boolean_toggle" class="mb-0 mt-1" title="All Day" nolabel="1"/>
                     </span>
                     <field name="stop" invisible="1"/>
                 </div>
@@ -394,7 +394,7 @@
                 </div>
                 <div class="o_input_box d-flex">
                     <i class="o_input_box_overlay_start fa fa-sticky-note" title="Notes"/>
-                    <field name="notes" nolabel="1" placeholder="Notes" widget="calendar_event_notes_html"/>
+                    <field name="notes" nolabel="1" class="w-100" placeholder="Notes" widget="calendar_event_notes_html"/>
                 </div>
             </form>
         </field>
