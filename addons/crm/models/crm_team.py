@@ -424,7 +424,6 @@ class CrmTeam(models.Model):
 
         BUNDLE_HOURS_DELAY = self.env['ir.config_parameter'].sudo().get_float('crm.assignment.delay')
         BUNDLE_COMMIT_SIZE = self.env['ir.config_parameter'].sudo().get_int('crm.assignment.commit.bundle') or 100
-        auto_commit = not modules.module.current_test
 
         # leads
         max_create_dt = self.env.cr.now() - datetime.timedelta(hours=BUNDLE_HOURS_DELAY)
@@ -493,11 +492,11 @@ class CrmTeam(models.Model):
 
             # auto-commit except in testing mode. As this process may be time consuming or we
             # may encounter errors, already commit what is allocated to avoid endless cron loops.
-            if auto_commit and counter % BUNDLE_COMMIT_SIZE == 0:
+            if counter % BUNDLE_COMMIT_SIZE == 0:
                 # unlink duplicates once
                 self.env['crm.lead'].browse(lead_unlink_ids).unlink()
                 lead_unlink_ids = set()
-                self.env.cr.commit()
+                self._auto_commit_if_not_test()
 
         # unlink duplicates once and commit work (unless nothing since last commit)
         if counter % BUNDLE_COMMIT_SIZE != 0:

@@ -338,7 +338,7 @@ class TestLeadAssign(TestLeadAssignCommon):
                           autospec=True, side_effect=crm_team_auto_commit_if_not_test) as mock_team_commit, \
              self.with_user('user_sales_manager'):
             self.env['crm.team'].browse(sales_teams.ids)._action_assign_leads()
-        self.assertEqual(mock_team_commit.call_count, 5), '2 during team phase, 3 during lead phase'
+        self.assertEqual(mock_team_commit.call_count, 8), '5 during team phase, 3 during lead phase'
 
     @mute_logger('odoo.models.unlink')
     def test_assign_populated(self):
