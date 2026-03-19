@@ -654,8 +654,6 @@ class AccountEdiCommon(models.AbstractModel):
         lines_values = []
         for line_tree in tree.iterfind(xpath):
             line_values = self.with_company(invoice.company_id)._retrieve_invoice_line_vals(line_tree, invoice.move_type, qty_factor)
-            if line_values is None:
-                continue
 
             line_values['tax_ids'], tax_logs = self._retrieve_taxes(
                 invoice, line_values, invoice.journal_id.type,
@@ -663,8 +661,13 @@ class AccountEdiCommon(models.AbstractModel):
             logs += tax_logs
             if not line_values['product_uom_id']:
                 line_values.pop('product_uom_id')  # if no uom, pop it so it's inferred from the product_id
+            lines_charges = self._retrieve_line_charges(invoice, line_values, line_values['tax_ids'])
+
+            if not line_values.get('price_subtotal') and not lines_charges:
+                continue
+
             lines_values.append(line_values)
-            lines_values += self._retrieve_line_charges(invoice, line_values, line_values['tax_ids'])
+            lines_values += lines_charges
         return lines_values, logs
 
     def _retrieve_invoice_line_vals(self, tree, document_type=False, qty_factor=1):
@@ -684,8 +687,6 @@ class AccountEdiCommon(models.AbstractModel):
             }
 
         line_vals = self._retrieve_line_vals(tree, document_type, qty_factor)
-        if not line_vals.get('price_subtotal'):
-            return None
 
         return {
             **line_vals,
