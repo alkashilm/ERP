@@ -1,9 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, models, fields
-from odoo.exceptions import ValidationError
-from zoneinfo import ZoneInfo
-from datetime import UTC
+from odoo import api, fields, models
 
 
 class HrAttendanceOvertimeLine(models.Model):

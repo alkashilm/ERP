@@ -2,7 +2,6 @@
 
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, rrule
@@ -12,14 +11,6 @@ from odoo.exceptions import ValidationError
 from odoo.tools.date_utils import float_to_time, sum_intervals
 from odoo.tools.float_utils import float_compare
 from odoo.tools.intervals import Intervals, _boundaries, invert_intervals
-
-
-def _naive_utc(dt):
-    return dt.astimezone(UTC).replace(tzinfo=None)
-
-
-def _midnight(date):
-    return datetime.combine(date, datetime.min.time())
 
 
 def _record_overlap_intervals(intervals):
@@ -192,8 +183,8 @@ class HrAttendanceOvertimeRule(models.Model):
             for attendance, overtime_list in d2.items():
                 d1[attendance].extend(overtime_list)
 
-        overtime_by_employee_by_attendance = defaultdict(lambda: defaultdict(list))
-        undertime_by_employee_by_attendance = defaultdict(lambda: defaultdict(list))
+        overtime_by_attendance = defaultdict(list)
+        undertime_by_attendance = defaultdict(list)
         for employee, duration_and_amount_by_periods in attendances_by_periods_by_employee.items():
             schedule = schedule_by_employee['schedule'][employee] - schedule_by_employee['leave'][employee]
             fully_flex_schedule = schedule_by_employee['fully_flexible'][employee]
@@ -206,9 +197,9 @@ class HrAttendanceOvertimeRule(models.Model):
                     if not (Intervals([(start, stop, self.env['resource.calendar'])]) - fully_flex_schedule):  # employee is fully flexible
                         continue
                     rule_overtime_list_by_attendance, rule_undertime_list_by_attendance = rule._get_daterange_overtime_undertime_intervals_for_quantity_rule(start, stop, attendance_interval, schedule & Intervals([(start, stop, self.env['resource.calendar'])]))
-                    _merge_overtime_dict(overtime_by_employee_by_attendance[employee], rule_overtime_list_by_attendance)
-                    _merge_overtime_dict(undertime_by_employee_by_attendance[employee], rule_undertime_list_by_attendance)
-        return overtime_by_employee_by_attendance, undertime_by_employee_by_attendance
+                    _merge_overtime_dict(overtime_by_attendance, rule_overtime_list_by_attendance)
+                    _merge_overtime_dict(undertime_by_attendance, rule_undertime_list_by_attendance)
+        return overtime_by_attendance, undertime_by_attendance
 
     def _get_rules_intervals_by_timing_type(self, min_check_in, max_check_out, employees, schedules_intervals_by_employee):
 
@@ -308,11 +299,8 @@ class HrAttendanceOvertimeRule(models.Model):
                 return
             for employee in employees:
                 intersetion_interval_for_attendance = attendances_intervals[employee] & intervals[employee]
-                overtime_interval_list = defaultdict(list)
                 for (start, stop, attendance) in intersetion_interval_for_attendance:
-                    overtime_interval_list[attendance].append((start, stop, rules))
-                for attendance, attendance_intervals_list in overtime_interval_list.items():
-                    overtime_by_employee_by_attendance[employee][attendance] |= Intervals(attendance_intervals_list)
+                    overtime_by_attendance[attendance] |= Intervals([(start, stop, rules)], keep_distinct=True)
 
         def _build_day_rule_intervals(employees, rule, intervals):
             timing_intervals_by_employee = defaultdict(Intervals)
@@ -340,7 +328,7 @@ class HrAttendanceOvertimeRule(models.Model):
             schedules_intervals_by_employee
         )
         attendances_intervals_by_employee = defaultdict()
-        overtime_by_employee_by_attendance = defaultdict(lambda: defaultdict(Intervals))
+        overtime_by_attendance = defaultdict(Intervals)
 
         attendances_by_employee = attendances.grouped('employee_id')
         for employee, emp_attendance in attendances_by_employee.items():
@@ -360,33 +348,32 @@ class HrAttendanceOvertimeRule(models.Model):
                 for rule in rules:
                     timing_intervals_by_employee = _build_day_rule_intervals(employees, rule, intervals_by_timing_type[timing_type])
                     _fill_overtime(employees, rule, timing_intervals_by_employee, attendances_intervals_by_employee)
-        return overtime_by_employee_by_attendance
+        return overtime_by_attendance
 
-    def _get_overtime_undertime_intervals_by_employee_by_attendance(self, min_check_in, max_check_out, attendances, schedules_intervals_by_employee):
+    def _get_overtime_undertime_intervals_by_attendance(self, min_check_in, max_check_out, attendances, schedules_intervals_by_employee):
 
         def _merge_overtime_dict(d1, d2):
-            for employee, overtime_interval_list in d2.items():
-                for attendance, overtime_list in overtime_interval_list.items():
-                    d1[employee][attendance].extend(overtime_list)
+            for attendance, overtime_list in d2.items():
+                d1[attendance].extend(overtime_list)
 
-        overtime_by_employee_by_attendance = defaultdict(lambda: defaultdict(list))
-        undertime_by_employee_by_attendance = defaultdict(lambda: defaultdict(list))
+        overtime_by_attendance = defaultdict(list)
+        undertime_by_attendance = defaultdict(list)
 
         quantity_rules = self.filtered_domain([('base_off', '=', 'quantity')])
         if quantity_rules:
             attendances_by_periods_by_employee = attendances._get_attendance_by_periods_by_employee()
             quantity_rule_by_periods = quantity_rules.grouped('quantity_period')
             for period, rules in quantity_rule_by_periods.items():
-                quantity_overtime_by_employee_by_attendance, quantity_undertime_by_employee_by_attendance = rules._get_all_overtime_undertime_intervals_for_quantity_rule(attendances_by_periods_by_employee[period], schedules_intervals_by_employee)
-                _merge_overtime_dict(overtime_by_employee_by_attendance, quantity_overtime_by_employee_by_attendance)
-                _merge_overtime_dict(undertime_by_employee_by_attendance, quantity_undertime_by_employee_by_attendance)
+                quantity_overtime_by_attendance, quantity_undertime_by_attendance = rules._get_all_overtime_undertime_intervals_for_quantity_rule(attendances_by_periods_by_employee[period], schedules_intervals_by_employee)
+                _merge_overtime_dict(overtime_by_attendance, quantity_overtime_by_attendance)
+                _merge_overtime_dict(undertime_by_attendance, quantity_undertime_by_attendance)
 
         timing_rules = (self - quantity_rules)
         if not timing_rules:
-            return overtime_by_employee_by_attendance, undertime_by_employee_by_attendance
+            return overtime_by_attendance, undertime_by_attendance
 
         _merge_overtime_dict(
-            overtime_by_employee_by_attendance,
+            overtime_by_attendance,
             timing_rules._get_all_overtime_intervals_for_timing_rule(
                 min_check_in,
                 max_check_out,
@@ -394,7 +381,7 @@ class HrAttendanceOvertimeRule(models.Model):
                 schedules_intervals_by_employee
             )
         )
-        return overtime_by_employee_by_attendance, undertime_by_employee_by_attendance
+        return overtime_by_attendance, undertime_by_attendance
 
     def _generate_overtime_vals(self, min_check_in, max_check_out, attendances, schedules_intervals_by_employee):
         vals = []
@@ -410,27 +397,25 @@ class HrAttendanceOvertimeRule(models.Model):
                         **rules._extra_overtime_vals(),
                     })
 
-        overtimes, undertimes = self._get_overtime_undertime_intervals_by_employee_by_attendance(min_check_in, max_check_out, attendances, schedules_intervals_by_employee)
-        for _, intervals_by_attendance in overtimes.items():
-            for attendance, intervals in intervals_by_attendance.items():
-                duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
-                record_overlap_intervals = _record_overlap_intervals(intervals)
-                for start, stop, rules in record_overlap_intervals:
-                    duration_by_day_by_rules[start.date()][rules] += (stop - start).total_seconds() / 3600
-                _add_overtime_val(attendance, duration_by_day_by_rules)
+        overtimes, undertimes = self._get_overtime_undertime_intervals_by_attendance(min_check_in, max_check_out, attendances, schedules_intervals_by_employee)
+        for attendance, intervals in overtimes.items():
+            duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
+            record_overlap_intervals = _record_overlap_intervals(intervals)
+            for start, stop, rules in record_overlap_intervals:
+                duration_by_day_by_rules[start.date()][rules] += (stop - start).total_seconds() / 3600
+            _add_overtime_val(attendance, duration_by_day_by_rules)
 
-        for _, intervals_by_attendance in undertimes.items():
-            for attendance, intervals in intervals_by_attendance.items():
-                duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
+        for attendance, intervals in undertimes.items():
+            duration_by_day_by_rules = defaultdict(lambda: defaultdict(float))
 
-                # An attendance accross days can have several undertimes for the same rule
-                total_undertime_by_rule = {}
-                for undertime, rule in intervals:
-                    total_undertime_by_rule[rule] = total_undertime_by_rule.get(rule, 0) + undertime
-                rule, duration = max(total_undertime_by_rule.items(), key=lambda x: x[1])
+            # An attendance accross days can have several undertimes for the same rule
+            total_undertime_by_rule = {}
+            for undertime, rule in intervals:
+                total_undertime_by_rule[rule] = total_undertime_by_rule.get(rule, 0) + undertime
+            rule, duration = max(total_undertime_by_rule.items(), key=lambda x: x[1])
 
-                duration_by_day_by_rules[attendance.date][rule] += duration
-                _add_overtime_val(attendance, duration_by_day_by_rules)
+            duration_by_day_by_rules[attendance.date][rule] += duration
+            _add_overtime_val(attendance, duration_by_day_by_rules)
         return vals
 
     def _extra_overtime_vals(self):
