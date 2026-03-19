@@ -6,7 +6,6 @@ import {
     serializeDateTime,
 } from "@web/core/l10n/dates";
 import { Cache } from "@web/core/utils/cache";
-const { DateTime } = luxon;
 
 export class TimeOffCalendarModel extends CalendarModel {
     setup(params, services) {
@@ -35,12 +34,23 @@ export class TimeOffCalendarModel extends CalendarModel {
                 result.title = [employee, result.title].join(" ");
             }
         }
+<<<<<<< be8d00ffcb6b42078172e1cc2b510bd5598b3a5f
         if (rawRecord.date_from && rawRecord.date_to) {
             const dateFrom = DateTime.fromSQL(rawRecord.date_from);
             const dateTo = DateTime.fromSQL(rawRecord.date_to);
             result.sameDay = dateFrom.hasSame(dateTo, 'day');
         }
         if (rawRecord.leave_type_request_unit === "half") {
+||||||| ba5039eb05d8f15aa1e42d804b0b22ff7c28bd6f
+        if (rawRecord.date_from && rawRecord.date_to) {
+            const dateFrom = DateTime.fromSQL(rawRecord.date_from);
+            const dateTo = DateTime.fromSQL(rawRecord.date_to);
+            result.sameDay = dateFrom.hasSame(dateTo, 'day');
+        }
+        if (rawRecord.request_unit_half) {
+=======
+        if (rawRecord.request_unit_half) {
+>>>>>>> 77abaff41dc5ae04ea23539c95a130d4374eb8a7
             result.requestDateFromPeriod = rawRecord.request_date_from_period;
             result.requestDateToPeriod = rawRecord.request_date_to_period;
         }
