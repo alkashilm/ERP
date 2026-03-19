@@ -415,6 +415,9 @@ class TestEventSale(TestEventSaleCommon):
         self.assertEqual(self.event_0.sale_price_total, expected_price)
 
     def test_ticket_price_with_currency_conversion(self):
+        """ Test that the price of the ticket and the `sale_price_total` are
+        correctly converted when using another currency.
+        """
         def _prepare_currency(self, currency_name):
             currency = self.env['res.currency'].with_context(active_test=False).search(
                 [('name', '=', currency_name)]
@@ -432,6 +435,7 @@ class TestEventSale(TestEventSaleCommon):
         })
         self.env.user.company_ids += company_test
         self.env.user.company_id = company_test
+        currency_VEF.rate_ids.company_id = company_test
 
         pricelist_USD = self.env['product.pricelist'].create({
             'name': 'pricelist_USD',
@@ -479,6 +483,15 @@ class TestEventSale(TestEventSaleCommon):
             so.amount_total,
             currency_USD._convert(
                 event_ticket.price, currency_VEF, self.env.user.company_id, so.date_order
+            ),
+            delta=1,
+        )
+
+        so.action_confirm()
+        self.assertAlmostEqual(
+            event.sale_price_total,
+            currency_VEF._convert(
+                so.amount_total, currency_USD, self.env.user.company_id, so.date_order
             ),
             delta=1,
         )
