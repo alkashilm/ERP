@@ -63,7 +63,31 @@ class PaymentTransaction(models.Model):
         if self.provider_code != "redsys":
             return super()._get_specific_rendering_values(processing_values)
 
+        return {
+            "api_url": self.provider_id._build_request_url("/realizarPago"),
+            "url_params": self._get_redsys_request_payload(),
+        }
+
+    def _send_payment_request(self):
+        """Override of `payment` to send a payment request to Redsys."""
+        if self.provider_code != "redsys":
+            return super()._send_payment_request()
+
+        try:
+            response = self._send_api_request(
+                "POST", "/rest/trataPeticionREST", json=self._get_redsys_request_payload()
+            )
+        except ValidationError as error:
+            self._set_error(str(error))
+        else:
+            payment_data = json.loads(
+                base64.b64decode(response.get("Ds_MerchantParameters")).decode()
+            )
+            self._process("redsys", payment_data)
+
+    def _get_redsys_request_payload(self):
         merchant_parameters = self._redsys_prepare_merchant_parameters()
+
         encoded_merchant_parameters = base64.b64encode(
             json.dumps(merchant_parameters).encode()
         ).decode()
@@ -71,12 +95,9 @@ class PaymentTransaction(models.Model):
             encoded_merchant_parameters, self.reference, self.provider_id.redsys_secret_key
         )
         return {
-            "api_url": self.provider_id._redsys_get_api_url(),
-            "url_params": {
-                "Ds_MerchantParameters": encoded_merchant_parameters,
-                "Ds_Signature": signature,
-                "Ds_SignatureVersion": "HMAC_SHA256_V1",
-            },
+            "Ds_MerchantParameters": encoded_merchant_parameters,
+            "Ds_Signature": signature,
+            "Ds_SignatureVersion": "HMAC_SHA256_V1",
         }
 
     def _redsys_prepare_merchant_parameters(self):
@@ -112,19 +133,18 @@ class PaymentTransaction(models.Model):
                 "email": self.partner_email,
             },
         }
-        if self.token_id:
-            merchant_parameters.update({
-                "DS_MERCHANT_COF_TXNID": self.token_id.provider_ref,
-                "DS_MERCHANT_COF_TYPE": "R",
-                "DS_MERCHANT_DIRECTPAYMENT": "true",
-                "DS_MERCHANT_EXCEP_SCA": "MIT",
-                "DS_MERCHANT_IDENTIFIER": self.token_id.redsys_customer_id,
-            })
-        elif self.tokenize:
+        if self.tokenize:
             merchant_parameters.update({
                 "DS_MERCHANT_COF_INI": "S",
                 "DS_MERCHANT_COF_TYPE": "R",
                 "DS_MERCHANT_IDENTIFIER": "REQUIRED",
+            })
+        elif self.token_id:
+            merchant_parameters.update({
+                "DS_MERCHANT_COF_TYPE": "R",
+                "DS_MERCHANT_DIRECTPAYMENT": "true",
+                "DS_MERCHANT_EXCEP_SCA": "MIT",
+                "DS_MERCHANT_IDENTIFIER": self.token_id.provider_ref,
             })
         return merchant_parameters
 
@@ -156,14 +176,10 @@ class PaymentTransaction(models.Model):
         if self.provider_code != "redsys":
             return super()._extract_token_values(payment_data)
 
-        token_values = {
-            "redsys_customer_id": payment_data.get("Ds_Merchant_Identifier"),
-            "provider_ref": payment_data.get("Ds_Merchant_Cof_Txnid"),
+        return {
+            "provider_ref": payment_data.get("Ds_Merchant_Identifier"),
+            "payment_details": payment_data.get("Ds_Card_Number", "")[-4:],
         }
-        if card_number := payment_data.get("Ds_Card_Number"):
-            token_values["payment_details"] = card_number[-4:]
-
-        return token_values
 
     def _apply_updates(self, payment_data):
         """Override of `payment' to update the transaction based on the payment data."""
@@ -194,29 +210,3 @@ class PaymentTransaction(models.Model):
         else:
             _logger.warning("Received invalid payment status (%s).", status_code)
             self._set_error(_("Unknown status code: %s", status_code))
-
-    def _send_payment_request(self):
-        """Override of `payment` to send a payment request to Redsys."""
-        if self.provider_code != "redsys":
-            return super()._send_payment_request()
-
-        merchant_parameters = self._redsys_prepare_merchant_parameters()
-
-        encoded_merchant_parameters = base64.b64encode(
-            json.dumps(merchant_parameters).encode()
-        ).decode()
-        signature = self.provider_id._redsys_calculate_signature(
-            encoded_merchant_parameters, self.reference, self.provider_id.redsys_secret_key
-        )
-        payload = {
-            "Ds_MerchantParameters": encoded_merchant_parameters,
-            "Ds_Signature": signature,
-            "Ds_SignatureVersion": "HMAC_SHA256_V1",
-        }
-        try:
-            response = self._send_api_request("POST", "/sis/rest/trataPeticionREST", json=payload)
-        except ValidationError as error:
-            self._set_error(str(error))
-        else:
-            payment_data = json.loads(base64.b64decode(response["Ds_MerchantParameters"]))
-            self._process("redsys", payment_data)

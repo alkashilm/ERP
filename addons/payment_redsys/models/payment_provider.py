@@ -50,22 +50,15 @@ class PaymentProvider(models.Model):
 
     # === BUSINESS METHODS === #
 
-    def _redsys_get_api_url(self):
-        if self.state == "enabled":
-            api_url = "https://sis.redsys.es/sis/realizarPago"
-        else:  # 'test'
-            api_url = "https://sis-t.redsys.es:25443/sis/realizarPago"
-        return api_url
-
     def _build_request_url(self, endpoint, **kwargs):
         """Override of `payment` to build the request URL."""
         if self.code != "redsys":
             return super()._build_request_url(endpoint, **kwargs)
 
         if self.state == "enabled":
-            base = "https://sis.redsys.es"
+            base = "https://sis.redsys.es/sis"
         else:  # 'test'
-            base = "https://sis-t.redsys.es:25443"
+            base = "https://sis-t.redsys.es:25443/sis"
         return urljoin(base, endpoint)
 
     def _redsys_calculate_signature(self, merchant_parameters, reference, secret_key):

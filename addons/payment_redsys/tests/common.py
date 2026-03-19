@@ -33,11 +33,9 @@ class RedsysCommon(PaymentCommon):
             "Ds_MerchantParameters": cls.encoded_merchant_parameter,
             "Ds_Signature": "upzUj96lLgOEUP5lvaj7lz0Se4MXmc5_GoJ32ACqZ3A=",
         }
-        cls.customer_id = "test_identifier_123"
-        cls.provider_ref = "txn_456"
+        cls.provider_ref = "test_identifier_123"
         cls.token_merchant_data = {
             **cls.merchant_parameters,
-            "Ds_Merchant_Identifier": cls.customer_id,
-            "Ds_Merchant_Cof_Txnid": cls.provider_ref,
+            "Ds_Merchant_Identifier": cls.provider_ref,
             "Ds_Card_Number": "454881******0003",
         }
