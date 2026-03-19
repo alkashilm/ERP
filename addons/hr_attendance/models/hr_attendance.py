@@ -51,6 +51,8 @@ class HrAttendance(models.Model):
     can_edit = fields.Boolean(compute="_compute_can_edit")
     check_in = fields.Datetime(string="Check In", default=fields.Datetime.now, required=True, tracking=True, index=True)
     check_out = fields.Datetime(string="Check Out", tracking=True)
+    localized_check_in = fields.Datetime(string="Localized Check In", compute="_compute_localized_times")
+    localized_check_out = fields.Datetime(string="Localized Check Out", compute="_compute_localized_times")
     date = fields.Date(string="Date", compute='_compute_date', store=True, index=True, precompute=True, required=True)
     worked_hours = fields.Float(string='Worked Hours', compute='_compute_worked_hours', store=True, readonly=True)
     color = fields.Integer(compute='_compute_color')
@@ -622,28 +624,27 @@ class HrAttendance(models.Model):
 
         to_unlink.unlink()
 
-    def _get_localized_times(self):
-        self.ensure_one()
-        tz = ZoneInfo(self.employee_id.sudo()._get_version(self.check_in.date())._get_tz())
-        localized_start = self.check_in.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
-        localized_end = self.check_out.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
-        return localized_start, localized_end
+    @api.depends('check_in', 'check_out', 'employee_id.version_ids.tz', 'employee_id.user_partner_id.tz', 'employee_id.company_id.tz')
+    def _compute_localized_times(self):
+        for timezone, attendance_ids in self.grouped(lambda att: att.employee_id.sudo()._get_version(att.check_in.date())._get_tz()).items():
+            tz = ZoneInfo(timezone)
+            for attendance in attendance_ids:
+                attendance.localized_check_in = attendance.check_in.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
+                attendance.localized_check_out = attendance.check_out.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None) if attendance.check_out else False
 
     def _get_dates(self):
         result = {}
         for attendance in self:
-            localized_start, localized_end = attendance._get_localized_times()
-            result[attendance] = list(rrule(DAILY, dtstart=localized_start.date(), until=localized_end.date()))
+            result[attendance] = list(rrule(DAILY, dtstart=attendance.localized_check_in.date(), until=attendance.localized_check_out.date()))
         return result
 
     def _get_attendance_by_periods_by_employee(self):
         attendance_by_employee_by_day = defaultdict(lambda: defaultdict(lambda: Intervals([], keep_distinct=True)))
         attendance_by_employee_by_week = defaultdict(lambda: defaultdict(lambda: Intervals([], keep_distinct=True)))
 
-        for attendance in self.sorted('check_in'):
+        for attendance in self.sorted('localized_check_in'):
             employee = attendance.employee_id
-            check_in, check_out = attendance._get_localized_times()
-            for day in rrule(dtstart=check_in.date(), until=check_out.date(), freq=DAILY):
+            for day in rrule(dtstart=attendance.localized_check_in.date(), until=attendance.localized_check_out.date(), freq=DAILY):
                 week_date = day + relativedelta(days=6 - day.weekday())
 
                 start_datetime = datetime.combine(day, time.min)
@@ -653,7 +654,7 @@ class HrAttendance(models.Model):
                 stop_datetime_for_week = datetime.combine(week_date, time.max)
                 week_interval = Intervals([(start_datetime, stop_datetime_for_week, self.env['resource.calendar'])])
 
-                attendance_interval = Intervals([(check_in, check_out, attendance)])
+                attendance_interval = Intervals([(attendance.localized_check_in, attendance.localized_check_out, attendance)])
                 attendance_by_employee_by_day[employee][day] |= attendance_interval & day_interval
                 attendance_by_employee_by_week[employee][week_date] |= attendance_interval & week_interval
 
