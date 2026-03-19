@@ -58,6 +58,9 @@ class ResConfigSettings(models.TransientModel):
         related="company_id.portal_confirmation_pay", readonly=False
     )
     prepayment_percent = fields.Float(related="company_id.prepayment_percent", readonly=False)
+    sale_display_product_images = fields.Boolean(
+        related="company_id.sale_display_product_images", readonly=False
+    )
     downpayment_account_id = fields.Many2one(
         related="company_id.downpayment_account_id", readonly=False
     )
