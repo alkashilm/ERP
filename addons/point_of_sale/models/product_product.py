@@ -15,9 +15,11 @@ class ProductProduct(models.Model):
     def _load_pos_data_fields(self, config):
         taxes = self.env['account.tax'].search(self.env['account.tax']._check_company_domain(config.company_id.id))
         product_fields = taxes._eval_taxes_computation_prepare_product_fields()
-        return list(product_fields.union({
-            'id', 'lst_price', 'display_name', 'product_tmpl_id', 'product_template_variant_value_ids',
-            'product_template_attribute_value_ids', 'barcode', 'product_tag_ids', 'default_code', 'standard_price'
+        # Removed 'display_name', 'lst_price', 'standard_price' to avoid slow ORM compute loops.
+        # These are manually simulated in _process_pos_ui_data.
+        return list((product_fields - {'lst_price', 'standard_price'}).union({
+            'id', 'product_tmpl_id', 'product_template_variant_value_ids',
+            'product_template_attribute_value_ids', 'barcode', 'product_tag_ids', 'default_code', 'name'
         }))
 
     @api.ondelete(at_uninstall=False)
@@ -34,19 +36,6 @@ class ProductProduct(models.Model):
     def _unlink_except_special_product(self):
         self.product_tmpl_id._check_is_special_product()
 
-    @api.model
-    def _load_pos_data_read(self, records, config):
-        read_records = super()._load_pos_data_read(records, config)
-        different_currency = config.currency_id != self.env.company.currency_id
-        if different_currency:
-            for product in read_records:
-                product['lst_price'] = self.env.company.currency_id._convert(
-                    product['lst_price'], config.currency_id, self.env.company, fields.Date.today()
-                )
-                product['standard_price'] = self.env.company.currency_id._convert(
-                    product['standard_price'], config.currency_id, self.env.company, fields.Date.today()
-                )
-        return read_records
 
     def _can_return_content(self, field_name=None, access_token=None):
         if field_name == "image_128" and self.sudo().available_in_pos:
