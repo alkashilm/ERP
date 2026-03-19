@@ -20,7 +20,8 @@ export class BlogPosts extends DynamicSnippet {
 
         const filterByTagIds = getParsedIds("filterByTagIds");
         const filterByBlogIds = getParsedIds("filterByBlogIds");
-        const filterByAuthorIds = getParsedIds("filterByAuthorIds");
+        // const filterByAuthorIds = getParsedIds("filterByAuthorIds");
+        const filterByAuthorIdsM2M = getParsedIds("filterByAuthorIdsM2M");
 
         if (filterByBlogIds.length) {
             searchDomain.push(["blog_id", "in", filterByBlogIds]);
@@ -28,8 +29,11 @@ export class BlogPosts extends DynamicSnippet {
         if (filterByTagIds.length) {
             searchDomain.push(["tag_ids", "in", filterByTagIds]);
         }
-        if (filterByAuthorIds.length) {
-            searchDomain.push(["author_id", "in", filterByAuthorIds]);
+        // if (filterByAuthorIds.length) {
+        //     searchDomain.push(["author_id", "in", filterByAuthorIds]);
+        // }
+        if (filterByAuthorIdsM2M.length) {
+            searchDomain.push(["author_id.user_id", "in", filterByAuthorIdsM2M]);
         }
         return searchDomain;
     }

@@ -10,7 +10,7 @@ import { registry } from "@web/core/registry";
 export class DynamicSnippetBlogPostsOptionPlugin extends Plugin {
     static id = "dynamicSnippetBlogPostsOption";
     static dependencies = ["dynamicSnippetOption"];
-    static shared = ["fetchAuthors", "getModelNameFilter"];
+    static shared = ["fetchAuthors", "fetchBlogManagerGroupId", "getModelNameFilter"];
     modelNameFilter = "blog.post";
     /** @type {import("plugins").WebsiteResources} */
     resources = {
@@ -46,6 +46,20 @@ export class DynamicSnippetBlogPostsOptionPlugin extends Plugin {
                 );
         }
         return this.authors;
+    }
+    async fetchBlogManagerGroupId() {
+        if (!this.blogManagerGroupId) {
+            const result = await this.services.orm.searchRead(
+                "ir.model.data",
+                [
+                    ["module", "=", "website_blog"],
+                    ["name", "=", "group_website_blog_manager"],
+                ],
+                ["res_id"]
+            );
+            this.blogManagerGroupId = result.length ? result[0].res_id : null;
+        }
+        return this.blogManagerGroupId;
     }
     _websiteDomain() {
         const websiteId = this.services.website.currentWebsite.id;

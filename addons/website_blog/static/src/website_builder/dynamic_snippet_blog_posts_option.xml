@@ -24,10 +24,15 @@
                 dataAttributeAction="'filterByTagIds'"
             />
         </BuilderRow>
-        <BuilderRow label.translate="Authors" preview="false">
+        <BuilderRow label.translate="Authors (MultiSelect)" preview="false">
             <BuilderMultiSelect
                 dataAttributeAction="'filterByAuthorIds'"
                 choices="blogState.authors"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Authors (M2M)" preview="false">
+            <BuilderMany2Many model="'res.users'"
+                dataAttributeAction="'filterByAuthorIdsM2M'"
+                domain="[['group_ids', 'in', this.blogState.blogManagerGroupId]]"/>
         </BuilderRow>
     </xpath>
     <xpath expr="//BuilderRow[*[@id=&quot;'template_opt'&quot;]]" position="after">
