@@ -75,6 +75,13 @@ export class DiscussContent extends Component {
         );
     }
 
+    get correspondentStatusMessage() {
+        if (this.thread?.channel?.channel_type !== "chat") {
+            return "";
+        }
+        return this.thread.channel.correspondent?.persona?.main_user_id?.status_message || "";
+    }
+
     get showThreadAvatar() {
         return ["channel", "group", "chat"].includes(this.thread.channel?.channel_type);
     }

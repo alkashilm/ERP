@@ -863,6 +863,15 @@ async function mail_thread_subscribe(request) {
     ).get_result();
 }
 
+registerRoute("/mail/set_status_message", mail_set_status_message);
+/** @type {RouteCallback} */
+async function mail_set_status_message(request) {
+    /** @type {import("mock_models").ResUsers} */
+    const ResUsers = this.env["res.users"];
+    const { message } = await parseRequestParams(request);
+    ResUsers.write([this.env.uid], { status_message: message });
+}
+
 function processRequest(fetchParams, context) {
     const store = new mailDataHelpers.Store();
     for (const fetchParam of fetchParams) {

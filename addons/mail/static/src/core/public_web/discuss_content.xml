@@ -31,6 +31,10 @@
                             onValidate.bind="this.renameThread"
                             value="this.thread.displayName || ''"
                         />
+                        <t t-if="this.correspondentStatusMessage">
+                            <div class="flex-shrink-0 mx-1 py-2 border-start"/>
+                            <span class="text-muted small px-1 py-0 my-auto flex-shrink-1" t-out="this.correspondentStatusMessage"/>
+                        </t>
                         <t t-if="this.thread.channel?.allowDescription and (this.thread.channel?.allowEditDescription or this.thread.description)">
                             <div class="flex-shrink-0 mx-1 py-2 border-start"/>
                             <t t-set="autogrowDescriptionPlaceholder">Add a description</t>
