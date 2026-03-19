@@ -438,7 +438,7 @@ comment-->1000.0</TaxExclusiveAmount></xpath>"""
             <AllowanceCharge>
                 <ChargeIndicator>true</ChargeIndicator>
                 <AllowanceChargeReason>FREIGHT</AllowanceChargeReason>
-                <Amount currencyID="EUR">1.00</Amount>
+                <Amount currencyID="EUR">2.00</Amount>
             </AllowanceCharge>
             <AllowanceCharge>
                 <ChargeIndicator>false</ChargeIndicator>
@@ -451,14 +451,15 @@ comment-->1000.0</TaxExclusiveAmount></xpath>"""
             'name': 'test_invoice.xml',
         })
 
-        imported_invoice = self._import_as_attachment_on(attachment=xml_attachment, journal=self.company_data["default_journal_sale"])
-        self.assertEqual(len(imported_invoice.invoice_line_ids), 3)
-        self.assertRecordValues(imported_invoice, [{'amount_total': 0.50}])
-        self.assertRecordValues(imported_invoice.invoice_line_ids, [
-            {'name': self.product_a.name, 'price_subtotal': 0.00},
-            {'name': ' FREIGHT', 'price_subtotal': 1.0},
-            {'name': ' DISCOUNTED FUEL SURCHARGE', 'price_subtotal': -0.50},
-        ])
+        imported_invoice = self._import_invoice_as_attachment_on(attachment=xml_attachment, journal=self.company_data["default_journal_sale"])
+        self.assertEqual(len(imported_invoice.invoice_line_ids), 1)
+        self.assertRecordValues(imported_invoice, [{'amount_total': 1.50}])
+        self.assertRecordValues(imported_invoice.invoice_line_ids, [{
+            'name': self.product_a.name,
+            'price_subtotal': 1.5,
+            'price_unit': 2.0,
+            'discount': 25.0,
+        }])
 
     def test_payment_means_code_in_facturx_xml(self):
         bank_ing = self.env['res.bank'].create({'name': 'ING', 'bic': 'BBRUBEBB'})
