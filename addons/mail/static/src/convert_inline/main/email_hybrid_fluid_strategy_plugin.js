@@ -12,13 +12,14 @@ import { HybridFluidCell, HybridFluidRow } from "../layout_models/hybrid_fluid_m
 
 export class HybridFluidStrategyPlugin extends Plugin {
     static id = "hybridFluidStrategy";
-    static dependencies = ["layoutSnapshotCache", "responsive", "vDom"];
+    static dependencies = ["layoutSnapshotCache", "math", "responsive", "vDom"];
     resources = {
         apply_layout_strategy_overrides: this.applyLayoutStrategy.bind(this),
     };
 
     setup() {
         useShorthands(this, "vDom", ["getNodeInfo"]);
+        useShorthands(this, "math", ["pixelTolerance", ])
         useShorthands(this, "layoutSnapshotCache", ["getStylePropertyValue"]);
     }
 
@@ -73,6 +74,9 @@ export class HybridFluidStrategyPlugin extends Plugin {
             textAlign: this.getStylePropertyValue(nodeInfo.referenceNode, "text-align"),
             fontSize: this.getStylePropertyValue(nodeInfo.referenceNode, "font-size"),
         };
+        if (desktopBlock.padding.left > 0) {
+
+        }
         for (const band of desktopBlock.bands) {
             const row = new HybridFluidRow();
             rows.push(row);

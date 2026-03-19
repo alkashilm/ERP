@@ -8,7 +8,7 @@ import { blockTagNames } from "@html_editor/utils/blocks";
 
 export class ResponsivePlugin extends Plugin {
     static id = "responsive";
-    static dependencies = ["layoutSnapshotCache", "vDom"];
+    static dependencies = ["layoutSnapshotCache", "math", "vDom"];
     resources = {
         node_layout_strategy_analysis_processors: this.provideLayoutToBlocks.bind(this),
         on_parse_layout_with_dimensions_handlers: this.computeBlocks.bind(this),
@@ -22,79 +22,11 @@ export class ResponsivePlugin extends Plugin {
             "getNodeClusterRange",
             "getStylePropertyValue",
         ]);
+        useShorthands(this, "math", ["overlapY", "containerPadding"]);
         useShorthands(this, "vDom", ["createReferenceTreeWalker", "processChildNodes"]);
         this.layoutToFilters = new Map(); // layoutDimensions (desktop/mobile) -> filterClusterNodes function
         this.layoutToBlocks = new Map(); // layoutDimensions (desktop/mobile) -> map: element -> Block
         this.layoutToClusters = new Map(); // layoutDimensions (desktop/mobile) -> map: parent -> Array<Cluster>
-        this.math = this.getResponsiveUtils();
-    }
-
-    /**
-     * TODO EGGMAIL: maybe refactor and make plugin functions instead
-     */
-    getResponsiveUtils() {
-        // TODO EGGMAIL: evaluate if 0.25 - 1 is a reasonable range for epsilon (or if it should be increased)
-        const epsilon = Math.min(
-            1,
-            Math.max(0.25, 1 / this.config.referenceDocument.defaultView.devicePixelRatio)
-        );
-        const isNegativeZero = (value) => value < 0 && value > -epsilon;
-        const isPositiveZero = (value) => value > 0 && value < epsilon;
-        const isZero = (value) => isPositiveZero(value) || isNegativeZero(value);
-        const getDX = ({ left: l1, right: r1 }, { left: l2, right: r2 }) =>
-            Math.max(l1, l2) - Math.min(r1, r2);
-        const getDY = ({ top: t1, bottom: b1 }, { top: t2, bottom: b2 }) =>
-            Math.max(t1, t2) - Math.min(b1, b2);
-        const getOverlapX = (rect1, rect2) => {
-            const dx = getDX(rect1, rect2);
-            return isZero(dx) ? 0 : Math.max(0, -dx);
-        };
-        const getOverlapY = (rect1, rect2) => {
-            const dy = getDY(rect1, rect2);
-            return isZero(dy) ? 0 : Math.max(0, -dy);
-        };
-        const getGapX = (rect1, rect2) => {
-            const dx = getDX(rect1, rect2);
-            return isZero(dx) ? 0 : Math.max(0, dx);
-        };
-        const getGapY = (rect1, rect2) => {
-            const dy = getDY(rect1, rect2);
-            return isZero(dy) ? 0 : Math.max(0, dy);
-        };
-        const getSiblingSpacing = (siblingRect1, siblingRect2) => ({
-            // TODO EGGMAIL: reconsider the 4x4 quadrant with 2 empty space cells,
-            // sometimes it may be better to approximate to a row/column if the
-            // spaces are not meaningful. And the reverse is also true, sometimes
-            // it may be useful to handle a double overlap as rows/columns.
-            row: !getOverlapX(siblingRect1, siblingRect2),
-            column: !getOverlapY(siblingRect1, siblingRect2),
-            gapX: getGapX(siblingRect1, siblingRect2),
-            gapY: getGapY(siblingRect1, siblingRect2),
-        });
-        const getContainerPadding = (innerRect, outerRect) => {
-            const { left: li, right: ri, top: ti, bottom: bi } = innerRect;
-            const { left: lo, right: ro, top: to, bottom: bo } = outerRect;
-            // TODO EGGMAIL: reconsider: do not allow inner elements to overflow outside
-            // of their parent (such overflow will be ignored)
-            const top = ti - to;
-            const left = li - lo;
-            const bottom = bo - bi;
-            const right = ro - ri;
-            return {
-                top: isZero(top) ? 0 : Math.max(0, top),
-                left: isZero(left) ? 0 : Math.max(0, left),
-                bottom: isZero(bottom) ? 0 : Math.max(0, bottom),
-                right: isZero(right) ? 0 : Math.max(0, right),
-            };
-        };
-        return {
-            getOverlapX,
-            getOverlapY,
-            getGapX,
-            getGapY,
-            getSiblingSpacing,
-            getContainerPadding,
-        };
     }
 
     getLayoutToBlocks() {
@@ -225,7 +157,7 @@ export class ResponsivePlugin extends Plugin {
             }
             const bandCandidates = [];
             for (const band of bands) {
-                if (this.math.getOverlapY(band, cluster.rect)) {
+                if (this.overlapY(band, cluster.rect)) {
                     bandCandidates.push(band);
                 }
             }
@@ -272,7 +204,7 @@ export class ResponsivePlugin extends Plugin {
         }
         bandsRect.left ??= rect.left;
         bandsRect.right ??= rect.right;
-        block.padding = this.math.getContainerPadding(bandsRect, rect);
+        block.padding = this.containerPadding(rect, bandsRect);
         return block;
     }
 

@@ -5,7 +5,7 @@ import { registry } from "@web/core/registry";
 
 export class LayoutStrategyPlugin extends Plugin {
     static id = "layoutStrategy";
-    static dependencies = ["vDom"];
+    static dependencies = ["vDom", "math"];
     resources = {
         reference_content_loaded_handlers: withSequence(
             Infinity,
