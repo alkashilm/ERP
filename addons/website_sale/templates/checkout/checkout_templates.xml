@@ -415,7 +415,7 @@
                 t-set="show_tax_included_price"
                 t-value="website_sale_order.website_id.show_line_subtotals_tax_selection == 'tax_included'"
             />
-            <table class="table mb-0">
+            <table class="table mb-0" name="cart_total_table">
                 <tr
                     t-if="website_sale_order._has_deliverable_products()"
                     name="o_order_delivery"
@@ -486,7 +486,7 @@
             - redirect: The route to redirect to when a customer enters a coupon; default: `None`.
             - website_sale_order: The current order.
         -->
-        <xpath expr="//div[contains(@t-attf-class, 'o_cart_total')]//table" position="after">
+        <table name="cart_total_table" position="inside">
             <tr t-if="not hide_promotions">
                 <td colspan="3" class="text-end text-xl-end border-0 p-0">
                 <span>
@@ -497,37 +497,32 @@
                 </span>
                 </td>
             </tr>
-        </xpath>
+        </table>
     </template>
 
     <template id="order_tax_lines">
-        <t
-            t-set="include_tax_in_price"
-            t-value="website_sale_order.website_id.show_line_subtotals_tax_selection == 'tax_included'"
-        />
         <tbody id="order_tax_lines_container">
             <t t-if="website_sale_order.tax_totals and website_sale_order.tax_totals['subtotals']">
                 <t t-foreach="website_sale_order.tax_totals['subtotals']" t-as="line">
                     <t t-foreach="line['tax_groups']" t-as="tax_line">
                         <tr name="o_order_total_taxes">
-                             <!-- TAX INCLUDED VIEW -->
-                            <t t-if="include_tax_in_price">
-                                <td
-                                    class="text-start border-0 p-0 pb-2 small position-relative"
-                                    colspan="3"
-                                    style="bottom: 5px;"
-                                >
-                                    <p class="text-muted mb-0">
-                                        Including
-                                        <span
-                                            t-out="tax_line['tax_amount_currency']"
-                                            class="monetary_field"
-                                            t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"
-                                        />
-                                        <t t-out="tax_line['group_name']"/>
-                                    </p>
-                                </td>
-                            </t>
+                            <!-- TAX INCLUDED VIEW -->
+                            <td
+                                t-if="show_tax_included_price"
+                                class="text-start border-0 p-0 pb-2 small position-relative"
+                                colspan="3"
+                                style="bottom: 5px;"
+                            >
+                                <p class="text-muted mb-0">
+                                    Including
+                                    <span
+                                        t-out="tax_line['tax_amount_currency']"
+                                        class="monetary_field"
+                                        t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"
+                                    />
+                                    <t t-out="tax_line['group_name']"/>
+                                </p>
+                            </td>
                             <!-- TAX EXCLUDED VIEW -->
                             <t t-else="">
                                 <td
