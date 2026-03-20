@@ -49,6 +49,20 @@
                                             ('contract_date_end', '&lt;', 'today')
                              ]"
                             groups="hr.group_hr_manager"/>
+                    <separator/>
+                    <filter string="Permanent Contract" name="permanent_contract"
+                            domain="[
+                                ('contract_date_start', '!=', False),
+                                ('contract_date_end', '=', False)
+                            ]"
+                            groups="hr.group_hr_manager"/>
+                    <filter string="Fixed-term Contract" name="fixed_term_contract"
+                            domain="[
+                                ('contract_date_start', '!=', False),
+                                ('contract_date_end', '!=', False),
+                                ('departure_reason_id', '=', False)
+                            ]"
+                            groups="hr.group_hr_manager"/>
                     <separator />
                     <filter string="Contract Start" name="contract_date_start" date="contract_date_start" groups="hr.group_hr_manager"/>
                     <filter string="Contract End" name="contract_date_end" date="contract_date_end" groups="hr.group_hr_manager"/>
@@ -365,10 +379,10 @@
                                             <field name="contract_date_start" string="Start Date" placeholder="Not Employed" class="o_hr_narrow_field me-3"/>
                                             <span invisible="not contract_date_start">to</span>
                                             <field name="contract_date_end" string="End Date" placeholder="Indefinite" widget="date_dynamic_min" options="{'min_date_field': 'contract_date_start'}"
-                                                class="o_hr_narrow_field ms-3" invisible="not contract_date_start" required="fixed_term"/>
+                                                class="o_hr_narrow_field ms-3" invisible="not contract_date_start"/>
                                             <widget name="button_new_contract"/>
                                         </div>
-                                        <field name="fixed_term" string="Fixed Term"/>
+                                        <field name="fixed_term" string="Fixed Term" groups="base.group_no_one"/>
                                         <label for="wage"/>
                                         <div class="o_row" name="wage">
                                             <field name="wage" class="oe_inline o_hr_narrow_field" nolabel="1"/>

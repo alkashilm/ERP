@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+	<t t-name="hr.ContractEndDialog">
+		<Dialog title.translate="End of contract" size="'sm'">
+			<div class="mb-3">
+				<p>Do you want to end the collaboration with this employee?</p>
+                <div t-if="showFixedTermCheckbox" class="mb-3">
+                    <p>You can also choose to convert the permanent contract of this employee to a fixed-term.</p>
+                    <div class="form-check">
+                        <input
+                            type="checkbox"
+                            id="fixedTermCheckbox"
+                            class="form-check-input"
+                            t-on-change="onFixedTermChange"
+                        />
+                        <label class="form-check-label fw-bold" for="fixedTermCheckbox">
+                            Convert to fixed-term
+                        </label>
+                    </div>
+                </div>
+			</div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-on-click="onEndCollaboration">
+                    End Collaboration
+                </button>
+                <button type="button" class="btn btn-secondary" t-on-click="onSaveContract">
+                    <t t-if="showFixedTermCheckbox">End Contract</t>
+                    <t t-else="">Change Contract</t>
+                </button>
+            </t>
+		</Dialog>
+	</t>
+</templates>
