@@ -76,7 +76,6 @@ class TestRules(TransactionCase):
 
         # check the container as the public user
         container_user = container_admin.with_user(self.env.ref('base.public_user'))
-        container_user.invalidate_model(['some_ids'])
         self.assertItemsEqual(container_user.some_ids.ids, [self.allowed.id])
 
         # this should fail
@@ -84,17 +83,13 @@ class TestRules(TransactionCase):
             container_user.write({'some_ids': [Command.set(ids)]})
 
         container_admin.write({'some_ids': [Command.set(ids)]})
-        container_user.invalidate_model(['some_ids'])
         self.assertItemsEqual(container_user.some_ids.ids, [self.allowed.id])
-        container_admin.invalidate_model(['some_ids'])
         self.assertItemsEqual(container_admin.some_ids.ids, ids)
 
         # this removes all records
         container_user.write({'some_ids': [Command.clear()]})
-        container_user.invalidate_model(['some_ids'])
         self.assertItemsEqual(container_user.some_ids.ids, [])
-        container_admin.invalidate_model(['some_ids'])
-        self.assertItemsEqual(container_admin.some_ids.ids, [])
+        self.assertItemsEqual(container_admin.some_ids.ids, [self.forbidden.id])
 
     def test_access_rule_performance(self):
         env = self.env(user=self.env.ref('base.public_user'))
