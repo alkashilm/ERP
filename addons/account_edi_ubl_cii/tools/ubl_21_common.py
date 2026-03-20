@@ -189,6 +189,11 @@ FinancialAccount = {
     }
 }
 
+PaymentMandate = {
+    'cbc:ID': {},
+    'cac:PayerFinancialAccount': FinancialAccount,
+}
+
 PaymentMeans = {
     'cbc:ID': {},
     'cbc:PaymentMeansCode': {},
@@ -197,6 +202,7 @@ PaymentMeans = {
     'cbc:InstructionNote': {},
     'cbc:PaymentID': {},
     'cac:PayeeFinancialAccount': FinancialAccount,
+    'cac:PaymentMandate': PaymentMandate,
 }
 
 PaymentTerms = {
