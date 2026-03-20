@@ -8,4 +8,5 @@ from . import hr_work_entry_type
 from . import hr_leave
 from . import ir_ui_menu
 from . import hr_employee
+from . import hr_employee_public
 from . import resource_calendar_leaves

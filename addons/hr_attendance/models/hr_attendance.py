@@ -29,6 +29,12 @@ class HrAttendance(models.Model):
     _order = "check_in desc"
     _inherit = ["mail.thread"]
 
+    def init(self):
+        super().init()
+        self.env.cr.execute("""
+            CREATE INDEX IF NOT EXISTS hr_attendance_check_in_check_out_employee_id ON hr_attendance (check_in, check_out, employee_id);
+        """)
+
     def _default_employee(self):
         return self.env.user.employee_id
 
@@ -45,6 +51,8 @@ class HrAttendance(models.Model):
     can_edit = fields.Boolean(compute="_compute_can_edit")
     check_in = fields.Datetime(string="Check In", default=fields.Datetime.now, required=True, tracking=True, index=True)
     check_out = fields.Datetime(string="Check Out", tracking=True)
+    localized_check_in = fields.Datetime(string="Localized Check In", compute="_compute_localized_times")
+    localized_check_out = fields.Datetime(string="Localized Check Out", compute="_compute_localized_times")
     date = fields.Date(string="Date", compute='_compute_date', store=True, index=True, precompute=True, required=True)
     worked_hours = fields.Float(string='Worked Hours', compute='_compute_worked_hours', store=True, readonly=True)
     color = fields.Integer(compute='_compute_color')
@@ -79,7 +87,7 @@ class HrAttendance(models.Model):
                                 default='manual')
     expected_hours = fields.Float(compute="_compute_expected_hours", store=True, aggregator="sum")
     device_tracking_enabled = fields.Boolean(related="employee_id.company_id.attendance_device_tracking")
-    linked_overtime_ids = fields.Many2many('hr.attendance.overtime.line', compute='_compute_linked_overtime_ids', readonly=False)
+    linked_overtime_ids = fields.One2many('hr.attendance.overtime.line', 'attendance_id')
 
     @api.depends("check_in", "employee_id")
     def _compute_date(self):
@@ -102,7 +110,7 @@ class HrAttendance(models.Model):
             else:
                 attendance.color = 1 if attendance.check_in < (datetime.today() - timedelta(days=1)) else 10
 
-    @api.depends('check_in', 'check_out', 'employee_id')
+    @api.depends('linked_overtime_ids.status')
     def _compute_overtime_status(self):
         for attendance in self:
             if not attendance.linked_overtime_ids:
@@ -114,23 +122,17 @@ class HrAttendance(models.Model):
             else:
                 attendance.overtime_status = 'to_approve'
 
-    @api.depends('check_in', 'check_out', 'employee_id')
+    @api.depends('linked_overtime_ids.duration')
     def _compute_overtime_hours(self):
         for attendance in self:
-            attendance.overtime_hours = sum(attendance.linked_overtime_ids.mapped('manual_duration'))
+            attendance.overtime_hours = sum(attendance.linked_overtime_ids.mapped('duration'))
 
-    @api.depends('check_in', 'check_out', 'employee_id')
+    @api.depends('linked_overtime_ids.status', 'linked_overtime_ids.manual_duration')
     def _compute_validated_overtime_hours(self):
         for attendance in self:
             attendance.validated_overtime_hours = sum(attendance.linked_overtime_ids.filtered_domain([('status', '=', 'approved')]).mapped('manual_duration'))
 
-    @api.depends('check_in', 'check_out', 'employee_id')
-    def _compute_linked_overtime_ids(self):
-        overtimes_by_attendance = self._linked_overtimes().grouped(lambda ot: (ot.employee_id, ot.time_start))
-        for attendance in self:
-            attendance.linked_overtime_ids = overtimes_by_attendance.get((attendance.employee_id, attendance.check_in), False)
-
-    @api.depends('employee_id', 'check_in', 'check_out')
+    @api.depends('worked_hours', 'check_in', 'check_out')
     def _compute_display_name(self):
         tz = request.httprequest.cookies.get('tz') if request else None
         for attendance in self:
@@ -289,14 +291,14 @@ class HrAttendance(models.Model):
     def _update_overtime(self, attendance_domain=None):
         if not attendance_domain:
             attendance_domain = self._get_overtimes_to_update_domain()
-        all_overtime_lines = self.env['hr.attendance.overtime.line'].search(attendance_domain)
-        manual_overtimes = set(all_overtime_lines.filtered(
-            lambda l: l.manual_duration != l.duration or l.status == 'to_approve'
-        ).mapped(lambda l: (l.employee_id.id, l.date)))
-        all_overtime_lines.unlink()
         all_attendances = (self | self.env['hr.attendance'].search(attendance_domain)).filtered_domain([('check_out', '!=', False)])
         if not all_attendances:
             return
+        all_overtime_lines = all_attendances.linked_overtime_ids
+        manual_overtimes = set(all_overtime_lines.filtered(
+            lambda l: l.manual_duration != l.duration or l.status == 'to_approve'
+        ).mapped(lambda l: (l.attendance_id.id, l.date)))
+        all_overtime_lines.unlink()
 
         start_check_in = min(all_attendances.mapped('check_in')).date() - relativedelta(days=1)  # for timezone
         min_check_in = datetime.combine(start_check_in, time.min).replace(tzinfo=UTC)
@@ -304,50 +306,18 @@ class HrAttendance(models.Model):
         end_check_out = max(all_attendances.mapped('check_out')).date() + relativedelta(days=1)
         max_check_out = datetime.combine(end_check_out, time.max).replace(tzinfo=UTC)  # for timezone
 
-        version_periods_by_employee = all_attendances.employee_id.sudo()._get_version_periods(start_check_in, end_check_out)
-        version_periods_by_employee = {
-            emp: [
-                (
-                    datetime.combine(p_start, time.min).replace(tzinfo=UTC),
-                    datetime.combine(p_stop, time.max).replace(tzinfo=UTC),
-                    v)
-                for p_start, p_stop, v in periods
-            ]
-            for emp, periods in version_periods_by_employee.items()
-        }
-        attendances_by_employee = all_attendances.grouped('employee_id')
-        attendances_by_ruleset = defaultdict(lambda: self.env['hr.attendance'])
-        for employee, emp_attendance in attendances_by_employee.items():
-            if employee not in version_periods_by_employee:
-                continue
-            for attendance in emp_attendance:
-                attendance_intervals = Intervals([(
-                    attendance.check_in.replace(tzinfo=UTC),
-                    attendance.check_out.replace(tzinfo=UTC),
-                    self.env['hr.version'])])
-                inter = Intervals(version_periods_by_employee[employee]) & attendance_intervals
-                if not inter:
-                    continue
-                version = inter._items[0][2]
-                ruleset = version.ruleset_id
-                if ruleset:
-                    attendances_by_ruleset[ruleset] += attendance
-        employees = all_attendances.employee_id
-        schedules_intervals_by_employee = employees._get_schedules_by_employee_by_work_type(min_check_in, max_check_out, version_periods_by_employee)
+        schedules_intervals_by_employee = all_attendances.employee_id._get_schedules_by_employee_by_work_type(min_check_in, max_check_out)
         overtime_vals_list = []
+        attendances_by_ruleset = all_attendances.grouped(lambda att: att.sudo().employee_id._get_version(att.check_in.date()).ruleset_id)
         for ruleset, ruleset_attendances in attendances_by_ruleset.items():
             attendances_dates = list(chain(*ruleset_attendances._get_dates().values()))
             overtime_vals_list.extend([
                 {
                     **val,
-                    'status': 'to_approve'
-                } if (val['employee_id'], val['date']) in manual_overtimes else val
-                for val in ruleset.rule_ids._generate_overtime_vals(min(attendances_dates), max(attendances_dates), ruleset_attendances, schedules_intervals_by_employee)
+                    **({'status': 'to_approve'} if (val['attendance_id'], val['date']) in manual_overtimes else {}),
+                } for val in ruleset.rule_ids._generate_overtime_vals(min(attendances_dates), max(attendances_dates), ruleset_attendances, schedules_intervals_by_employee)
             ])
         self.env['hr.attendance.overtime.line'].create(overtime_vals_list)
-        self.env.add_to_compute(self._fields['overtime_hours'], all_attendances)
-        self.env.add_to_compute(self._fields['validated_overtime_hours'], all_attendances)
-        self.env.add_to_compute(self._fields['overtime_status'], all_attendances)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -550,12 +520,6 @@ class HrAttendance(models.Model):
             'url': self.env.company.attendance_kiosk_url + '?from_trial_mode=True'
         }
 
-    def _linked_overtimes(self):
-        return self.env['hr.attendance.overtime.line'].search([
-            ('time_start', 'in', self.mapped('check_in')),
-            ('employee_id', 'in', self.employee_id.ids),
-        ])
-
     def action_approve_overtime(self):
         self.linked_overtime_ids.action_approve()
 
@@ -621,33 +585,39 @@ class HrAttendance(models.Model):
         """
         Objective is to create technical attendances on absence days to have negative overtime created for that day
         """
-        yesterday = datetime.today().replace(hour=0, minute=0, second=0) - relativedelta(days=1)
+        yesterday = datetime.today().date() - relativedelta(days=1)
         companies = self.env['res.company'].search([('absence_management', '=', True)])
         if not companies:
             return
 
-        checked_in_employees = self.env['hr.attendance.overtime.line'].search([('date', '=', yesterday)]).employee_id
+        checked_in_employees = self.env['hr.attendance'].search([
+            ('check_in', '<=', datetime.combine(yesterday, time.max)),
+            ('check_out', '>=', datetime.combine(yesterday, time.min)),
+            ('employee_id.company_id', 'in', companies.ids),
+        ]).employee_id
 
         technical_attendances_vals = []
         absent_employees = self.env['hr.employee'].search([
             ('id', 'not in', checked_in_employees.ids),
             ('company_id', 'in', companies.ids),
             ('resource_calendar_id', '!=', False),
-            ('current_version_id.contract_date_start', '<=', fields.Date.today() - relativedelta(days=1))
+            ('current_version_id.contract_date_start', '<=', yesterday),
         ])
 
-        for emp in absent_employees:
-            local_day_start = yesterday.replace(tzinfo=UTC).astimezone(ZoneInfo(emp._get_tz()))
-            technical_attendances_vals.append({
-                'check_in': local_day_start.strftime('%Y-%m-%d %H:%M:%S'),
-                'check_out': (local_day_start + relativedelta(seconds=1)).strftime('%Y-%m-%d %H:%M:%S'),
+        technical_attendance_datetime = datetime.combine(yesterday, time.min, tzinfo=UTC)
+        for timezone, employees in absent_employees.grouped(lambda emp: emp._get_tz()).items():
+            local_day_start = technical_attendance_datetime.astimezone(ZoneInfo(timezone)).replace(tzinfo=None)
+            local_day_end = local_day_start + relativedelta(seconds=1)
+            technical_attendances_vals.extend([{
+                'check_in': local_day_start,
+                'check_out': local_day_end,
                 'in_mode': 'technical',
                 'out_mode': 'technical',
-                'employee_id': emp.id
-            })
+                'employee_id': emp.id,
+            } for emp in employees])
 
         technical_attendances = self.env['hr.attendance'].create(technical_attendances_vals)
-        to_unlink = technical_attendances.filtered(lambda a: a.overtime_hours == 0)
+        to_unlink = technical_attendances.filtered(lambda a: not a.linked_overtime_ids)
 
         body = _('This attendance was automatically created to cover an unjustified absence on that day.')
         for technical_attendance in technical_attendances - to_unlink:
@@ -655,28 +625,27 @@ class HrAttendance(models.Model):
 
         to_unlink.unlink()
 
-    def _get_localized_times(self):
-        self.ensure_one()
-        tz = ZoneInfo(self.employee_id.sudo()._get_version(self.check_in.date()).tz)
-        localized_start = self.check_in.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
-        localized_end = self.check_out.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
-        return localized_start, localized_end
+    @api.depends('check_in', 'check_out', 'employee_id.version_ids.tz', 'employee_id.user_partner_id.tz', 'employee_id.company_id.tz')
+    def _compute_localized_times(self):
+        for timezone, attendance_ids in self.grouped(lambda att: att.employee_id.sudo()._get_version(att.check_in.date())._get_tz()).items():
+            tz = ZoneInfo(timezone)
+            for attendance in attendance_ids:
+                attendance.localized_check_in = attendance.check_in.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
+                attendance.localized_check_out = attendance.check_out.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None) if attendance.check_out else False
 
     def _get_dates(self):
         result = {}
         for attendance in self:
-            localized_start, localized_end = attendance._get_localized_times()
-            result[attendance] = list(rrule(DAILY, dtstart=localized_start.date(), until=localized_end.date()))
+            result[attendance] = list(rrule(DAILY, dtstart=attendance.localized_check_in.date(), until=attendance.localized_check_out.date()))
         return result
 
     def _get_attendance_by_periods_by_employee(self):
         attendance_by_employee_by_day = defaultdict(lambda: defaultdict(lambda: Intervals([], keep_distinct=True)))
         attendance_by_employee_by_week = defaultdict(lambda: defaultdict(lambda: Intervals([], keep_distinct=True)))
 
-        for attendance in self.sorted('check_in'):
+        for attendance in self.sorted('localized_check_in'):
             employee = attendance.employee_id
-            check_in, check_out = attendance._get_localized_times()
-            for day in rrule(dtstart=check_in.date(), until=check_out.date(), freq=DAILY):
+            for day in rrule(dtstart=attendance.localized_check_in.date(), until=attendance.localized_check_out.date(), freq=DAILY):
                 week_date = day + relativedelta(days=6 - day.weekday())
 
                 start_datetime = datetime.combine(day, time.min)
@@ -686,7 +655,7 @@ class HrAttendance(models.Model):
                 stop_datetime_for_week = datetime.combine(week_date, time.max)
                 week_interval = Intervals([(start_datetime, stop_datetime_for_week, self.env['resource.calendar'])])
 
-                attendance_interval = Intervals([(check_in, check_out, attendance)])
+                attendance_interval = Intervals([(attendance.localized_check_in, attendance.localized_check_out, attendance)])
                 attendance_by_employee_by_day[employee][day] |= attendance_interval & day_interval
                 attendance_by_employee_by_week[employee][week_date] |= attendance_interval & week_interval
 

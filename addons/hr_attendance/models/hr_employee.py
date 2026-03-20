@@ -49,9 +49,6 @@ class HrEmployee(models.Model):
         groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
     hours_last_month_display = fields.Char(
         compute='_compute_hours_last_month', groups="hr.group_hr_user")
-    overtime_ids = fields.One2many(
-        'hr.attendance.overtime.line', 'employee_id', groups="hr_attendance.group_hr_attendance_own,hr_attendance.group_hr_attendance_officer,hr.group_hr_user")
-    total_overtime = fields.Float(compute='_compute_total_overtime', compute_sudo=True)
     display_extra_hours = fields.Boolean(related='company_id.hr_attendance_display_overtime')
 
     ruleset_id = fields.Many2one(readonly=False, related="version_id.ruleset_id", inherited=True, groups="hr.group_hr_manager")
@@ -93,17 +90,9 @@ class HrEmployee(models.Model):
             elif not employee.attendance_manager_id:
                 employee.attendance_manager_id = False
 
-    @api.depends('overtime_ids.manual_duration', 'overtime_ids', 'overtime_ids.status')
-    def _compute_total_overtime(self):
-        mapped_validated_overtimes = dict(
-            self.env['hr.attendance.overtime.line']._read_group(
-            domain=[('status', '=', 'approved')],
-            groupby=['employee_id'],
-            aggregates=['manual_duration:sum']
-        ))
-
-        for employee in self:
-            employee.total_overtime = mapped_validated_overtimes.get(employee, 0)
+    def _get_total_overtime(self):
+        self.ensure_one()
+        return sum(self.attendance_ids.mapped('validated_overtime_hours'))
 
     def _compute_hours_last_month(self):
         """
@@ -129,12 +118,6 @@ class HrEmployee(models.Model):
                 overtime_hours += att.validated_overtime_hours or 0
             employee.hours_last_month = round(hours, 2)
             employee.hours_last_month_display = "%g" % employee.hours_last_month
-            # overtime_adjustments = sum(
-            #     ot.duration or 0
-            #     for ot in employee.overtime_ids.filtered(
-            #         lambda ot: ot.date >= start_tz.date() and ot.date <= end_tz.date() and ot.adjustment
-            #     )
-            # )
             employee.hours_last_month_overtime = round(overtime_hours, 2)
 
     def _compute_hours_today(self):
@@ -286,11 +269,12 @@ class HrEmployee(models.Model):
             "name": "Badge Scanner"
         }
 
-    def _get_schedules_by_employee_by_work_type(self, start, stop, version_periods_by_employee):
+    def _get_schedules_by_employee_by_work_type(self, start, stop):
         employees_by_calendar = defaultdict(lambda: self.env['hr.employee'])
         leave_intervals_by_cal_by_resource = defaultdict(lambda: defaultdict(Intervals))
         public_leave_intervals_by_cal_by_resource = defaultdict(lambda: defaultdict(Intervals))
         attendance_intervals_by_employee = defaultdict(Intervals)
+        version_periods_by_employee = self.sudo()._get_version_periods(start.date(), stop.date())
 
         for employee, intervals in version_periods_by_employee.items():
             for (_start, _stop, version) in intervals:
@@ -350,7 +334,10 @@ class HrEmployee(models.Model):
         for employee, intervals in version_periods_by_employee.items():
             employee_attendances = attendance_intervals_by_employee[employee]
             for (p_start, p_stop, version) in intervals:
-                interval = Intervals([(p_start.replace(tzinfo=None), p_stop.replace(tzinfo=None), self.env['resource.calendar'])])
+                interval = Intervals([(
+                    datetime.datetime.combine(p_start, datetime.time.min),
+                    datetime.datetime.combine(p_stop, datetime.time.max),
+                    self.env['resource.calendar'])])
                 if version.is_fully_flexible:
                     full_schedule_by_employee['fully_flexible'][employee] |= interval
                     continue
