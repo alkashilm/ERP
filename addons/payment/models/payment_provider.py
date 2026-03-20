@@ -64,7 +64,9 @@ class PaymentProvider(models.Model):
         help="The main currency of the company, used to display monetary fields.",
     )
     payment_method_ids = fields.Many2many(
-        string="Supported Payment Methods", comodel_name="payment.method",  context={'active_test': False}
+        string="Supported Payment Methods",
+        comodel_name="payment.method",
+        context={'active_test': False},
     )
     allow_tokenization = fields.Boolean(
         string="Allow Saving Payment Methods",
@@ -264,7 +266,7 @@ class PaymentProvider(models.Model):
 
     @api.depends('payment_transaction_ids')
     def _compute_transaction_amount(self):
-        #take currency into account
+        # take currency into account
         domain = [('provider_id', '=', self.id), ('state', '=', 'done')]
         self.txs_amount = sum(self.env['payment.transaction'].search(domain).mapped('amount'))
 
@@ -611,9 +613,11 @@ class PaymentProvider(models.Model):
             'name': _("Payment Transactions"),
             'res_model': 'payment.transaction',
             'view_mode': 'list,kanban,form',
-            'domain': [('id', 'in', self.with_context(active_test=False).payment_transaction_ids.ids)],
+            'domain': [
+                ('id', 'in', self.with_context(active_test=False).payment_transaction_ids.ids)
+            ],
             'context': {'active_test': False, 'create': False},
-        }\
+        }
 
     def action_view_payment_tokens(self):
         self.ensure_one()

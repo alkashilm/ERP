@@ -28,13 +28,9 @@
                 </div>
                 </header>
             </sheet>
-            <group name="provider_config" position="before">
-                <div class="text-muted mb-2" invisible="not razorpay_account_id">
-                    This provider is linked with your Razorpay account.
-                </div>
-            </group>
-            <group name="provider_credentials" position='inside'>
+            <group name="payment_form" position='before'>
                 <group
+                    string="Credentials"
                     name="razorpay_credentials"
                     invisible="code != 'razorpay'"
                     groups="base.group_no_one"
@@ -79,6 +75,10 @@
                     deprecated. Click the "Connect" button below to use the recommended OAuth
                     method.
                 </div>
+                    <div class="text-muted mb-2" invisible="not razorpay_account_id">
+                    This provider is linked with your Razorpay account.
+                </div>
+
                 </group>
             </group>
             <field name="allow_tokenization" position="after">

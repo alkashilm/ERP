@@ -90,7 +90,7 @@
                         </group>
                     </group>
                     <notebook invisible="module_id and module_state != 'installed'">
-                        <page name="payment_methods" string="Payment Methods" invisible="state == 'disabled'">
+                        <page name="payment_methods" string="Payment Methods">
                             <field
                                 name="payment_method_ids"
                                 domain="[
@@ -113,32 +113,38 @@
                             </field>
                         </page>
                         <page string="Configuration" name="configuration">
+                            <group  name="provider_credentials" invisible="code == 'none'"/>
                             <group name="provider_config">
-                                <group string="Credentials" name="provider_credentials" invisible="code == 'none'"/>
-                                <group string="Restrictions" name="availability">
-                                    <field name="minimum_amount"/>
-                                    <field name="maximum_amount"/>
-                                    <label for="available_currency_ids"/>
-                                    <!-- Use `o_row` to allow placing a button next to the field in overrides. -->
-                                    <div name="available_currencies" class="o_row">
-                                        <field name="available_currency_ids"
-                                               widget="many2many_tags"
-                                               placeholder="Select currencies. Leave empty not to restrict any."
-                                               options="{'no_create': True}"/>
-                                    </div>
-                                    <field name="available_country_ids"
-                                           widget="many2many_tags"
-                                           placeholder="Select countries. Leave empty to make available everywhere."
-                                           options="{'no_create': True}"/>
-                                </group>
                                 <group string="Options" name="payment_form">
                                     <field name="allow_tokenization" invisible="not support_tokenization"/>
                                     <field name="allow_express_checkout" invisible="not support_express_checkout"/>
                                     <field name="capture_manually" invisible="not support_manual_capture"/>
-                                    <field name="company_id" groups="base.group_multi_company" options='{"no_open":True}'/>
                                 </group>
-                                <group string="Payment Followup" name="payment_followup" invisible="1"/>
+                                <group string="Others" name="payment_followup" invisible="1"/>
                             </group>
+                        </page>
+                        <page string="Restrictions">
+                            <group name="availability">
+                                <field name="company_id" groups="base.group_multi_company" options='{"no_open":True}'/>
+                                <field name="minimum_amount"/>
+                                <field name="maximum_amount"/>
+                                <label for="available_currency_ids"/>
+                                <!-- Use `o_row` to allow placing a button next to the field in overrides. -->
+                                <div name="available_currencies" class="o_row">
+                                    <field
+                                        name="available_currency_ids"
+                                        widget="many2many_tags"
+                                        placeholder="Select currencies. Leave empty not to restrict any."
+                                        options="{'no_create': True}"
+                                    />
+                                </div>
+                                <field
+                                    name="available_country_ids"
+                                    widget="many2many_tags"
+                                    placeholder="Select countries. Leave empty to make available everywhere."
+                                    options="{'no_create': True}"
+                                />
+                                </group>
                         </page>
                         <page string="Messages"
                             name="messages"
@@ -190,10 +196,9 @@
                 <field name="maximum_amount" optional="hide"/>
                 <field name="available_currency_ids" widget="many2many_tags" optional="hide"/>
                 <field name="available_country_ids" widget="many2many_tags" optional="hide"/>
-            <!--not possible to put href-->
             </list>
         </field>
-    </record> <!-- add pricelist and change Test if it will be changed-->
+    </record>
 
     <record id="payment_provider_kanban" model="ir.ui.view">
         <field name="name">payment.provider.kanban</field>
@@ -221,21 +226,21 @@
                             <field name="name" class="mb-0 fw-bold fs-4"/>
                             <div class="d-flex">
                                 <t t-if="installed">
-                                    <field name="state"
-                                        widget="label_selection"
-                                        options="{'classes': {'enabled': 'success', 'test': 'warning', 'disabled' : 'light'}}"/>
                                     <t t-if="!is_disabled">
                                         <div>
                                             <span t-if="is_published"
-                                                class="badge text-bg-success ms-1">
+                                                class="badge rounded-pill text-bg-success ms-1">
                                                 Published
                                             </span>
                                             <span t-else=""
-                                                class="badge text-bg-danger ms-1">
+                                                class="badge rounded-pill text-bg-danger ms-1">
                                                 Unpublished
                                             </span>
                                         </div>
                                     </t>
+                                    <field name="state"
+                                        widget="label_selection"
+                                        options="{'classes': {'enabled': 'success', 'test': 'warning', 'disabled' : 'light'}}"/>
                                 </t>
                                 <span t-if="to_upgrade" class="badge text-bg-primary">Enterprise</span>
                             </div>
@@ -259,7 +264,6 @@
                 <field name="name" string="Provider" filter_domain="[('name', 'ilike', self)]"/>
                 <field name="payment_method_ids"
                        string="Payment method"
-                       context="{'active_test': False}"
                        filter_domain="[
                             '|',
                             ('payment_method_ids.name', 'ilike', self),
@@ -268,7 +272,6 @@
                 />
                 <field name="payment_method_ids"
                        string="Brand"
-                       context="{'active_test': False}"
                        filter_domain="[
                             '|',
                             ('payment_method_ids.brand_ids.name', 'ilike', self),

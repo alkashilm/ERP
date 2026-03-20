@@ -7,18 +7,19 @@
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
             <sheet position="before">
-                <div
-                     name="stripe_onboarding_group"
-                     invisible="context.get('stripe_onboarding', False) or (code != 'stripe' or stripe_secret_key or stripe_publishable_key)">
-                    <button
-                        string="Connect"
-                        type="object"
-                        name="action_start_onboarding"
-                        class="btn-primary"
-                        colspan="2"
-                        invisible="state == 'enabled'"
-                    />
-                </div>
+                <header invisible="context.get('stripe_onboarding', False) or (code != 'stripe' or stripe_secret_key or stripe_publishable_key)">
+                    <div
+                     name="stripe_onboarding_group">
+                        <button
+                            string="Connect"
+                            type="object"
+                            name="action_start_onboarding"
+                            class="btn-primary"
+                            colspan="2"
+                            invisible="state == 'enabled'"
+                        />
+                    </div>
+                </header>
             </sheet>
             <group name="provider_credentials" position="inside">
                 <group invisible="code != 'stripe'" name="stripe_credentials">
