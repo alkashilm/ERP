@@ -7,6 +7,7 @@ from odoo.fields import Domain
 from odoo.tools.misc import limited_field_access_token
 from odoo.addons.mail.tools.discuss import Store
 from odoo.exceptions import AccessError
+from odoo.tools.sql import SQL
 
 
 class ResPartner(models.Model):
@@ -321,3 +322,18 @@ class ResPartner(models.Model):
             query = self._search(Domain('id', 'not in', partners.ids) & domain, limit=remaining_limit)
             partners |= self.browse(query)
         return partners
+
+    @api.model
+    def _get_inactive_partners_ids(self):
+        self.env.cr.execute(SQL(
+            """
+            SELECT res_partner.id, res_users.id as user_id
+              FROM res_partner
+         LEFT JOIN res_users ON res_partner.id = res_users.partner_id
+         LEFT JOIN mail_presence ON mail_presence.user_id = res_users.id
+             WHERE mail_presence.status = 'offline'
+          GROUP BY res_partner.id, res_users.id
+            HAVING MAX(mail_presence.last_poll) < NOW() - INTERVAL '72 hours'
+            """
+        ))
+        return self.env.cr.dictfetchall()

@@ -42,6 +42,11 @@ class DiscussChannelMember(models.Model):
     # state
     is_favorite = fields.Boolean("Favorite")
     seen_message_id = fields.Many2one('mail.message', string='Last Seen', index="btree_not_null")
+    notified_message_id = fields.Many2one(
+        'mail.message',
+        help="Technical field used to know if the user has been notified of new messages since last seen message."
+            " This is used to avoid sending multiple notifications for the same messages.",
+    )
     new_message_separator = fields.Integer(help="Message id before which the separator should be displayed", default=0, required=True)
     message_unread_counter = fields.Integer('Unread Messages Counter', compute='_compute_message_unread', compute_sudo=True)
     custom_notifications = fields.Selection(
