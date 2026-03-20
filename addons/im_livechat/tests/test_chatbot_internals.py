@@ -280,6 +280,7 @@ class ChatbotCase(MailCommon, chatbot_common.ChatbotCase):
                     self.user_employee,  # discuss.channel/joined
                     discuss_channel,  # discuss.channel/new_message (joined)
                     discuss_channel,  # mail.record/insert
+                    (discuss_channel, "internal_users"),  # mail.record/insert
                     discuss_channel,  # mail.record/insert"
                     discuss_channel,  # mail.record/insert"
                     discuss_channel,  # mail.record/insert"
@@ -374,6 +375,26 @@ class ChatbotCase(MailCommon, chatbot_common.ChatbotCase):
                                     ),
                                 }
                             ],
+                        },
+                    },
+                    {
+                        "type": "mail.record/insert",
+                        "payload": {
+                            "res.partner": [
+                                {
+                                    "email": "e.e@example.com",
+                                    "id": self.partner_employee.id,
+                                    "im_status": "offline",
+                                    "im_status_access_token": self.partner_employee._get_im_status_access_token(),
+                                    "main_user_id": self.user_employee.id,
+                                    "tz": False,
+                                },
+                            ],
+                            "res.users": self._filter_users_fields({
+                                "employee_ids": [],
+                                "id": self.user_employee.id,
+                                "partner_id": self.partner_employee.id,
+                            }),
                         },
                     },
                     {

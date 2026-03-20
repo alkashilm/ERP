@@ -170,10 +170,12 @@ class TestChannelRTC(MailCommon, HttpCase):
                 channel,
                 # update new session, update call history
                 channel,
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
                 # incoming invitation
                 test_user,
                 # update list of invitations (not asserted below)
                 channel,
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
             ],
             [
                 {
@@ -293,12 +295,14 @@ class TestChannelRTC(MailCommon, HttpCase):
                 channel,
                 # update new session, update call history
                 channel,
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
                 # incoming invitation
                 test_user,
                 # incoming invitation
                 test_guest,
                 # update list of invitations
                 channel,
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
             ],
             [
                 {
@@ -483,7 +487,9 @@ class TestChannelRTC(MailCommon, HttpCase):
             [
                 test_user,  # update invitation
                 channel,  # update list of invitations
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
                 channel,  # update sessions
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
             ],
             [
                 {
@@ -692,6 +698,7 @@ class TestChannelRTC(MailCommon, HttpCase):
             [
                 test_user,  # update invitation
                 channel,  # update list of invitations
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
             ],
             [
                 {
@@ -822,6 +829,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                 test_user,  # update invitation
                 test_guest,  # update invitation
                 channel,  # update list of invitations
+                (channel, "internal_users"),  # internal im_status information (not asserted below)
                 self.user_employee,  # end session
                 channel,  # update sessions, update call history
             ],
@@ -962,6 +970,7 @@ class TestChannelRTC(MailCommon, HttpCase):
             [
                 # mail.record/insert - discuss.channel (channel_name_member_ids)
                 channel,
+                (channel, "internal_users"),  # not asserted below
                 # discuss.channel/joined
                 test_user,
                 # mail.record/insert - discuss.channel.member (message_unread_counter, new_message_separator, …)
@@ -976,12 +985,14 @@ class TestChannelRTC(MailCommon, HttpCase):
                 channel,
                 # mail.record/insert - discuss.channel (member_count), discuss.channel.member
                 channel,
+                (channel, "internal_users"),  # not asserted below
                 # mail.record/insert - discuss.channel.member (rtc_inviting_session_id)
                 test_user,
                 # mail.record/insert - discuss.channel.member (rtc_inviting_session_id)
                 test_guest,
                 # mail.record/insert - discuss.channel (invited_member_ids), discuss.channel.member
                 channel,
+                (channel, "internal_users"),  # not asserted below
             ],
             message_items=[
                 {
