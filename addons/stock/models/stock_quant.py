@@ -1343,7 +1343,7 @@ class StockQuant(models.Model):
                 ],
             })
         # It's mainly define in the server action in order to call _get_quants_action when using the url
-        action['path'] = "stock-locations"
+        action['path'] = "detailed-stock"
         return action
 
     def _get_gs1_barcode(self, gs1_quantity_rules_ai_by_uom=False):
