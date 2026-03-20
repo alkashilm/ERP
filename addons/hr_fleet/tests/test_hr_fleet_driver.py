@@ -1,5 +1,5 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
-
+from datetime import date
 from odoo.tests import tagged, common
 
 
@@ -85,3 +85,19 @@ class TestHrFleetDriver(common.TransactionCase):
         ])
         self.assertEqual(len(assignation_log), 1)
         self.assertEqual(assignation_log.driver_employee_id, test_employee2)
+
+    def test_employee_departure_fleet(self):
+        self.new_employee = self.env['hr.employee'].create({
+            'name': 'New Employee',
+            'date_version': date(2025, 1, 1),
+            'contract_date_start': date(2025, 1, 1),
+        })
+        self.car.driver_id = self.new_employee.work_contact_id.id
+        self.assertEqual(self.car.driver_employee_id, self.new_employee, "Car is not assign to the employee")
+
+        self.env['hr.employee.departure'].create([{
+            'employee_id': self.new_employee.id,
+            'dismissal_date': date.today(),
+            'departure_reason_id': self.env.ref('hr.departure_fired').id,
+        }]).action_register()
+        self.assertFalse(self.car.driver_id, "Car was not unassigned after employee's departure")
