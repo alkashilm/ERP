@@ -234,7 +234,7 @@ class TestGetDiscussChannel(TestImLivechatCommon, MailCommon):
         ]
         operator_member = self.env['discuss.channel.member'].search(operator_member_domain)
         self.assertEqual(channel_info['livechat_operator_id'], operator.partner_id.id)
-        self.assertEqual(channel_info["name"], "Michel Michel Operator")
+        self.assertEqual(channel_info["name"], "Michel Operator")
         self.assertEqual(channel_info['country_id'], False)
         self.assertEqual(
             data["res.partner"],
@@ -433,3 +433,18 @@ class TestGetDiscussChannel(TestImLivechatCommon, MailCommon):
         self.assertEqual(len(agent), 1)
         self.assertEqual(len(visitor), 1)
         self.assertEqual(visitor.partner_id, test_user.partner_id)
+
+    def test_livechat_self_chat(self):
+        operator = self.operators[0]
+        self.livechat_channel.user_ids = operator
+        self.authenticate(operator.login, self.password)
+        data = self.make_jsonrpc_request(
+            "/im_livechat/get_session", {"channel_id": self.livechat_channel.id}
+        )
+        channel = self.env["discuss.channel"].browse(data["channel_id"])
+        self.assertEqual(channel.name, "Michel Operator")
+        channel_members = self.env["discuss.channel"].browse(data["channel_id"]).channel_member_ids
+        agent = channel_members.filtered(lambda member: member.livechat_member_type == "agent")
+        visitor = channel_members.filtered(lambda member: member.livechat_member_type == "visitor")
+        self.assertEqual(len(agent), 1)
+        self.assertEqual(len(visitor), 0)
