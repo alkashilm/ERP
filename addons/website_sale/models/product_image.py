@@ -41,12 +41,15 @@ class ProductImage(models.Model):
 
     # === ONCHANGE METHODS ===#
 
-    # @api.onchange("video_url")
-    # def _onchange_video_url(self):
-    #     # invalidate the thumbnail image if the video URL is changed to avoid keeping an old thumbnail
-    #     # todo check if this is necessary since the new thumbnail mechanism
-    #     if self.image_1920:
-    #         self.image_1920 = False
+    @api.onchange("video_url")
+    def _onchange_video_url(self):
+        # invalidate the thumbnail image if the video URL is changed to avoid keeping an old thumbnail
+        # todo check if this is necessary since the new thumbnail mechanism
+        print('================== : ')
+        print('_onchange_video_url : ' + str(self.video_url))
+        print('image_1920 : ' + str(self.image_1920))
+        if self.image_1920:
+            self.image_1920 = False
 
     # === CONSTRAINT METHODS ===#
 

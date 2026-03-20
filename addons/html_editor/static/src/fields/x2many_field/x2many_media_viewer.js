@@ -3,7 +3,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
 import { CustomMediaDialog } from "./custom_media_dialog";
-import { createDataURL } from "@html_editor/utils/image_processing";
+// import { createDataURL } from "@html_editor/utils/image_processing";
 
 export class X2ManyMediaViewer extends X2ManyField {
     static template = "html_editor.X2ManyMediaViewer";
@@ -37,16 +37,23 @@ export class X2ManyMediaViewer extends X2ManyField {
         const videoList = this.props.record.data[this.props.name];
         videoList.addNewRecord({ position: "bottom" }).then(async (record) => {
             const videoInfo = videosInfo[0];
-            let image1920B64Value = null;
+            let thumbnailImage = null;
             if (videoInfo?.thumbnailUrl) {
                 const blob = await fetch(videoInfo.thumbnailUrl).then((res) => res.blob());
-                image1920B64Value = await createDataURL(blob);
+                // .then((data) => {
+                //     console.warn("data", data);
+                //     return data;
+                //     });
+                console.log("blob type", blob?.type);
+                // console.log("blob", blob, blob.type);
+                thumbnailImage = new File([blob], "video-thumbnail", { type: blob.type });
+                // thumbnailImage = await createDataURL(blob); // base64
             }
 
             record.update({
                 name: videoInfo.platform + " - [Video]",
                 video_url: videoInfo.embedUrl,
-                image_1920: image1920B64Value,
+                image_1920: thumbnailImage,
             });
         });
     }
