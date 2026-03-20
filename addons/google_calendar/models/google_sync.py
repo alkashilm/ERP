@@ -167,6 +167,9 @@ class GoogleCalendarSync(models.AbstractModel):
         """
         write_dates = dict(write_dates or {})
         existing = google_events.exists(self.env)
+
+        # Pre-process new google events (e.g., sync working locations).
+        self._pre_process_google_events(google_events)
         new = google_events - existing - google_events.cancelled()
 
         odoo_values = [
@@ -209,6 +212,10 @@ class GoogleCalendarSync(models.AbstractModel):
                 synced_records |= odoo_record
 
         return synced_records
+
+    def _pre_process_google_events(self, events):
+        """ Overridable method for pre-processing google events before sync. """
+        pass
 
     def _google_error_handling(self, http_error):
         # We only handle the most problematic errors of sync events.
