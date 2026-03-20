@@ -51,6 +51,12 @@ class HrIndividualSkillMixin(models.AbstractModel):
     skill_type_id = fields.Many2one('hr.skill.type',
                                     default=_default_skill_type_id,
                                     required=True, ondelete='cascade')
+    skill_proficiency_id = fields.Many2one(
+        'hr.skill.proficiency',
+        string="Skill Proficiency",
+        compute='_compute_skill_proficiency_id',
+        store=True,
+    )
     level_progress = fields.Integer(related='skill_level_id.level_progress')
     color = fields.Integer(related="skill_type_id.color")
     valid_from = fields.Date(string="Validity Start", default=fields.Date.today())
@@ -251,6 +257,13 @@ class HrIndividualSkillMixin(models.AbstractModel):
     def _compute_display_name(self):
         for individual_skill in self:
             individual_skill.display_name = f"{individual_skill.skill_id.name}: {individual_skill.skill_level_id.name}"
+
+    @api.depends('skill_id', 'skill_level_id')
+    def _compute_skill_proficiency_id(self):
+        for record in self:
+            record.skill_proficiency_id = self.env['hr.skill.proficiency']._get_or_create(
+                record.skill_id.id, record.skill_level_id.id,
+            )
 
     @api.onchange('valid_to', 'valid_from')
     def _onchange_valid_date(self):
