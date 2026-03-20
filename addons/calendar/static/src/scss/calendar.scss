@@ -25,6 +25,11 @@
     }
 }
 
+.o_field_calendar_event_notes_html .note-editable {
+    border: 0;
+    padding-left: 0 !important;
+}
+
 .o_field_many2manyattendeeexpandable .o_field_tags {
     flex-direction: column;
 
