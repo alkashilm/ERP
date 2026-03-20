@@ -49,10 +49,22 @@ export class WorkEntryCalendarModel extends CalendarModel {
             }
         );
         if (userFavoritesWorkEntriesIds.length) {
+            const typeIds = userFavoritesWorkEntriesIds
+                .map((r) => r.work_entry_type_id?.[0])
+                .filter(Boolean);
+            const uniqueTypeIds = [...new Set(typeIds)];
             this.userFavoritesWorkEntries = await this.orm.read(
                 "hr.work.entry.type",
+<<<<<<< 92b1a6e82fbb63ba01d567fefc0761ddf0a1c539
                 userFavoritesWorkEntriesIds.map((r) => r.work_entry_type_id?.[0]).filter(Boolean),
                 ["display_name", "display_code", "color", "shortcut_behavior"]
+||||||| e49536031f61b90212eb6f0d1a8a3e15927e723d
+                userFavoritesWorkEntriesIds.map((r) => r.work_entry_type_id?.[0]).filter(Boolean),
+                ["display_name", "display_code", "color"]
+=======
+                uniqueTypeIds,
+                ["display_name", "display_code", "color"]
+>>>>>>> 4d367de57cf12e45ecdd078034607e9aadc478df
             );
             this.userFavoritesWorkEntries = this.userFavoritesWorkEntries.sort((a, b) =>
                 a.display_code
