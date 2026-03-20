@@ -13,9 +13,9 @@ import { EditorCommit } from "@html_editor/utils/commit";
 /**
  * @typedef { string } NodeId
  *
- * @typedef {Object} Tree
- * @property {Node} node
- * @property {Tree[]} children
+ * @typedef { Object } Tree
+ * @property { Node } node
+ * @property { Tree[] } children
  *
  * @typedef { Object } SerializedNode
  * @property { number } nodeType
@@ -59,13 +59,13 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * each mutation type, omitting all properties that are always `null` for the
  * given type of mutation.
  *
- * @template {"attributes" | "characterData" | "childList"} T
- * @typedef {Extract<|
+ * @template { "attributes" | "characterData" | "childList" } T
+ * @typedef { Extract<|
  *    (Pick<MutationRecord, "target" | "attributeName" | "attributeNamespace" | "oldValue"> & { type: "attributes" })
  *  | (Pick<MutationRecord, "target" | "oldValue"> & { type: "characterData" })
  *  | (Pick<MutationRecord, "target" | "addedNodes" | "removedNodes" | "previousSibling" | "nextSibling"> & { type: "childList" }),
- * { type: T }>
- * } NativeMutation
+ * { type: T }
+ * > } NativeMutation
  */
 /**
  * Editor Mutations
@@ -74,15 +74,15 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * Expanded mutation object, with extra information that is helpful for our
  * purposes in the editor.
  *
- * @template {"attributes" | "classList" | "characterData" | "add" | "remove"} T
- * @typedef {Extract<|
+ * @template { "attributes" | "classList" | "characterData" | "add" | "remove" } T
+ * @typedef { Extract<|
  *    (NativeMutation<"attributes"> | { value: string })
  *  | (Omit<NativeMutation<"attributes">, "attributeName" | "attributeNamespace" | "type"> & { type: "classList", className: string, value: boolean })
  *  | (NativeMutation<"characterData"> | { value: string })
  *  | (Pick<NativeMutation<"childList">, "previousSibling" | "nextSibling"> | { tree: Tree, parent: Node } & { type: "add" })
  *  | (Pick<NativeMutation<"childList">, "previousSibling" | "nextSibling"> | { tree: Tree, parent: Node } & { type: "remove" }),
- * { type: T }>
- * } EditorMutation
+ * { type: T }
+ * > } EditorMutation
  */
 /**
  * Serialized Mutations
@@ -91,8 +91,8 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * Serialized version of `EditorMutation`s for safely passing around the editor
  * without losing references and to allow as JSON payload.
  *
- * @template {"attributes" | "classList" | "characterData" | "add" | "remove"} T
- * @typedef {Extract<|
+ * @template { "attributes" | "classList" | "characterData" | "add" | "remove" } T
+ * @typedef { Extract<|
  *     (Omit<EditorMutation<"attributes">, "target"> & { nodeId: NodeId })
  *   | (Omit<EditorMutation<"classList">, "target"> & { nodeId: NodeId })
  *   | (Omit<EditorMutation<"characterData">, "target"> & { nodeId: NodeId })
@@ -100,7 +100,7 @@ import { EditorCommit } from "@html_editor/utils/commit";
  *   | (Omit<EditorMutation<"add">, "target" | "previousSibling" | "nextSibling" | "tree" | "parent"> & { nodeId: NodeId, previousNodeId: NodeId, nextNodeId: NodeId, serializedNode: SerializedNode, parentNodeId: NodeId })
  *   | (Omit<EditorMutation<"remove">, "target" | "previousSibling" | "nextSibling" | "tree" | "parent"> & { nodeId: NodeId, previousNodeId: NodeId, nextNodeId: NodeId, serializedNode: SerializedNode, parentNodeId: NodeId }),
  *   { type: T }
- * >} SerializedMutation
+ * > } SerializedMutation
  */
 
 /**
@@ -139,7 +139,7 @@ import { EditorCommit } from "@html_editor/utils/commit";
  */
 
 /**
- * @typedef {((
+ * @typedef { ((
  *    arg: {
  *      nodeId: NodeId,
  *      attributeName: string,
@@ -148,17 +148,17 @@ import { EditorCommit } from "@html_editor/utils/commit";
  *      reverse: boolean,
  *    },
  *    options: { ensureNewMutations: boolean }
- *  ) => arg)[]} attribute_change_processors
- * @typedef {((root: HTMLElement) => void)[]} on_content_updated_handlers
- * @typedef {((record: EditorMutation<any>[]) => void)[]} on_attribute_changed_handlers
- * @typedef {((record: EditorMutation<any>[], currentOperation: CommitType) => void)[]} on_new_records_handled_handlers
- * @typedef {(() => void)[]} on_savepoint_restored_handlers
- * @typedef {((node: Node, childTreesToSerialize: Tree[]) => Tree[])[]} serializable_descendants_processors
- * @typedef {((type: EditorCommitType) => void)[]} on_will_commit_handlers
- * @typedef {((records: NativeMutation<any>[]) => void)[]} on_will_filter_mutation_record_handlers
- * @typedef {((commit: Commit) => Commit)[]} editor_commit_processors
- * @typedef {((record: NativeMutation<any>) => boolean | undefined)[]} is_mutation_savable_predicates
- * @typedef {((record: EditorMutation<"classList">) => boolean | undefined)[]} is_classlist_mutation_savable_predicates
+ *  ) => arg)[] } attribute_change_processors
+ * @typedef { ((root: HTMLElement) => void)[] } on_content_updated_handlers
+ * @typedef { ((record: EditorMutation<any>[]) => void)[] } on_attribute_changed_handlers
+ * @typedef { ((record: EditorMutation<any>[], currentOperation: CommitType) => void)[] } on_new_records_handled_handlers
+ * @typedef { (() => void)[] } on_savepoint_restored_handlers
+ * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
+ * @typedef { ((type: EditorCommitType) => void)[] } on_will_commit_handlers
+ * @typedef { ((records: NativeMutation<any>[]) => void)[] } on_will_filter_mutation_record_handlers
+ * @typedef { ((commit: Commit) => Commit)[] } editor_commit_processors
+ * @typedef { ((record: NativeMutation<any>) => boolean | undefined)[] } is_mutation_savable_predicates
+ * @typedef { ((record: EditorMutation<"classList">) => boolean | undefined)[] } is_classlist_mutation_savable_predicates
  */
 export class DomMutationPlugin extends Plugin {
     static id = "domMutation";
@@ -348,7 +348,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<any> | EditorMutation<any>[]} records
+     * @param { EditorMutation<any> | EditorMutation<any>[] } records
      */
     stage(records) {
         records = Array.isArray(records) ? records : [records];
@@ -407,8 +407,8 @@ export class DomMutationPlugin extends Plugin {
      * have individual records for each class change, each added node and each
      * removed nodes, and assign an ID to any added node.
      *
-     * @param {NativeMutation<any>[]} mutations
-     * @returns {EditorMutation<any>[]}
+     * @param { NativeMutation<any>[] } mutations
+     * @returns { EditorMutation<any>[] }
      */
     processNativeMutations(mutations) {
         this.trigger("on_will_filter_mutation_record_handlers", mutations);
@@ -501,13 +501,13 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {NativeMutation<any>[]} mutations
-     * @returns {WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }>}
+     * @param { NativeMutation<any>[] } mutations
+     * @returns { WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }> }
      */
     createChildListToTreesMap(mutations) {
         /** @type { WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }> } */
         const childListToTreesMap = new WeakMap();
-        /** @type {WeakMap<Node, Node[]>} */
+        /** @type { WeakMap<Node, Node[]> } */
         const childListSnapshot = new WeakMap();
         /**
          * @param {Node} node
@@ -540,7 +540,7 @@ export class DomMutationPlugin extends Plugin {
                 : [];
             return [...previousSiblingNodes, ...removedNodes, ...nextSiblingNodes];
         };
-        mutations.toReversed().forEach((/** @type {NativeMutation<any>} */ record) => {
+        mutations.toReversed().forEach((/** @type { NativeMutation<any> } */ record) => {
             // ChildList mutation records do not contain information about
             // the descendants of the added/removed nodes at the time of the
             // mutation. Add information about the added/removed trees to
@@ -560,8 +560,11 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {NativeMutation<"attributes">} mutation
-     * @returns {EditorMutation<"attributes"> | EditorMutation<"classList">[] | false}
+     * @param { NativeMutation<"attributes"> } mutation
+     * @returns { |
+     *        EditorMutation<"attributes">
+     *      | EditorMutation<"classList">[]
+     *      | false }
      */
     processAttributesMutation(mutation) {
         if (
@@ -582,7 +585,7 @@ export class DomMutationPlugin extends Plugin {
             );
         } else {
             const processedMutation = this.updateOldValue(
-                /** @type {EditorMutation<"attributes">} */ {
+                /** @type { EditorMutation<"attributes"> } */ {
                     ...pick(mutation, "type", "target", "attributeName", "oldValue"),
                     value: mutation.target.getAttribute(mutation.attributeName),
                 }
@@ -599,8 +602,8 @@ export class DomMutationPlugin extends Plugin {
      * Break down a class attribute mutation into individual class
      * addition/removal records for more precise history tracking.
      *
-     * @param {NativeMutation<"attributes">} mutation
-     * @returns {EditorMutation<"classList">[]}
+     * @param { NativeMutation<"attributes"> } mutation
+     * @returns { EditorMutation<"classList">[] }
      */
     createClassListMutations(mutation) {
         // oldValue can be nullish, or have extra spaces
@@ -609,7 +612,7 @@ export class DomMutationPlugin extends Plugin {
         const addedClasses = classesAfter.difference(classesBefore);
         const removedClasses = classesBefore.difference(classesAfter);
 
-        /** @type {(className: string, isAdded: boolean) => EditorMutation<"classList"> } */
+        /** @type { (className: string, isAdded: boolean) => EditorMutation<"classList"> } */
         const createClassRecord = (className, isAdded) => ({
             type: "classList",
             target: mutation.target,
@@ -635,7 +638,7 @@ export class DomMutationPlugin extends Plugin {
      */
     processCharacterDataMutation(mutation) {
         const processedMutation = this.updateOldValue(
-            /** @type {EditorMutation<"characterData">} */ {
+            /** @type { EditorMutation<"characterData"> } */ {
                 ...pick(mutation, "type", "target", "oldValue"),
                 value: mutation.target.textContent,
             }
@@ -645,9 +648,9 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {NativeMutation<"childList">} mutation
-     * @param {WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }>} childListToTrees
-     * @returns {(EditorMutation<"add"> | EditorMutation<"remove">)[] | false}
+     * @param { NativeMutation<"childList"> } mutation
+     * @param { WeakMap<NativeMutation<"childList">, { added: Tree[], removed: Tree[] }> } childListToTrees
+     * @returns { EditorMutation<"add" | "remove">[] | false }
      */
     processChildListMutation(mutation, childListToTrees) {
         if (!this.nodeMap.hasNode(mutation.target)) {
@@ -714,8 +717,8 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<any>[]} records
-     * @returns {SerializedMutation<any>[]}
+     * @param { EditorMutation<any>[] } records
+     * @returns { SerializedMutation<any>[] }
      */
     serializeEditorMutations(records) {
         return records.flatMap((record) => {
@@ -756,8 +759,8 @@ export class DomMutationPlugin extends Plugin {
     /**
      * Set a key/value pair in the data of the next commit.
      *
-     * @param {string} key
-     * @param {any} value
+     * @param { string } key
+     * @param { any } value
      */
     updateExternal(key, value) {
         this.currentChanges.updateExternal(key, value);
@@ -777,8 +780,8 @@ export class DomMutationPlugin extends Plugin {
     // DOM Map
 
     /**
-     * @param {NodeId} id
-     * @returns {Node | undefined}
+     * @param { NodeId } id
+     * @returns { Node | undefined }
      */
     getNodeById(id) {
         return this.nodeMap.getNode(id);
@@ -827,15 +830,15 @@ export class DomMutationPlugin extends Plugin {
      * Serialize a node and its children.
      *
      * @param { Node } node
-     * @returns {SerializedNode|null}
+     * @returns { SerializedNode | null }
      */
     serializeNode(node) {
         return this.serializeTree(nodeToTree(node));
     }
 
     /**
-     * @param {Tree} tree
-     * @returns {SerializedNode|null}
+     * @param { Tree } tree
+     * @returns { SerializedNode | null }
      */
     serializeTree(tree) {
         const node = tree.node;
@@ -965,7 +968,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @returns {EditorCommit<DomMutationCommitData>}
+     * @returns { EditorCommit<DomMutationCommitData> }
      */
     createCommit(type = "original", metadata = {}) {
         this.currentChanges.updateSelectionAfter(
@@ -983,7 +986,7 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * @param { CommitType } [type = "original"]
-     * @returns {EditorCommit<DomMutationCommitData>}
+     * @returns { EditorCommit<DomMutationCommitData> }
      */
     createSnapshotCommit(type = "original") {
         const authorTimestamp = this.currentChanges.authorTimestamp || Date.now();
@@ -1042,7 +1045,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<any>[]} mutations
+     * @param { EditorMutation<any>[] } mutations
      */
     revertMutations(mutations, { ensureNewMutations = false } = {}) {
         const revertedMutations = mutations.map((mutation) => {
@@ -1065,7 +1068,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<any>[]} mutations
+     * @param { EditorMutation<any>[] } mutations
      * @param { Object } options
      * @param { boolean } options.ensureNewMutations whether to ensure new
      *        mutations are generated when applying the mutations
@@ -1139,7 +1142,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<"add">} mutation
+     * @param { EditorMutation<"add"> } mutation
      */
     applyAddMutation(mutation) {
         const { nodeId, serializedNode, parentNodeId, nextNodeId, previousNodeId } = mutation;
@@ -1177,7 +1180,7 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @param {EditorMutation<"remove">} mutation
+     * @param { EditorMutation<"remove"> } mutation
      */
     applyRemoveMutation(mutation) {
         const parent = this.getNodeById(mutation.parentNodeId);
@@ -1287,7 +1290,7 @@ export class DomMutationPlugin extends Plugin {
      * /!\ Do not re-introduce nodes that had been already added to the DOM in
      * a commit. @see isObservedNode
      *
-     * @param {Function} callback
+     * @param { Function } callback
      */
     ignoreDOMMutations(callback) {
         const enableObserver = this.disableObserver();
@@ -1308,8 +1311,8 @@ export class DomMutationPlugin extends Plugin {
      * with {@link ignoreDOMMutations}. Such node will not be flagged as
      * unobserved and history might become inconsistent.
      *
-     * @param {Node} node
-     * @returns {boolean}
+     * @param { Node } node
+     * @returns { boolean }
      */
     isObservedNode(node) {
         return this.nodeMap.hasNode(node);
@@ -1398,7 +1401,7 @@ export class DomMutationPlugin extends Plugin {
      *
      * @see updateOldValue
      *
-     * @param {NativeMutation<"attributes"|"characterData">} record
+     * @param { NativeMutation<"attributes"|"characterData"> } record
      */
     storeOldValue(record) {
         /** @type {(NativeMutation<"attributes"|"characterData">|EditorMutation<"classList">)[]} */
@@ -1418,8 +1421,8 @@ export class DomMutationPlugin extends Plugin {
     }
 
     /**
-     * @template {"attributes" | "characterData"} T
-     * @param {|
+     * @template { "attributes" | "characterData" } T
+     * @param { |
      *        NativeMutation<T>
      *      | EditorMutation<T | "childList">
      * } record
@@ -1462,9 +1465,9 @@ export class DomMutationPlugin extends Plugin {
      * attribute/class of the same element, which would create incorrect
      * history mutations.
      *
-     * @template {"attributes" | "characterData" | "childList"} T
-     * @param {EditorMutation<T>} record
-     * @returns {EditorMutation<T>}
+     * @template { "attributes" | "characterData" | "childList" } T
+     * @param { EditorMutation<T>} record
+     * @returns { EditorMutation<T> }
      */
     updateOldValue(record) {
         const { stateMap, key } = this.getObservedStateStorage(record);
@@ -1550,8 +1553,8 @@ export class DomMutationPlugin extends Plugin {
      * are maintained. This will add a new "restore" commit and set the reverted
      * commits's state to "discarded".
      *
-     * @param {Commit} commit
-     * @returns {CommitData | undefined}
+     * @param { Commit } commit
+     * @returns { CommitData | undefined }
      */
     restoreToCommit(commit) {
         this.discardDraft();
@@ -1596,7 +1599,7 @@ export class DomMutationPlugin extends Plugin {
     /**
      * Returns a function that can be later called to revert history to the
      * current state.
-     * @returns {Function}
+     * @returns { Function }
      */
     makeSavePoint() {
         this.flush();
@@ -1647,8 +1650,8 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * Creates a set of functions to preview, apply, and revert an operation.
-     * @param {Function} operation
-     * @returns {PreviewableOperation}
+     * @param { Function } operation
+     * @returns { PreviewableOperation }
      */
     makePreviewableOperation(operation) {
         let revertOperation = () => {};
@@ -1685,8 +1688,8 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * Creates a set of functions to preview, apply, and revert an async operation.
-     * @param {Function} operation
-     * @returns {PreviewableOperation}
+     * @param { Function } operation
+     * @returns { PreviewableOperation }
      */
     makePreviewableAsyncOperation(operation) {
         let revertOperation = async () => {};
@@ -1750,8 +1753,8 @@ export class DomMutationPlugin extends Plugin {
 
     /**
      * Returns the deepest common ancestor element of the given mutations.
-     * @param {(EditorMutation<any>)[]} mutations - The array of mutations.
-     * @returns {HTMLElement|null} - The common ancestor element.
+     * @param { (EditorMutation<any>)[] } mutations - The array of mutations.
+     * @returns { HTMLElement | null } - The common ancestor element.
      */
     getMutationsRoot(mutations) {
         const nodes = mutations
@@ -1828,7 +1831,7 @@ class CurrentChanges {
     }
 
     /**
-     * @param  {...EditorMutation<any>} mutations
+     * @param  { ...EditorMutation<any> } mutations
      */
     addMutations(...mutations) {
         this._mutations.push(...mutations);
@@ -1839,21 +1842,21 @@ class CurrentChanges {
     }
 
     /**
-     * @param {NodeId} nodeId
+     * @param { NodeId } nodeId
      */
     updateActiveElement(nodeId) {
         this._activeElementId = nodeId;
     }
 
     /**
-     * @param {SerializedSelection} serializedSelection
+     * @param { SerializedSelection } serializedSelection
      */
     updateSelection(serializedSelection) {
         this._selection = serializedSelection;
     }
 
     /**
-     * @param {SerializedSelection} serializedSelection
+     * @param { SerializedSelection } serializedSelection
      */
     updateSelectionAfter(serializedSelection) {
         this._selectionAfter = serializedSelection;
@@ -1862,8 +1865,8 @@ class CurrentChanges {
     /**
      * Set a key/value pair in the external data.
      *
-     * @param {string} key
-     * @param {any} value
+     * @param { string } key
+     * @param { any } value
      */
     updateExternal(key, value) {
         this._external[key] = value;
