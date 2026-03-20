@@ -23,7 +23,15 @@ registry.category("web_tour.tours").add("test_catalog_vendor_uom", {
         },
         ...productCatalog.checkProductPrice("Crab Juice", "$ 2.50"),
         // Add 6 units and check the price is correctly updated.
-        ...productCatalog.addProduct("Crab Juice"),
+        {
+            // Wait for the section to be selected and then add the product
+            trigger: `.o_kanban_record:contains("Crab Juice") button:has(.fa-plus,.fa-shopping-cart)`,
+            run: function (actions) {
+                setTimeout(() => {
+                    actions.click(this.anchor);
+                }, 1000);
+            },
+        },
         ...productCatalog.checkProductUoM("Crab Juice", "Units"),
         ...productCatalog.addProduct("Crab Juice"),
         ...productCatalog.addProduct("Crab Juice"),
