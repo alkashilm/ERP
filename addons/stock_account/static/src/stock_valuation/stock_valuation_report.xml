@@ -43,9 +43,20 @@
         <StockValuationReportLine
             label.translate="Initial Balance"
             level="0"
+<<<<<<< d2db41a2031d87510f72c3f5d6cbe963dbfaf6da
             onClickMethod.bind="this.openAccountMoves"
             sublines="this.data.initial_balance.lines"
             value="this.data.initial_balance.value"/>
+||||||| 9dfd673465e4a3326a6caa64c8d61fe7319cbc44
+            onClickMethod.bind="openAccountMoves"
+            sublines="data.initial_balance.lines"
+            value="data.initial_balance.value"/>
+=======
+            onClickMethod="data.initial_balance.lines.length ? openAccountMoves.bind(this) : undefined"
+            sublines="data.initial_balance.lines"
+            value="data.initial_balance.value"
+        />
+>>>>>>> 3cae78f245e60dc2862c559531efa6f634e6290c
         <t t-call="stock_account.StockValuationReport.EmptyLine"/>
     </t>
 
@@ -63,9 +74,19 @@
         <StockValuationReportLine
             label.translate="Ending Stock"
             level="0"
+<<<<<<< d2db41a2031d87510f72c3f5d6cbe963dbfaf6da
             onClickMethod.bind="this.openStockReport"
             sublines="this.data.ending_stock.lines"
             value="this.data.ending_stock.value"/>
+||||||| 9dfd673465e4a3326a6caa64c8d61fe7319cbc44
+            onClickMethod.bind="openStockReport"
+            sublines="data.ending_stock.lines"
+            value="data.ending_stock.value"/>
+=======
+            onClickMethod="data.ending_stock.lines.length ? openStockReport.bind(this) : undefined"
+            sublines="data.ending_stock.lines"
+            value="data.ending_stock.value"/>
+>>>>>>> 3cae78f245e60dc2862c559531efa6f634e6290c
         <t t-call="stock_account.StockValuationReport.EmptyLine"/>
     </t>
 
