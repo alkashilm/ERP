@@ -2,8 +2,8 @@ import { useChildSubEnv } from "@web/owl2/utils";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { X2ManyField, x2ManyField } from "@web/views/fields/x2many/x2many_field";
-import { getVideoUrl } from "@html_editor/utils/url";
 import { CustomMediaDialog } from "./custom_media_dialog";
+// import { createDataURL } from "@html_editor/utils/image_processing";
 
 export class X2ManyMediaViewer extends X2ManyField {
     static template = "html_editor.X2ManyMediaViewer";
@@ -33,11 +33,28 @@ export class X2ManyMediaViewer extends X2ManyField {
         });
     }
 
-    onVideoSave(videoInfo) {
-        const url = getVideoUrl(videoInfo[0].platform, videoInfo[0].videoId, videoInfo[0].params);
+    onVideoSave(videosInfo) {
         const videoList = this.props.record.data[this.props.name];
-        videoList.addNewRecord({ position: "bottom" }).then((record) => {
-            record.update({ name: videoInfo[0].platform + " - [Video]", video_url: url.href });
+        videoList.addNewRecord({ position: "bottom" }).then(async (record) => {
+            const videoInfo = videosInfo[0];
+            let thumbnailImage = null;
+            if (videoInfo?.thumbnailUrl) {
+                const blob = await fetch(videoInfo.thumbnailUrl).then((res) => res.blob());
+                // .then((data) => {
+                //     console.warn("data", data);
+                //     return data;
+                //     });
+                console.log("blob type", blob?.type);
+                // console.log("blob", blob, blob.type);
+                thumbnailImage = new File([blob], "video-thumbnail", { type: blob.type });
+                // thumbnailImage = await createDataURL(blob); // base64
+            }
+
+            record.update({
+                name: videoInfo.platform + " - [Video]",
+                video_url: videoInfo.embedUrl,
+                image_1920: thumbnailImage,
+            });
         });
     }
 
@@ -161,6 +178,7 @@ export class X2ManyMediaViewer extends X2ManyField {
 export const x2ManyMediaViewer = {
     ...x2ManyField,
     component: X2ManyMediaViewer,
+    relatedFields: () => [{ name: "name" }, { name: "image_1920" }, { name: "video_url" }],
     extractProps: (
         { attrs, relatedFields, viewMode, views, widget, options, string },
         dynamicInfo
