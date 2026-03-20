@@ -47,15 +47,14 @@
                         </div>
                     </span>
 
-                    <h2>How many leads would you like?</h2>
-
                     <group name="requests">
-                        <group>
-                            <div  class="o_row py-3">
+                        <div class="oe_title">
+                            <label for="lead_number" string="I want to order" invisible="state != 'draft'"/>
+                            <h1>
                                 <field name="lead_number" readonly="state == 'done'" nolabel="1" class="oe_inline pe-2 o_input_3ch o_field_highlight"/>
-                                <field name="search_type" widget="selection" readonly="state == 'done'" nolabel="1" class="oe_inline o_field_highlight"/>
-                            </div>
-                        </group>
+                                <span class="fw-normal o_stat_text o_translate_inline">Leads</span>
+                            </h1>
+                        </div>
                     </group>
 
                     <group>
@@ -86,20 +85,6 @@
                         </group>
                     </group>
 
-                    <group name="contacts" invisible="search_type != 'people'">
-                        <div colspan="2" class="py-3">
-                             <field name="contact_number" readonly="state == 'done'" required="search_type == 'people'" nolabel="1" class="oe_inline pe-2 col-md-1 o_input_2ch"/>
-                             <span class="col-md-6">Extra contacts per Company</span>
-                        </div>
-                    </group>
-                    <group invisible="search_type != 'people'">
-                        <group>
-                            <field name="contact_filter_type" widget="radio" readonly="state == 'done'" options="{'horizontal': true}"/>
-                            <field name="preferred_role_id" options="{'no_create_edit': True, 'no_quick_create': True, 'no_open': True}" invisible="contact_filter_type != 'role'" readonly="state == 'done'" required="search_type == 'people' and contact_filter_type == 'role'"/>
-                            <field name="role_ids" widget="many2many_tags" options="{'color_field': 'color', 'on_tag_click': 'edit_color', 'no_create_edit': True, 'no_quick_create': True}" invisible="not preferred_role_id or contact_filter_type != 'role'" readonly="state == 'done'"/>
-                            <field name="seniority_id" options="{'no_create_edit': True, 'no_quick_create': True, 'no_open': True}" invisible="contact_filter_type != 'seniority'" readonly="state == 'done'" required="search_type == 'people' and contact_filter_type == 'seniority'"/>
-                        </group>
-                    </group>
                     <footer>
                         <button string="Generate Leads" name="action_submit" type="object" default_focus="1" class="btn-primary" invisible="not context.get('is_modal')" data-hotkey="q"/>
                         <button class="btn-secondary" special="cancel" data-hotkey="x" invisible="not context.get('is_modal')"/>
