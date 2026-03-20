@@ -1134,3 +1134,37 @@ class TestAccountMoveSend(TestAccountMoveSendCommon):
         self.assertTrue(pdf_report)
         invoice.invoice_pdf_report_id.unlink()
         self.assertTrue(invoice.is_move_sent)
+
+    def test_invoice_line_name_uses_invoice_partner_language(self):
+        self.env['res.lang']._activate_lang('fr_FR')
+
+        self.partner_a.lang = 'en_US'
+
+        invoice_contact = self.env['res.partner'].create({
+            'name': 'Invoice Contact',
+            'type': 'invoice',
+            'parent_id': self.partner_a.id,
+            'lang': 'fr_FR',
+        })
+
+        product = self.env['product.product'].create({
+            'name': 'product_1',
+        })
+        product.update_field_translations('description_sale', {
+            'en_US': 'Water Bottle',
+            'fr_FR': 'Bouteille d\'eau',
+        })
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': invoice_contact.id,
+            'invoice_line_ids': [Command.create({
+                'product_id': product.id,
+                'quantity': 1,
+                'price_unit': 10,
+            })],
+        })
+
+        line = invoice.invoice_line_ids.filtered(lambda l: l.product_id == product)[:1]
+        clean_name = '\n'.join(part for part in line.name.split('\n') if part.strip() != 'product_1')
+        self.assertEqual(clean_name, "Bouteille d'eau")
