@@ -171,6 +171,12 @@
                        decoration-bf="1"
                        decoration-info="invoice_status == 'to invoice'"
                        optional="show"/>
+                <field
+                    name="amount_invoiced"
+                    sum="Already Invoiced"
+                    widget="monetary"
+                    optional="hide"
+                />
                 <field name="tag_ids"
                       widget="many2many_tags"
                       options="{'color_field': 'color', 'on_tag_click': 'edit_color'}"

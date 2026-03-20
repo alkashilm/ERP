@@ -339,9 +339,11 @@ class SaleOrder(models.Model):
         string="Total", store=True, compute="_compute_amounts", tracking=4
     )
     amount_to_invoice = fields.Monetary(
-        string="Un-invoiced Balance", compute="_compute_amount_to_invoice"
+        string="Un-invoiced Balance", compute="_compute_amount_to_invoice", store=True
     )
-    amount_invoiced = fields.Monetary(string="Already invoiced", compute="_compute_amount_invoiced")
+    amount_invoiced = fields.Monetary(
+        string="Already invoiced", compute="_compute_amount_invoiced", store=True
+    )
 
     invoice_count = fields.Integer(string="Invoice Count", compute="_get_invoiced")
     invoice_ids = fields.Many2many(
