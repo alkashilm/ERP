@@ -121,6 +121,7 @@ class WebsiteHTMLTextProcessor(models.AbstractModel):
         text_generation_target_lang = self.env.context['html_text_generation_target_lang']
         text_must_be_translated_for_openai = self.env.context['html_text_must_be_translated_for_openai']
         terms = []
+
         xml_translate(terms.append, snippet)
         placeholders = []
         updated_processor = self
@@ -214,6 +215,7 @@ class WebsiteHTMLTextProcessor(models.AbstractModel):
         else:
             updated_processor = self
             render = snippet_html
+
         render = xml_translate(lambda html_string: updated_processor._format_replacement(html_string, generated_content), render)
         el = html.fromstring(render)
         return el

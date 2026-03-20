@@ -79,7 +79,9 @@ TRANSLATED_ATTRS = {
     'value_label', 'data-tooltip', 'label', 'confirm-label', 'cancel-label', 'confirm-title',
 }
 
-TRANSLATED_ATTRS.update({f't-attf-{attr}' for attr in TRANSLATED_ATTRS})
+TRANSLATED_ATTRS.update(
+    {f't-attf-{attr}' for attr in TRANSLATED_ATTRS},
+)
 
 # {column value of "ir_model_fields"."translate": orm field.translate}
 FIELD_TRANSLATE = {
