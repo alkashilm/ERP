@@ -2,15 +2,79 @@
 
 import logging
 
+from psycopg2.extras import Json
+
 from odoo import api, fields, models, modules, tools
 from odoo.api import SUPERUSER_ID
-from odoo.exceptions import ValidationError, UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
-from odoo.tools import BinaryBytes, file_open, html2plaintext, ormcache
+from odoo.tools import SQL, BinaryBytes, file_open, html2plaintext, ormcache
 from odoo.tools.image import image_process
 from odoo.tools.sql import table_columns
 
 _logger = logging.getLogger(__name__)
+
+
+def company_default_for(fname, target_model, target_fname):
+    """Return the attributes needed to sync a company field with `ir.default` for company dependent fields."""
+    def _compute_from_ir_default(self):
+        model = self.env[target_model]
+        field = model._fields[target_fname]
+        for company in self:
+            default = field.get_company_dependent_fallback(model)
+            if field.type == 'many2one':
+                default = default.exists()
+            company[fname] = default
+
+    def _inverse_to_ir_default(self):
+        SuperIrDefault = self.env['ir.default'].with_user(SUPERUSER_ID)
+        # guard against invalidation
+        company_defaults = {company: self._fields[fname].convert_to_cache(company[fname], company) for company in self}
+        for company in self:
+            SuperIrDefault.set(
+                target_model,
+                target_fname,
+                company_defaults[company],
+                company_id=company.id,
+            )
+
+    def _compute_sql_ir_default(self, table):
+        SuperIrDefault = self.env['ir.default'].with_user(SUPERUSER_ID)
+        model = self.env[target_model]
+        field = model._fields[target_fname]
+        default_sql = SQL(
+            "(%s::jsonb ->> %s::text)::%s",
+            Json({
+                company_id: field.convert_to_column(
+                    field.convert_to_write(
+                        SuperIrDefault.with_company(company_id)._get_model_defaults(target_model).get(target_fname),
+                        model,
+                    ),
+                    model,
+                )
+                for company_id in self.env['res.company'].sudo()._cached_data()['id']
+            }),
+            table.id,
+            field.sql_column_type,
+        )
+        if field.type == 'many2one':
+            related_alias = table._make_alias(fname)
+            table._query.add_join(
+                kind='LEFT JOIN',
+                alias=related_alias,
+                table=self.env[field.comodel_name]._table,
+                condition=SQL("%s = %s", default_sql, related_alias.id),
+            )
+            return related_alias.id
+        return default_sql
+
+    return {
+        'company_default_for': (fname, target_model, target_fname),
+        'compute': _compute_from_ir_default,
+        'inverse': _inverse_to_ir_default,
+        'compute_sql': _compute_sql_ir_default,
+        'compute_sudo': True,
+    }
 
 
 class ResCompany(models.CachedModel):
@@ -99,9 +163,11 @@ class ResCompany(models.CachedModel):
             paperformat_euro = self.env.ref('base.paperformat_euro', False)
             if paperformat_euro:
                 company.write({'paperformat_id': paperformat_euro.id})
-        sup = super()
-        if hasattr(sup, 'init'):
-            sup.init()
+        if any(hasattr(f, 'company_default_for') for f in self._fields.values()):
+            def init_company_defaults(env):
+                env['res.company'].with_context(active_test=False).search([])._init_company_defaults()
+            self.pool.post_init(init_company_defaults, self.env)
+        super().init()
 
     def _get_company_root_delegated_field_names(self):
         """Get the set of fields delegated to the root company.
@@ -328,6 +394,7 @@ class ResCompany(models.CachedModel):
         if companies_needs_l10n:
             companies_needs_l10n.install_l10n_modules()
 
+        companies._init_company_defaults()
         return companies
 
     def write(self, vals):
@@ -476,6 +543,20 @@ class ResCompany(models.CachedModel):
                 'company_ids': [(6, 0, [self.id])],
             })
 
-    @ormcache()
-    def _get_company_partner_ids(self):
-        return tuple(self.env['res.company'].sudo().with_context(active_test=False).search([]).partner_id.ids)
+    def _valid_field_parameter(self, field, name):
+        if name == 'company_default_for':
+            assert field.name == field.company_default_for[0], f"{field.company_default_for[0]} is not {field.name}"
+            return True
+        return super()._valid_field_parameter(field, name)
+
+    def _init_company_defaults(self):
+        """Write ir.default entries for company_default_for fields that declare a default."""
+        SuperIrDefault = self.env['ir.default'].with_user(SUPERUSER_ID)
+        for fname, field in self._fields.items():
+            if not hasattr(field, 'company_default_for') or not field.default:
+                continue
+            _fname, target_model, target_fname = field.company_default_for
+            for company in self:
+                existing = SuperIrDefault.with_company(company)._get_model_defaults(target_model).get(target_fname)
+                if existing is None:
+                    SuperIrDefault.set(target_model, target_fname, field.default(company), company_id=company.id)
