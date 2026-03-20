@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, fields, models, _
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -50,12 +50,33 @@ class HrWorkEntryType(models.Model):
 
     @api.constrains('code', 'country_id')
     def _check_code_unicity(self):
-        similar_work_entry_types_by_code = self.search([
+        # check if self does not already contain duplicates
+        grouped_duplicates = self.grouped(lambda wt: (wt.code, wt.country_id))
+        for code, country_id in grouped_duplicates:
+            if len(grouped_duplicates[code, country_id]) > 1:
+                raise UserError(self.env._(
+                    "You cannot create two work entry types of code %(code)s for the same country (%(country)s)",
+                    code=code, country=(country_id.name if country_id else self.env._("All")),
+                ))
+
+        we_types_per_country = self.search([
             ('code', 'in', self.mapped('code')),
             ('country_id', 'in', self.country_id.ids + [False]),
-        ]).grouped('code')
-        for code, similar_work_entry_types in similar_work_entry_types_by_code.items():
-            if len(similar_work_entry_types) == 1:
+        ]).grouped('country_id')
+
+        for we_type in self:
+            duplicates = we_types_per_country[we_type.country_id].filtered_domain([
+                ('id', '!=', we_type.id),
+                ('code', '=', we_type.code),
+            ])
+            if not duplicates:
                 continue
-            if len(similar_work_entry_types) > 2 or (similar_work_entry_types.country_id and len(similar_work_entry_types.country_id.code) != 2):
-                UserError(_("The same code cannot be associated to multiple work entry types for the same company (%s)", code))
+            if we_type.country_id:
+                raise UserError(self.env._(
+                    "A work entry type of code %(code)s already exists for country %(country)s",
+                    code=we_type.code, country=we_type.country_id.name,
+                ))
+            raise UserError(self.env._(
+                "A work entry type without country of code %s already exists",
+                we_type.code,
+            ))
