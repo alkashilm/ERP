@@ -31,10 +31,10 @@ dc_a_o_rg1415,290,39,OTHER COMPROBANTES A QUE CUMPLEN CON LA R.G. Nº 1415,A,,in
 dc_b_o_rg1415,300,40,OTHER COMPROBANTES B QUE CUMPLAN CON LA R.G. Nº 1415,B,,invoice,OC-B,base.ar,zero
 dc_c_o_rg1415,310,41,OTHER COMPROBANTES C QUE CUMPLAN CON LA R.G. Nº 1415,C,,invoice,OC-C,base.ar,zero
 dc_a_rf,320,50,RECEIPT OF INVOICE UNDER THE CREDIT INVOICE SYSTEM,A,,,,base.ar,not_zero
-dc_m_f,330,51,INVOICES M,M,INVOICE,invoice,FA-M,base.ar,not_zero
-dc_m_nd,340,52,DEBIT MEMOS M,M,DEBIT NOTE,debit_note,ND-M,base.ar,not_zero
-dc_m_nc,350,53,CREDIT NOTES M,M,CREDIT NOTE,credit_note,NC-M,base.ar,not_zero
-dc_m_r,360,54,RECEIPTS M,M,RECEIPT,invoice,RE-M,base.ar,not_zero
+dc_m_f,330,51,"INVOICES A WITH LEGEND ""OPERATION SUBJECT TO WITHHOLDING""",A,INVOICE,invoice,FA-A,base.ar,not_zero
+dc_m_nd,340,52,"DEBIT NOTES A WITH LEGEND ""OPERATION SUBJECT TO WITHHOLDING""",A,DEBIT NOTE,debit_note,ND-A,base.ar,not_zero
+dc_m_nc,350,53,"CREDIT NOTES A WITH LEGEND ""OPERATION SUBJECT TO WITHHOLDING""",A,CREDIT NOTE,credit_note,NC-A,base.ar,not_zero
+dc_m_r,360,54,"RECEIPTS A WITH LEGEND ""OPERATION SUBJECT TO WITHHOLDING""",A,RECEIPT,invoice,RE-A,base.ar,not_zero
 dc_m_nvc,370,55,CASH SALES NOTES M,M,,invoice,NVC-M,base.ar,not_zero
 dc_m_rg1415,380,56,"VOUCHERS M OF ANNEX I, SECTION A, INC. F), G.R. NO. 1415",M,,invoice,CA-M,base.ar,not_zero
 dc_m_o_rg1415,390,57,OTHER COMPROBANTES M QUE CUMPLAN CON LA R.G. Nº 1415,M,,invoice,OC-M,base.ar,not_zero
