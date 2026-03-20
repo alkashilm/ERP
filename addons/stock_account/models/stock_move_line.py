@@ -34,6 +34,11 @@ class StockMoveLine(models.Model):
         new_lot = False
         if 'lot_id' in vals:
             new_lot = vals.get('lot_id')
+            if not new_lot:
+                for move_line in self:
+                    if move_line.product_id.lot_valuated:
+                        raise UserError(_('Product %(product)s is valuated by lot: an explicit Lot/Serial number is required'),
+                            product=move_line.product_id.display_name)
         if 'quant_id' in vals:
             new_quant = vals.get('quant_id')
             new_lot = self.env['stock.quant'].browse(new_quant).lot_id.id
