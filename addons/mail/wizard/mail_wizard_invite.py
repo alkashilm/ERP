@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from lxml import etree
-from lxml.html import builder as html
 from markupsafe import Markup
 
-from odoo import _, api, fields, models
+from odoo import _, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.mail import append_content_to_html
 
 
 class Invite(models.TransientModel):
@@ -33,8 +32,13 @@ class Invite(models.TransientModel):
         return {'type': 'ir.actions.act_window_close'}
 
     def _prepare_message_values(self, document, model_name):
+        body = self.env._("%(name)s (%(email)s) added you as a follower of this %(model)s.") % {
+            "name": self.env.user.name,
+            "email": self.env.user.email,
+            "model": model_name,
+        }
         return {
-            'body': self.message or "",
+            'body': append_content_to_html(Markup("<div>%s</div>") % body, self.message or "", plaintext=False),
             'email_add_signature': False,
             'email_from': self.env.user.email_formatted,
             'email_layout_xmlid': "mail.mail_notification_invite",
