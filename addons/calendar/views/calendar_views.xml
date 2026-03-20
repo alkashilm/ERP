@@ -104,7 +104,8 @@
         <field name="arch" type="xml">
             <form string="Meetings" class="o_calendar_event_form_view" js_class="calendar_form">
                 <header>
-                    <button name="action_open_composer" class="btn btn-primary" type="object" string="Send email" invisible="not user_can_edit"/>
+                    <button name="action_confirm" class="btn btn-primary" type="object" string="Confirm" invisible="not is_draft"/>
+                    <button name="action_open_composer" class="btn btn-primary" type="object" string="Send email" invisible="is_draft or not user_can_edit"/>
                 </header>
                 <div invisible="not recurrence_id" class="alert alert-info oe_edit_only" role="status">
                     <label for="recurrence_update" class="me-2">Edit recurring event</label>
@@ -117,6 +118,7 @@
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Draft" bg_color="text-bg-500" invisible="not active or not is_draft"/>
                     <field name="active" invisible="1"/>
                     <field name="user_can_edit" invisible="1"/>
                     <field name="invalid_email_partner_ids" invisible="1"/> <!-- this field will be used in
@@ -415,6 +417,7 @@
                 <field name="accepted_count" invisible="1"/>
                 <field name="declined_count" invisible="1"/>
                 <field name="user_can_edit" invisible="1"/>
+                <field name="is_draft" invisible="1"/> <!--Used to change the opacity of the draft events.-->
                 <field name="is_highlighted" invisible="1"/>
                 <field name="privacy" invisible="1"/>
                 <field name="effective_privacy" invisible="1"/>
@@ -462,6 +465,7 @@
                 <filter string="Public" name="public" domain="[('privacy', '=', 'public')]"/>
                 <filter string="Private" name="private" domain="[('privacy', '=', 'private')]"/>
                 <filter string="Only Internal Users" name="confidential" domain="[('privacy', '=', 'confidential')]"/>
+                <filter string="Draft" name="draft" domain="[('is_draft', '=', True)]"/>
                 <separator/>
                 <filter string="Recurrent" name="recurrent" domain="[('recurrency', '=', True)]"/>
                 <separator/>
