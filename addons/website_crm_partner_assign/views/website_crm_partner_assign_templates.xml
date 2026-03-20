@@ -456,11 +456,15 @@
                             <span t-field="lead.medium_id"/>
                         </td>
                     </tr>
+                    <tr>
+                        <td colspan="2" class="ps-0">
+                            <a role="button" title="I'm interested" href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target=".modal_partner_assign_interested">I'm interested</a>
+                            <a role="button" title="I'm not interested" href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target=".modal_partner_assign_desinterested"> I'm not interested</a>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
             <div class='d-flex justify-content-center gap-2 mt-3'>
-                <a role="button" title="I'm interested" href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target=".modal_partner_assign_interested">I'm interested</a>
-                <a role="button" title="I'm not interested" href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target=".modal_partner_assign_desinterested"> I'm not interested</a>
                 <div class="modal fade modal_partner_assign_interested" role="form">
                     <div class="modal-dialog">
                         <form method="POST" class="js_accept_json modal-content js_website_submit_form interested_partner_assign_form">
@@ -649,19 +653,15 @@
                                 </header>
                                 <main class="modal-body" id="sign-dialog">
                                     <div class="mb-3">
-                                        <div class="row align-items-center">
-                                            <div class="col-auto flex-grow-1">
-                                                <div class="input-group">
-                                                    <div class="input-group-text"><span class="text-nowrap" t-out="opportunity.company_currency.symbol"/></div>
-                                                    <input type="text" name="expected_revenue" class="form-control expected_revenue" t-att-value="opportunity.expected_revenue" placeholder="Planned Revenue"/>
-                                                </div>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="input-group">
+                                                <div class="input-group-text"><span class="text-nowrap" t-out="opportunity.company_currency.symbol"/></div>
+                                                <input type="text" name="expected_revenue" class="form-control expected_revenue" t-att-value="opportunity.expected_revenue" placeholder="Planned Revenue"/>
                                             </div>
-                                            <div class="col-auto">at</div>
-                                            <div class="col-auto">
-                                                <div class="input-group">
-                                                    <input type="text" name="probability" class="form-control probability" t-att-value="opportunity.probability" placeholder="Probability"/>
-                                                    <div class="input-group-text">%</div>
-                                                </div>
+                                            <div>at</div>
+                                            <div class="input-group w-auto">
+                                                <input type="text" name="probability" class="form-control probability" t-att-value="opportunity.probability" placeholder="Probability"/>
+                                                <div class="input-group-text">%</div>
                                             </div>
                                         </div>
                                     </div>
