@@ -5,7 +5,14 @@
         <div t-custom-ref="root" position="after">
             <div class="o_arrow_button_wrapper">
                 <button
+<<<<<<< 0ff1919a18f8103a7f460b5cd940ead4673d0e10
                     t-custom-ref="datetime-picker-target-version"
+||||||| 1dcfa9c4628b27c0454f602b88e557b7891273f3
+                    t-ref="datetime-picker-target-version"
+=======
+                    t-if="showAddButton"
+                    t-ref="datetime-picker-target-version"
+>>>>>>> 8de2ceef114a96ddd3bcbf218ed4f201269f3bd2
                     title="New Employee Record"
                     t-on-click="this.onClickDateTimePickerBtn"
                     class="btn btn-primary">
