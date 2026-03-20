@@ -30,6 +30,9 @@ This module allows a customer to give rating.
         "im_livechat.assets_embed_core": [
             "rating/static/src/core/common/**/*",
         ],
+        'im_livechat.embed_assets_unit_tests_setup': [
+            'rating/static/tests/mock_server/**/*',
+        ],
         "mail.assets_public": [
             "rating/static/src/core/common/**/*",
         ],
