@@ -44,6 +44,7 @@ export class DynamicSnippet extends Interaction {
         this.uniqueId = uniqueId("s_dynamic_snippet_");
         this.templateKey = "website.s_dynamic_snippet.grid";
         this.withSample = false;
+        this.rpc = rpc;
     }
 
     async willStart() {
@@ -101,7 +102,7 @@ export class DynamicSnippet extends Interaction {
         if (this.isConfigComplete()) {
             const nodeData = this.el.dataset;
             const filterFragments = await this.waitFor(
-                rpc(
+                this.rpc(
                     "/website/snippet/filters",
                     Object.assign(
                         {
@@ -155,7 +156,14 @@ export class DynamicSnippet extends Interaction {
     }
 
     render() {
+<<<<<<< 9d39f9fe358da643306c88d7902c84953a5d7757
         this.loadingData = false;
+||||||| b0b8a102153eaa9231321524ec5140cc6d754502
+=======
+        if (!this.isConfigComplete()) {
+            return;
+        }
+>>>>>>> 7ca391d1976eab530bea7973fd95bf7b92c12e4a
         if (this.data.length > 0 || this.withSample) {
             this.prepareContent();
         } else {
@@ -202,4 +210,17 @@ export class DynamicSnippet extends Interaction {
     }
 }
 
+export const DynamicSnippetCached = (I) =>
+    class extends I {
+        setup() {
+            super.setup();
+            this.rpc = (url, params) => this.services.website_edit.rpcCache({ ...params, url });
+        }
+    };
+
 registry.category("public.interactions").add("website.dynamic_snippet", DynamicSnippet);
+
+registry.category("public.interactions.preview").add("website.dynamic_snippet", {
+    Interaction: DynamicSnippet,
+    mixin: DynamicSnippetCached,
+});
