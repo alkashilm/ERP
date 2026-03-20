@@ -272,8 +272,7 @@ class ResPartner(models.Model):
         self._store_im_status_fields(res)
         # sudo: to access portal user of another company in chatter
         res.one("main_user_id", "_store_main_user_fields", sudo=True)
-        if res.is_for_internal_users():
-            res.extend(["email", "tz"])
+        res.extend(["email", "tz"], internal=True)
 
     @api.readonly
     @api.model

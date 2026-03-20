@@ -83,10 +83,12 @@ class TestChannelInternals(MailCommon, HttpCase):
             return (
                 [
                     test_group,
+                    (test_group, "internal_users"),
                     self.test_user,
                     self.user_employee,
                     test_group,
                     test_group,
+                    (test_group, "internal_users"),
                 ],
                 [
                     {
@@ -505,7 +507,7 @@ class TestChannelInternals(MailCommon, HttpCase):
             ]
 
         with self.assertBus(
-            [chat, self.test_user],
+            [chat, (chat, "internal_users"), self.test_user],
             get_mark_as_read_notifs(for_internal_user=False),
         ):
             member._mark_as_read(msg_1.id)
