@@ -1417,6 +1417,11 @@ export class ListRenderer extends Component {
             return;
         }
 
+        const isSelectMenuOpened = document.querySelector(".o_select_menu_menu");
+        if (ev.target.classList.contains("o_select_menu_input") && isSelectMenuOpened) {
+            return;
+        }
+
         const closestCell = ev.target.closest("td, th");
 
         if (this.toggleFocusInsideCell(hotkey, closestCell)) {
