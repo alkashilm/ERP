@@ -215,6 +215,12 @@ class PosPaymentMethod(models.Model):
                 "payment_method_id": self.id,
             }
 
+            base_url = self.get_base_url()
+            if base_url:
+                base_url = base_url.replace("http://", "https://")
+            else:
+                raise UserError(_("Could not find base url. Please set up web.base.url to a valid https address"))
+
             signed_hash_payload = hash_sign(self.sudo().env, "pos_safaricom", payload_hash, expiration_hours=6)
 
             payload = {
@@ -238,7 +244,7 @@ class PosPaymentMethod(models.Model):
             result = response.json()
 
             if result.get('ResponseCode') != '00000000':
-                raise UserError(_("Failed to register URLs"))
+                raise UserError(_("Failed to register URLs: " + result.get('errorMessage')))
 
         except (requests.exceptions.RequestException, ValueError):
             raise UserError(_("Failed to register URLs. Check your credentials and try again."))
