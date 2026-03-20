@@ -64,6 +64,7 @@ class TestSwissQR(AccountTestInvoicingCommon):
                     'partner_id': self.customer.id,
                     'currency_id': self.env.ref(currency_to_use).id,
                     'date': time.strftime('%Y') + '-12-22',
+                    'ref': 'ABC \u202F421',
                     'invoice_line_ids': [
                         (
                             0,
@@ -100,7 +101,7 @@ class TestSwissQR(AccountTestInvoicingCommon):
             'No Swiss QR should be generated for this invoice',
         )
 
-    def swissqr_generated(self, invoice, ref_type='NON'):
+    def swissqr_generated(self, invoice, ref_type='NON', ustrd=None):
         """ Ensure correct params for Swiss QR generation. """
 
         self.assertTrue(
@@ -110,10 +111,10 @@ class TestSwissQR(AccountTestInvoicingCommon):
         if ref_type == 'QRR':
             self.assertTrue(invoice.payment_reference)
             struct_ref = invoice.payment_reference
-            unstr_msg = invoice.ref or invoice.name or ''
+            unstr_msg = ustrd or invoice.ref or invoice.name or ''
         else:
             struct_ref = ''
-            unstr_msg = invoice.payment_reference or invoice.ref or invoice.name or ''
+            unstr_msg = ustrd or invoice.payment_reference or invoice.ref or invoice.name or ''
         unstr_msg = unstr_msg or invoice.number
 
         payload = (
@@ -186,7 +187,7 @@ class TestSwissQR(AccountTestInvoicingCommon):
         self.assertTrue(qriban_account.l10n_ch_qr_iban)
         self.invoice1.partner_bank_id = qriban_account
         self.invoice1.action_post()
-        self.swissqr_generated(self.invoice1, ref_type="QRR")
+        self.swissqr_generated(self.invoice1, ref_type="QRR", ustrd='ABC 421')
 
     def test_swiss_order_reference_isr_for_qr_code(self):
         """
