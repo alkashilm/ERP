@@ -7,12 +7,14 @@ export class HrEmployee extends hrModels.HrEmployee {
     name = fields.Char();
     leave_date_to = fields.Date();
     user_id = fields.Many2one({ relation: "res.users" });
+    company_id = fields.Many2one({ relation: "res.company" });
 
     _records = [
         {
             id: 100,
             name: "Richard",
             department_id: 11,
+            company_id: 1,
         },
         {
             id: 200,
