@@ -34,22 +34,22 @@ test("Can change an image size", async () => {
     await waitFor(".o-we-toolbar");
     expect(queryOne("img").style.width).toBe("");
 
-    await click(".o-we-toolbar [name='image_size'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Resize image']");
     await animationFrame();
     await click(".image_size_selector .dropdown-item:contains('100%')");
     expect(queryOne("img").style.width).toBe("100%");
 
-    await click(".o-we-toolbar [name='image_size'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Resize image']");
     await animationFrame();
     await click(".image_size_selector .dropdown-item:contains('50%')");
     expect(queryOne("img").style.width).toBe("50%");
 
-    await click(".o-we-toolbar [name='image_size'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Resize image']");
     await animationFrame();
     await click(".image_size_selector .dropdown-item:contains('25%')");
     expect(queryOne("img").style.width).toBe("25%");
 
-    await click(".o-we-toolbar [name='image_size'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Resize image']");
     await animationFrame();
     await click(".image_size_selector .dropdown-item:contains('Default')");
     expect(queryOne("img").style.width).toBe("");
@@ -78,7 +78,7 @@ test("Can undo the image sizing", async () => {
     await click("img.test-image");
     await waitFor(".o-we-toolbar");
 
-    await click(".o-we-toolbar [name='image_size'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Resize image']");
     await animationFrame();
     await click(".image_size_selector .dropdown-item:contains('100%')");
     expect(queryOne("img").style.width).toBe("100%");
@@ -94,34 +94,34 @@ test("Can change the padding of an image", async () => {
     await click("img.test-image");
     await waitFor(".o-we-toolbar");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('Small')");
     await animationFrame();
     expect("img").toHaveClass("p-1");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('Medium')");
     await animationFrame();
     expect("img").not.toHaveClass("p-1");
     expect("img").toHaveClass("p-2");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('Large')");
     await animationFrame();
     expect("img").not.toHaveClass("p-2");
     expect("img").toHaveClass("p-3");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('XL')");
     await animationFrame();
     expect("img").not.toHaveClass("p-3");
     expect("img").toHaveClass("p-5");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('None')");
     await animationFrame();
@@ -135,7 +135,7 @@ test("Can undo the image padding", async () => {
     await click("img.test-image");
     await waitFor(".o-we-toolbar");
 
-    await click(".o-we-toolbar div[name='image_padding'] .dropdown-toggle");
+    await click(".o-we-toolbar .dropdown-toggle[title='Set image padding']");
     await animationFrame();
     await click(".o-dropdown--menu span:contains('Small')");
     await animationFrame();
