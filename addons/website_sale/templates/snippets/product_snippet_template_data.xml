@@ -87,8 +87,22 @@
                         </div>
                         <div class="o_wsale_product_sub justify-content-between gap-2">
                             <!-- Price(s) -->
-                            <div class="product_price" aria-label="Price information">
+                            <div
+                                aria-label="Price information"
+                                class="product_price d-flex flex-wrap gap-1"
+                            >
                                 <t t-call="website_sale.price_dynamic_filter_template_product_product"/>
+                                <t
+                                    t-set="base_unit_price"
+                                    t-value="product._get_base_unit_price(data['price'])"
+                                />
+                                <small
+                                    t-if="base_unit_price"
+                                    class="text-muted w-100 pt-1"
+                                    style="font-size: 12px;"
+                                >
+                                    <t t-call="website_sale.base_unit_price"/>
+                                </small>
                             </div>
                             <!-- Actions -->
                             <div class="o_wsale_product_btn">
