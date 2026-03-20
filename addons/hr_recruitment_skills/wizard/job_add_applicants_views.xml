@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<odoo>
+    <record id="job_add_applicants_view_form_inherit_hr_recruitment_skills" model="ir.ui.view">
+        <field name="name">job.add.applicants.view.form.inherit.hr.recruitment.skills</field>
+        <field name="model">job.add.applicants</field>
+        <field name="inherit_id" ref="hr_recruitment.job_add_applicants_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='job_ids']" position="attributes">
+                <attribute name="widget">many2many_tags_matching</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
