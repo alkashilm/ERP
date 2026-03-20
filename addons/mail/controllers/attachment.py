@@ -5,13 +5,15 @@ import io
 import logging
 import zipfile
 
-from werkzeug.exceptions import NotFound, UnsupportedMediaType
+from werkzeug.exceptions import BadRequest, NotFound, UnsupportedMediaType
 
 from odoo import _, http
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
-from odoo.http.stream import content_disposition
+from odoo.http.stream import content_disposition, STATIC_CACHE_LONG
 from odoo.tools import BinaryBytes, file_open
+from odoo.tools.mail import html_sanitize
+from odoo.tools.misc import replace_exceptions, verify_limited_field_access_token
 from odoo.tools.pdf import DependencyError, PdfReadError, extract_page
 
 from odoo.addons.mail.controllers.thread import ThreadController
@@ -19,8 +21,16 @@ from odoo.addons.mail.tools.discuss import Store, add_guest_to_context, mail_rou
 
 logger = logging.getLogger(__name__)
 
+try:
+    from markdown2 import markdown
+except ImportError:
+    markdown = None
+    logger.warning("markdown2 is not installed, markdown won't be rendered")
+
 
 class AttachmentController(ThreadController):
+    TEXTUAL_THUMBNAIL_SIZE = 4096
+
     def _make_zip(self, name, attachments):
         streams = (request.env['ir.binary']._get_stream_from(record, 'raw') for record in attachments)
         # TODO: zip on-the-fly while streaming instead of loading the
@@ -47,6 +57,9 @@ class AttachmentController(ThreadController):
             ('Content-Disposition', content_disposition(name))
         ]
         return request.make_response(content, headers)
+
+    def _attachment_content_stream(self, attachment):
+        return self.env['ir.binary']._get_stream_from(attachment, filename=attachment.name)
 
     @mail_route("/mail/attachment/upload", methods=["POST"], type="http", auth="public")
     def mail_attachment_upload(self, ufile, thread_id, thread_model, is_pending=False, **kwargs):
@@ -169,3 +182,89 @@ class AttachmentController(ThreadController):
         if attachment.name:
             headers.append(("Content-Disposition", content_disposition(attachment.name)))
         return request.make_response(content, headers)
+
+    def _render_textual_attachment(self, attachment, head=False, unique=False):
+        """Shared rendering engine for textual attachments."""
+        send_file_kwargs = {}
+        if unique:
+            send_file_kwargs['immutable'] = True
+            send_file_kwargs['max_age'] = STATIC_CACHE_LONG
+
+        mimetype = attachment.mimetype
+        if (mimetype == 'application/json' and not head) or mimetype == 'text/html':
+            with replace_exceptions(ValueError, MissingError, by=request.not_found()):
+                stream = self._attachment_content_stream(attachment)
+            return stream.get_response(as_attachment=False, **send_file_kwargs)
+
+        if (not mimetype.startswith('text/')
+            and mimetype not in ('application/json', 'application/xml')):
+            e = f"bad document mimetype: expect text/* or a recognized application/, got {mimetype}"
+            raise BadRequest(e)
+
+        with attachment.raw.open() as f:
+            content = f.read(self.TEXTUAL_THUMBNAIL_SIZE) if head else f.read()
+
+        if not content:
+            with replace_exceptions(ValueError, MissingError, by=request.not_found()):
+                stream = self._attachment_content_stream(attachment)
+            return stream.get_response(as_attachment=False, **send_file_kwargs)
+
+        if mimetype == 'text/markdown' and markdown:
+            response = request.render("mail.content_markdown", {
+                'content': html_sanitize(markdown(
+                    content,
+                    safe_mode='escape',  # escape HTML inside the MD source
+                    # https://github.com/trentm/python-markdown2/wiki/Extras
+                    extras=['strike', 'fenced-code-blocks', 'tables', 'footnotes'],
+                )),
+            })
+        else:
+            response = request.render("mail.content_textual", {
+                'content': content.decode(errors='replace'),
+            })
+
+        if unique:
+            response.headers['Cache-Control'] = f'public, max-age={STATIC_CACHE_LONG}, immutable'
+
+        return response
+
+    @http.route(
+        "/mail/attachment/render_textual/<int:attachment_id>",
+        type="http",
+        auth="public",
+        readonly=True,
+    )
+    def mail_attachment_render_textual(self, attachment_id, access_token=None, head=False, unique=False):
+        """Render the textual content for preview and thumbnail.
+
+        Render the document content / preview for:
+        - Simple text
+        - HTML
+        - XML
+        - JSON
+        - Markdown
+
+        :param int attachment_id: ID of the attachment
+        :param str access_token: The access token to the record
+        :param bool head: Show only the thumbnail (first 4kiB) of text-like documents
+        :param str unique: Indicates if the response can be cached
+        """
+        attachment = request.env["ir.attachment"].browse(int(attachment_id)).exists()
+
+        if not attachment:
+            raise NotFound()
+
+        has_access = attachment.has_access('read')
+        has_ownership = attachment._has_attachments_ownership([access_token])
+        has_raw_token = bool(
+            access_token and verify_limited_field_access_token(attachment, 'raw', access_token, scope='binary')
+        )
+
+        if not (has_access or has_ownership or has_raw_token):
+            raise NotFound()
+
+        attachment_sudo = attachment.sudo()
+        if not attachment_sudo:
+            raise request.not_found()
+
+        return self._render_textual_attachment(attachment_sudo, head, unique)

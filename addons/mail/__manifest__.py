@@ -108,6 +108,7 @@ For more specific needs, you may also assign custom-defined actions
         'views/discuss_public_templates.xml',
         'views/mail_alias_domain_views.xml',
         'views/mail_alias_views.xml',
+        'views/mail_attachment_views.xml',
         'views/mail_gateway_allowed_views.xml',
         'views/mail_guest_views.xml',
         'views/mail_message_reaction_views.xml',
@@ -146,6 +147,7 @@ For more specific needs, you may also assign custom-defined actions
             # depends on BS variables, can't be loaded in assets_primary or assets_secondary
             'mail/static/src/scss/variables/derived_variables.scss',
             'mail/static/src/scss/*.scss',
+            ('remove', 'mail/static/src/scss/mail_markdown_assets.scss'),
             'mail/static/lib/idb-keyval/idb-keyval.js',
             'mail/static/lib/selfie_segmentation/selfie_segmentation.js',
             'mail/static/src/js/**/*',
@@ -177,6 +179,9 @@ For more specific needs, you may also assign custom-defined actions
         ],
         "web.assets_web_dark": [
             'mail/static/src/**/*.dark.scss',
+        ],
+        'mail.markdown_assets': [
+            'mail/static/src/scss/mail_markdown_assets.scss',
         ],
         "web.assets_frontend": [
             "mail/static/src/utils/common/format.js",
