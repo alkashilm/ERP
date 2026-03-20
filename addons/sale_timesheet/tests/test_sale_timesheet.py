@@ -1139,6 +1139,58 @@ class TestSaleTimesheet(TestCommonSaleTimesheet):
         self.assertFalse(timesheet1.timesheet_invoice_id, "Timesheet1 should be cleared after partial refund of its task")
         self.assertEqual(timesheet2.timesheet_invoice_id, invoice2, "Timesheet2 should still be linked to the original invoice")
 
+    def test_partial_credit_note_non_timesheet_line(self):
+        """Crediting only a non-timesheet line must not unlink already invoiced timesheets."""
+        jan, feb = date(2024, 1, 15), date(2024, 2, 15)
+
+        sale_order = self.env['sale.order'].create({'partner_id': self.partner_a.id})
+        so_lines = self.env['sale.order.line'].create([{
+            'order_id': sale_order.id,
+            'product_id': self.company_data['product_order_no'].id,
+        }, {
+            'order_id': sale_order.id,
+            'product_id': self.product_delivery_timesheet2.id,
+            'product_uom_qty': 10,
+        }])
+        ts_sol = so_lines[1]
+        sale_order.action_confirm()
+
+        task = ts_sol.task_id
+        self.env['account.analytic.line'].create([{
+            'name': 'Jan', 'project_id': task.project_id.id, 'task_id': task.id,
+            'unit_amount': 1, 'employee_id': self.employee_user.id, 'date': jan,
+        }, {
+            'name': 'Feb', 'project_id': task.project_id.id, 'task_id': task.id,
+            'unit_amount': 2, 'employee_id': self.employee_user.id, 'date': feb,
+        }])
+
+        # Invoice January only
+        sale_order.order_line._recompute_qty_to_invoice(jan - timedelta(days=1), jan + timedelta(days=1))
+        invoice = sale_order.with_context(
+            timesheet_start_date=jan - timedelta(days=1),
+            timesheet_end_date=jan + timedelta(days=1),
+        )._create_invoices()
+        invoice.action_post()
+
+        # Credit note: zero-out the timesheet line, keep only storable credit
+        refund_wizard = self.env['account.move.reversal'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({'reason': 'partial refund', 'journal_id': invoice.journal_id.id})
+        credit_note = self.env['account.move'].browse(refund_wizard.refund_moves()['res_id'])
+        credit_note.invoice_line_ids.filtered(lambda l: ts_sol in l.sale_line_ids).quantity = 0
+        credit_note.action_post()
+
+        # Re-invoice full period: only Feb (2h) should appear, not Jan+Feb (3h)
+        sale_order.order_line._recompute_qty_to_invoice(jan - timedelta(days=1), feb + timedelta(days=1))
+        invoice2 = sale_order.with_context(
+            timesheet_start_date=jan - timedelta(days=1),
+            timesheet_end_date=feb + timedelta(days=1),
+        )._create_invoices()
+        self.assertEqual(
+            invoice2.invoice_line_ids.filtered(lambda l: ts_sol in l.sale_line_ids).quantity, 2,
+            "Only uninvoiced February timesheet should be reinvoiced",
+        )
+
 
 class TestSaleTimesheetView(TestCommonTimesheet):
     def test_get_view_timesheet_encode_uom(self):
