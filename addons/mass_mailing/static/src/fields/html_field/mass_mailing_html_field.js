@@ -51,7 +51,11 @@ export class MassMailingHtmlField extends HtmlField {
         });
         super.setup();
         this.converter = useEmailHtmlConverter({
-            bundles: ["mass_mailing.assets_iframe_style"],
+            // TODO EGGMAIL: evaluate email_html_conversion bundle after refactoring
+            bundles: [
+                "mass_mailing.assets_iframe_style",
+                "mass_mailing.assets_email_html_conversion",
+            ],
         });
         this.themeService = useService("mass_mailing.themes");
         this.ui = useService("ui");
@@ -235,7 +239,7 @@ export class MassMailingHtmlField extends HtmlField {
         } else if (this.withBuilder) {
             return this.getBuilderConfig();
         } else {
-            return this.getSimpleEditorConfig();
+            return this.getBasicEditorConfig();
         }
     }
 
@@ -260,12 +264,11 @@ export class MassMailingHtmlField extends HtmlField {
             allowChecklist: false,
             record: this.props.record,
             mobileBreakpoint: "md",
-            defaultImageMimetype: "image/png",
             onEditorReady: () => this.commitChanges(),
         };
     }
 
-    getSimpleEditorConfig() {
+    getBasicEditorConfig() {
         const config = super.getConfig();
         const codeViewCommand = [config.resources?.user_commands]
             .filter(Boolean)
@@ -280,7 +283,8 @@ export class MassMailingHtmlField extends HtmlField {
             Plugins: [
                 ...MAIN_EDITOR_PLUGINS,
                 ...DYNAMIC_PLACEHOLDER_PLUGINS,
-                ...registry.category("basic-editor-plugins").getAll(),
+                ...registry.category("mail-core-plugins").getAll(),
+                ...registry.category("mass_mailing-basic-editor-plugins").getAll(),
                 PowerButtonsPlugin,
             ].filter((P) => !["banner", "prompt"].includes(P.id)),
         };
@@ -298,7 +302,7 @@ export class MassMailingHtmlField extends HtmlField {
                     }
                     // The inlineField can not be updated to its final value at
                     // this point since the editor is needed to process the
-                    // theme template. (i.e. applying the default style).
+                    // theme template (i.e. to insert the Design Tab style).
                     // It will be updated onEditorReady since it has become empty.
                     return record
                         .update({
@@ -386,6 +390,16 @@ export class MassMailingHtmlField extends HtmlField {
             });
         }
         return super.commitChanges(...arguments);
+    }
+
+    /**
+     * Ensure that every SVG and WEBP images are converted to PNG, and create
+     * an attachment for every b64 encoded image, to ensure every image src
+     * is not a data url.
+     * @override
+     */
+    savePendingImages(content) {
+        return this.editor.shared["imageEmailFormat"].sanitizeImages(content);
     }
 
     /**

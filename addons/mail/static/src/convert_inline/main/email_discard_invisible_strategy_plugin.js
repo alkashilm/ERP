@@ -1,0 +1,25 @@
+import { Plugin } from "../plugin";
+import { EMAIL_DESKTOP_DIMENSIONS } from "../hooks";
+import { registry } from "@web/core/registry";
+
+
+export class CleanupPlugin extends Plugin {
+    static id = "cleanup";
+    static dependencies = ["layoutSnapshotCache", "responsive"];
+    resources = {
+        should_use_discard_strategy_predicates: this.isInvisible.bind(this),
+    };
+
+    isInvisible({ nodeInfo, layoutToBlocks }) {
+        let { rect } =
+            layoutToBlocks.get(EMAIL_DESKTOP_DIMENSIONS)?.get(nodeInfo.referenceNode) ?? {};
+        if (!rect) {
+            rect = this.getBoundingClientRect(nodeInfo.referenceNode);
+        }
+        if (rect?.width === 0 || rect?.height === 0) {
+            return true;
+        }
+    }
+}
+
+registry.category("mail-html-conversion-main-plugins").add(CleanupPlugin.id, CleanupPlugin);
