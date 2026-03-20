@@ -1,3 +1,4 @@
+import { normalizedMatch } from "../l10n/utils";
 import { Mutex } from "./concurrency";
 
 const VERSION_TABLE = "__DBVersion__";
@@ -44,6 +45,29 @@ export class IndexedDB {
         );
     }
 
+    /**
+     * Search data from a given term.
+     *
+     * @param {String} table
+     * @param {String} term
+     * @param {Number} count
+     * @returns {Promise<any>}
+     */
+    async search(table, term, count = 8) {
+        this._tables.add(table);
+        return this.mutex.exec(() =>
+            this._execute((db) => {
+                if (db) {
+                    if (term) {
+                        return this._search(db, table, term, count);
+                    } else {
+                        return this._getAllEntries(db, table, count);
+                    }
+                }
+            })
+        );
+    }
+
     async getAllEntries(table) {
         this._tables.add(table);
         return this.mutex.exec(() =>
@@ -85,10 +109,28 @@ export class IndexedDB {
         return this.mutex.exec(() =>
             this._execute((db) => {
                 if (db) {
-                    return this._write(db, table, key, value);
+                    return this._writeMultiple(db, table, [{ key, value }]);
                 }
             })
         );
+    }
+
+    /**
+     * Write multiple data into the given table in the same transaction
+     *
+     * @param {string} table
+     * @param {Array} items : Array of objects with key and value
+     * @returns {Promise}
+     */
+    async writeMultiple(table, items) {
+        this._tables.add(table);
+        return this.mutex.exec(() => {
+            this._execute((db) => {
+                if (db) {
+                    return this._writeMultiple(db, table, items);
+                }
+            });
+        });
     }
 
     /**
@@ -113,6 +155,8 @@ export class IndexedDB {
      * Invalidates a table, or the whole database.
      *
      * @param {string|Array} [table=null] if not given, the whole database is invalidated
+     *                       The string caould be the exact table name,
+     *                       or it can be the prefix of the table if the string ends with a wild card (*)
      * @returns {Promise}
      */
     async invalidate(tables = null) {
@@ -161,14 +205,18 @@ export class IndexedDB {
                 if (!currentVersion) {
                     this._execute((db) => {
                         if (db) {
-                            this._write(db, VERSION_TABLE, VERSION_KEY, version);
+                            this._writeMultiple(db, VERSION_TABLE, [
+                                { key: VERSION_KEY, value: version },
+                            ]);
                         }
                     }).then(resolve);
                 } else if (currentVersion !== version) {
                     this._deleteDatabase(() => {
                         this._execute((db) => {
                             if (db) {
-                                this._write(db, VERSION_TABLE, VERSION_KEY, version);
+                                this._writeMultiple(db, VERSION_TABLE, [
+                                    { key: VERSION_KEY, value: version },
+                                ]);
                             }
                         });
                     }).then(resolve);
@@ -221,14 +269,19 @@ export class IndexedDB {
         });
     }
 
-    async _write(db, table, key, record) {
+    async _writeMultiple(db, table, items) {
         return new Promise((resolve, reject) => {
             // AAB: do we care about write performance?
             // Relaxed durability improves the write performances
             // https://nolanlawson.com/2021/08/22/speeding-up-indexeddb-reads-and-writes/
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability
             const transaction = db.transaction(table, "readwrite", { durability: "relaxed" });
-            transaction.objectStore(table).put(record, key); // put to allow updates
+            const store = transaction.objectStore(table);
+
+            for (const item of items) {
+                store.put(item.value, item.key); // put to allow updates
+            }
+
             transaction.onerror = (ev) => reject(ev.target.error); // firefox (DOMException)
             transaction.onabort = (ev) => reject(ev.target.error); // chrome (QuotaExceededError)
             transaction.oncomplete = resolve;
@@ -258,16 +311,38 @@ export class IndexedDB {
             const objectStoreNames = [...db.objectStoreNames].filter(
                 (table) => table !== VERSION_TABLE
             );
-            tables = tables ? objectStoreNames.filter((t) => tables.includes(t)) : objectStoreNames;
+            let tablesToClear = objectStoreNames;
 
-            if (tables.length === 0) {
+            if (tables && tables.length) {
+                const exactMatches = [];
+                const prefixes = [];
+
+                for (const t of tables) {
+                    if (t.endsWith("*")) {
+                        prefixes.push(t.slice(0, -1));
+                    } else {
+                        exactMatches.push(t);
+                    }
+                }
+
+                tablesToClear = objectStoreNames.filter((dbTable) => {
+                    if (exactMatches.includes(dbTable)) {
+                        return true;
+                    }
+                    return prefixes.some((prefix) => dbTable.startWith(prefix));
+                });
+            }
+
+            if (tablesToClear.length === 0) {
                 return resolve();
             }
             // Relaxed durability improves the write performances
             // https://nolanlawson.com/2021/08/22/speeding-up-indexeddb-reads-and-writes/
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability
-            const transaction = db.transaction(tables, "readwrite", { durability: "relaxed" });
-            const proms = tables.map(
+            const transaction = db.transaction(tablesToClear, "readwrite", {
+                durability: "relaxed",
+            });
+            const proms = tablesToClear.map(
                 (table) =>
                     new Promise((resolve) => {
                         const objectStore = transaction.objectStore(table);
@@ -296,17 +371,43 @@ export class IndexedDB {
         });
     }
 
-    async _getAllEntries(db, table) {
+    async _search(db, table, term, count) {
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(table, "readonly");
+            const objectStore = transaction.objectStore(table);
+            const cursorRequest = objectStore.openCursor();
+            const result = [];
+            cursorRequest.onsuccess = (e) => {
+                const cursor = e.target.result;
+                if (cursor) {
+                    if (normalizedMatch(cursor.value, term).match) {
+                        result.push({ key: cursor.key, value: cursor.value });
+                        if (result.length === count) {
+                            resolve(result);
+                            return;
+                        }
+                    }
+                    cursor.continue();
+                } else {
+                    resolve(result);
+                }
+            };
+            transaction.onerror = (ev) => reject(ev.target.error);
+            transaction.onabort = (ev) => reject(ev.target.error);
+        });
+    }
+
+    async _getAllEntries(db, table, count) {
         return new Promise((resolve, reject) => {
             const transaction = db.transaction(table, "readonly");
             const store = transaction.objectStore(table);
             if ("getAllRecords" in store) {
                 // This is faster but it's not suported by all browsers!
-                const r = store.getAllRecords();
+                const r = store.getAllRecords({ count });
                 r.onsuccess = () => resolve(r.result.map(({ key, value }) => ({ key, value })));
             } else {
-                const keysReq = store.getAllKeys();
-                const valuesReq = store.getAll();
+                const keysReq = store.getAllKeys(undefined, count);
+                const valuesReq = store.getAll(undefined, count);
                 transaction.oncomplete = () => {
                     const keys = keysReq.result;
                     const values = valuesReq.result;

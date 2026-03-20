@@ -13,6 +13,7 @@ class OfflineManager extends Reactive {
     static VISITED_UI_TABLE_NAME = "visited-ui-items";
     static VISITED_UI_TABLE_NAME_DEBUG = "visited-ui-items-debug";
     static ORM_SYNC_TABLE_NAME = "orm-to-sync";
+    static MANY2X_TABLE_PREFIX = "many2x_";
 
     static SELECTORS_TO_DISABLE = ["button:not([data-available-offline]):not([disabled])"];
 
@@ -57,6 +58,7 @@ class OfflineManager extends Reactive {
             this._idb.invalidate([
                 OfflineManager.VISITED_UI_TABLE_NAME,
                 OfflineManager.VISITED_UI_TABLE_NAME_DEBUG,
+                OfflineManager.MANY2X_TABLE_PREFIX + "*",
             ]);
             this._visited = {};
         });
@@ -248,6 +250,24 @@ class OfflineManager extends Reactive {
     }
 
     // -------------------------------------------------------------------------
+    // Many2X Offline
+    // -------------------------------------------------------------------------
+
+    cacheMany2XSearch(resModel, result) {
+        const tableName = OfflineManager.MANY2X_TABLE_PREFIX + resModel;
+        this._idb.writeMultiple(
+            tableName,
+            result.map((r) => ({ key: r.id, value: r.display_name }))
+        );
+    }
+
+    async searchMany2XRecords(resModel, name) {
+        const tableName = OfflineManager.MANY2X_TABLE_PREFIX + resModel;
+        const res = await this._idb.search(tableName, name);
+        return res.map((r) => ({ id: r.key, display_name: r.value }));
+    }
+
+    // -------------------------------------------------------------------------
     // Private
     // -------------------------------------------------------------------------
 
@@ -329,6 +349,7 @@ class OfflineManager extends Reactive {
 
             for (const [index, { key, value }] of Object.values(this._ormToSync)
                 .filter(({ value }) => !value.extras.error)
+                .sort((s1, s2) => s1.value.extras.timeStamp - s2.value.extras.timeStamp)
                 .entries()) {
                 if (index !== 0) {
                     await new Promise((r) => browser.setTimeout(r, 1000)); // Waits 1 second
@@ -336,7 +357,10 @@ class OfflineManager extends Reactive {
                 try {
                     await this.orm.silent.call(value.model, value.method, value.args, value.kwargs);
                     this.removeScheduledORM(key);
-                } catch {
+                } catch (e) {
+                    if (e instanceof ConnectionLostError) {
+                        break;
+                    }
                     this.scheduleORM(value.model, value.method, value.args, value.kwargs, {
                         id: key,
                         extras: { ...value.extras, error: true },
