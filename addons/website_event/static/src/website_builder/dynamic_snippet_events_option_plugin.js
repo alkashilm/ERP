@@ -4,7 +4,7 @@ import { registry } from "@web/core/registry";
 
 export class DynamicSnippetEventsOptionPlugin extends Plugin {
     static id = "dynamicSnippetEventsOption";
-    static dependencies = ["dynamicSnippetOption"];
+    static dependencies = ["dynamicSnippetOption", "dynamicSnippetCarouselOption"];
     static shared = ["getModelNameFilter"];
     modelNameFilter = "event.event";
     resources = {
@@ -14,12 +14,19 @@ export class DynamicSnippetEventsOptionPlugin extends Plugin {
         return this.modelNameFilter;
     }
     async onSnippetDropped({ snippetEl }) {
-        if (snippetEl.matches(".s_event_upcoming_snippet")) {
+        if (snippetEl.matches(".s_event_upcoming_snippet, .s_events_carousel")) {
             setDatasetIfUndefined(snippetEl, "numberOfRecords", 3);
-            await this.dependencies.dynamicSnippetOption.setOptionsDefaultValues(
-                snippetEl,
-                this.modelNameFilter
-            );
+            if (snippetEl.matches(".s_event_upcoming_snippet")) {
+                await this.dependencies.dynamicSnippetOption.setOptionsDefaultValues(
+                    snippetEl,
+                    this.modelNameFilter
+                );
+            } else {
+                await this.dependencies.dynamicSnippetCarouselOption.setOptionsDefaultValues(
+                    snippetEl,
+                    this.modelNameFilter
+                );
+            }
         }
     }
 }

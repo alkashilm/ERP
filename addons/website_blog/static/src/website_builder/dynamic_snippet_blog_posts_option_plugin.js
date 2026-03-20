@@ -10,7 +10,7 @@ import { registry } from "@web/core/registry";
 
 export class DynamicSnippetBlogPostsOptionPlugin extends Plugin {
     static id = "dynamicSnippetBlogPostsOption";
-    static dependencies = ["dynamicSnippetOption"];
+    static dependencies = ["dynamicSnippetOption", "dynamicSnippetCarouselOption"];
     static shared = ["fetchBlogs", "getModelNameFilter"];
     modelNameFilter = "blog.post";
     /** @type {import("plugins").WebsiteResources} */
@@ -24,12 +24,19 @@ export class DynamicSnippetBlogPostsOptionPlugin extends Plugin {
         return this.modelNameFilter;
     }
     async onSnippetDropped({ snippetEl }) {
-        if (snippetEl.matches(".s_dynamic_snippet_blog_posts")) {
+        if (snippetEl.matches(".s_dynamic_snippet_blog_posts, .s_blog_posts_carousel")) {
             setDatasetIfUndefined(snippetEl, "filterByBlogId", -1);
-            await this.dependencies.dynamicSnippetOption.setOptionsDefaultValues(
-                snippetEl,
-                this.modelNameFilter
-            );
+            if (snippetEl.matches(".s_dynamic_snippet_blog_posts")) {
+                await this.dependencies.dynamicSnippetOption.setOptionsDefaultValues(
+                    snippetEl,
+                    this.modelNameFilter
+                );
+            } else {
+                await this.dependencies.dynamicSnippetCarouselOption.setOptionsDefaultValues(
+                    snippetEl,
+                    this.modelNameFilter
+                );
+            }
         }
     }
     async fetchBlogs() {
