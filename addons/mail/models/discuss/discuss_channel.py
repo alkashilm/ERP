@@ -912,8 +912,10 @@ class Channel(models.Model):
                 ("channel_type", "not in", ("channel", "group")),
                 ("channel_member_ids", "any", [("is_self", "=", True), ("is_pinned", "=", True)]),
             ]
-        channels = self.env["discuss.channel"].search(member_domain)
-        channels += self.env["discuss.channel"].search(pinned_member_domain)
+        channels = self.env["discuss.channel"].with_context(active_test=False).search(member_domain)
+        channels += (
+            self.env["discuss.channel"].with_context(active_test=False).search(pinned_member_domain)
+        )
         return channels
 
     def _channel_basic_info(self):

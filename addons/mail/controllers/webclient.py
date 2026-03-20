@@ -60,7 +60,11 @@ class WebclientController(http.Controller):
                 channels_domain = expression.AND(
                     [channels_domain, [("channel_type", "in", channel_types)]]
                 )
-            store.add(request.env["discuss.channel"].search(channels_domain))
+            store.add(
+                request.env["discuss.channel"]
+                .with_context(active_test=False)
+                .search(channels_domain)
+            )
 
     def _process_request_for_logged_in_user(self, store, **kwargs):
         if kwargs.get("failures"):
