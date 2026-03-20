@@ -6,6 +6,9 @@ export class AuthorAvatarSyncPlugin extends Plugin {
     static dependencies = ["domMutation"];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
+        /**
+         * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation<any>[]} records
+         */
         on_new_records_handled_handlers: (records) => {
             records
                 .filter((r) => r.type === "attributes" && r.attributeName === "data-oe-many2one-id")

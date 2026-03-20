@@ -136,6 +136,9 @@ import { EditorCommit } from "@html_editor/utils/commit";
  * @property { DomMutationPlugin['stageSelection'] } stageSelection
  * @property { DomMutationPlugin['stageFocus'] } stageFocus
  * @property { DomMutationPlugin['getIsPreviewing'] } getIsPreviewing
+ * @property { DomMutationPlugin['getNodeById'] } getNodeById
+ * @property { DomMutationPlugin['getNodeId'] } getNodeId
+ * @property { DomMutationPlugin['serializeSelection'] } serializeSelection
  */
 
 /**
@@ -150,8 +153,8 @@ import { EditorCommit } from "@html_editor/utils/commit";
  *    options: { ensureNewMutations: boolean }
  *  ) => arg)[] } attribute_change_processors
  * @typedef { ((root: HTMLElement) => void)[] } on_content_updated_handlers
- * @typedef { ((record: EditorMutation<any>[]) => void)[] } on_attribute_changed_handlers
- * @typedef { ((record: EditorMutation<any>[], currentOperation: CommitType) => void)[] } on_new_records_handled_handlers
+ * @typedef { ((record: SerializedMutation<any>[]) => void)[] } on_attribute_changed_handlers
+ * @typedef { ((record: SerializedMutation<any>[], currentOperation: EditorCommitType) => void)[] } on_new_records_handled_handlers
  * @typedef { (() => void)[] } on_savepoint_restored_handlers
  * @typedef { ((node: Node, childTreesToSerialize: Tree[]) => Tree[])[] } serializable_descendants_processors
  * @typedef { ((type: EditorCommitType) => void)[] } on_will_commit_handlers

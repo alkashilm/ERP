@@ -138,8 +138,8 @@ export class SavePlugin extends Plugin {
     /**
      * Handles the flag of the closest savable element to the mutation as dirty
      *
-     * @param {Object} records - The observed mutations
-     * @param {String} currentOperation - The name of the current operation
+     * @param {import("@html_editor/core/dom_mutation_plugin").SerializedMutation<any>[]} records - The observed mutations
+     * @param {import("@html_editor/utils/commit").EditorCommitType} currentOperation - The name of the current operation
      */
     handleMutations(records, currentOperation) {
         if (!this.canObserve) {
@@ -153,11 +153,12 @@ export class SavePlugin extends Plugin {
         // TODO: should do nothing if currently undo/redoing as `o_dirty` would
         // then already have been handled by the history plugin.
         for (const record of records) {
-            if (record.attributeName === "contenteditable") {
+            if (record.type === "attributes" && record.attributeName === "contenteditable") {
                 continue;
             }
             let targetEl = this.dependencies.domMutation.getNodeById(
-                record.parentNodeId || record.nodeId
+                ((record.type === "add" || record.type === "remove") && record.parentNodeId) ||
+                    record.nodeId
             );
             if (!targetEl.isConnected) {
                 continue;

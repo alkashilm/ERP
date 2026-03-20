@@ -21,7 +21,7 @@ export class FieldChangeReplicationPlugin extends Plugin {
     }
 
     /**
-     * @param { import("@html_editor/core/history_plugin").HistoryMutationRecord[] } records
+     * @param { import("@html_editor/core/dom_mutation_plugin").SerializedMutation<any>[] } records
      */
     handleMutations(records) {
         records
