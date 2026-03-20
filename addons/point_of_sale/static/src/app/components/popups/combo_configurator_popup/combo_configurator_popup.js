@@ -206,6 +206,9 @@ export class ComboConfiguratorPopup extends Component {
     }
 
     async onClickProduct(product, combo_item) {
+        if (!(await this.pos.checkSnoozedProduct(product.product_tmpl_id))) {
+            return;
+        }
         const productTmpl = product.product_tmpl_id;
         const combo = combo_item.combo_id;
         if (productTmpl.needToConfigure()) {

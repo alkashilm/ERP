@@ -387,6 +387,9 @@ export class ProductScreen extends Component {
     }
 
     async addProductToOrder(product) {
+        if (!(await this.pos.checkSnoozedProduct(product))) {
+            return;
+        }
         const options = {};
         if (this.searchWord && product.isConfigurable()) {
             const barcode = this.searchWord;

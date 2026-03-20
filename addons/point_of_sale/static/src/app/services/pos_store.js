@@ -3215,6 +3215,31 @@ export class PosStore extends WithLazyGetterTrap {
     isProductSnoozed(product) {
         return this.snoozedProductTracker.isProductSnoozed(product);
     }
+
+    async checkSnoozedProduct(product) {
+        if (!this.isProductSnoozed(product)) {
+            return true;
+        }
+        const currentOrder = this.getOrder();
+        currentOrder.confirmedSnoozedProducts ||= new Set();
+
+        if (currentOrder.confirmedSnoozedProducts.has(product.id)) {
+            return true;
+        }
+
+        return new Promise((resolve) => {
+            this.dialog.add(AlertDialog, {
+                title: _t("Warning"),
+                body: _t("You are trying to add a snoozed product. Would you like to continue?"),
+                confirmLabel: _t("Continue"),
+                confirm: () => {
+                    currentOrder.confirmedSnoozedProducts.add(product.id);
+                    resolve(true);
+                },
+                cancel: () => resolve(false),
+            });
+        });
+    }
 }
 
 export const posService = {
