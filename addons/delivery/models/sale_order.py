@@ -4,6 +4,7 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Command, Domain
 
 
 class SaleOrder(models.Model):
@@ -23,6 +24,13 @@ class SaleOrder(models.Model):
         string="Service Product", compute="_compute_is_service_products"
     )
     shipping_weight = fields.Float(compute="_compute_shipping_weight", store=True, readonly=False)
+
+    amount_on_delivery = fields.Monetary(
+        help="The amount that needs to be collected on the next delivery."
+        " Computed based on the delivered quantities.",
+        compute="_compute_amount_on_delivery",
+        compute_sudo=True,  # Need access to `transaction_ids`
+    )
 
     def _compute_partner_shipping_id(self):
         """Override to reset the delivery address when a pickup location was selected."""
@@ -48,6 +56,43 @@ class SaleOrder(models.Model):
     def _compute_delivery_state(self):
         for order in self:
             order.delivery_set = any(line.is_delivery for line in order.order_line)
+
+    @api.depends(
+        "order_line.qty_delivered",
+        "order_line.product_uom_qty",
+        "order_line.price_total",
+        "amount_paid",
+        "transaction_ids.state",
+    )
+    def _compute_amount_on_delivery(self):
+        orders_paid_on_delivery = self.filtered(
+            lambda order: order.transaction_ids._filtered_pending_delivery()
+        )
+        (self - orders_paid_on_delivery).amount_on_delivery = 0
+
+        deliverable_lines = orders_paid_on_delivery._get_deliverable_lines()
+        qty_delivered_by_line = deliverable_lines._prepare_qty_delivered()
+
+        def get_qty_delivered(line_):
+            return (
+                line_.qty_delivered
+                if line_.qty_delivered_method == "manual"
+                else qty_delivered_by_line[line_]
+            )
+
+        for order in orders_paid_on_delivery:
+            delivered_amount = sum(
+                get_qty_delivered(line) / line.product_uom_qty * line.price_total
+                for line in order.order_line & deliverable_lines
+            )
+
+            if order.currency_id.is_zero(delivered_amount):
+                # If nothing was delivered yet, no payment should be collected.
+                order.amount_on_delivery = 0
+                continue
+
+            base_amount = sum((order.order_line - deliverable_lines).mapped("price_total"))
+            order.amount_on_delivery = max(base_amount + delivered_amount - order.amount_paid, 0)
 
     @api.onchange("order_line", "partner_id", "partner_shipping_id")
     def onchange_order_line(self):
@@ -232,6 +277,51 @@ class SaleOrder(models.Model):
             })
         return super()._action_confirm()
 
+    @api.model
+    def action_open_pay_on_delivery_form(self):
+        if not (orders_to_confirm := self.filtered("amount_on_delivery")):
+            return True  # order_ids is required
+        return (
+            self
+            .env["pay.on.delivery"]
+            .create({"order_ids": [Command.set(orders_to_confirm.ids)]})
+            ._get_next_action()
+        )
+
+    def _confirm_payment_on_delivery(self, log_action=True, **kwargs):
+        """Mark the last pending delivery transaction as done and trigger post-processing so payment
+        records are created ASAP. Other pending transactions are canceled.
+
+        :param bool log_action: Whether to post a message on related records of the confirmed
+            transactions.
+        :param dict kwargs: Arguments forwarded to
+            :meth:`payment.transaction._confirm_payment_on_delivery`.
+        :raises UserError: If an order doesn't have any payment to confirm.
+        :return: The confirmed transactions sudoed.
+        :rtype: payment.transaction
+        """
+        if nothing_to_collect := self.filtered(lambda order: not order.amount_on_delivery):
+            raise UserError(
+                self.env._(
+                    "There is no payment to collect for %(orders)s. Either nothing new has been"
+                    " delivered yet, or everything has already been paid for.",
+                    orders=", ".join(nothing_to_collect.mapped("display_name")),
+                )
+            )
+
+        delivered_txs_sudo = self.sudo().transaction_ids._confirm_payment_on_delivery(**kwargs)
+
+        if log_action:
+            for tx in delivered_txs_sudo:
+                tx._log_message_on_linked_documents(
+                    self.env._(
+                        "A payment amounting %(amount_on_delivery)s was collected on delivery.",
+                        amount_on_delivery=tx.currency_id.format(tx.amount),
+                    )
+                )
+
+        return delivered_txs_sudo
+
     def _prepare_delivery_line_vals(self, carrier, price_unit):
         context = {}
         if self.partner_id:
@@ -279,16 +369,21 @@ class SaleOrder(models.Model):
     def _get_estimated_weight(self):
         self.ensure_one()
         weight = 0.0
-        for order_line in self.order_line.filtered(
-            lambda ol: (
-                ol.product_id.type == "consu"
-                and not ol.is_delivery
-                and not ol.display_type
-                and ol.product_uom_qty > 0
-            )
-        ):
+        for order_line in self._get_deliverable_lines():
             weight += order_line.product_qty * order_line.product_id.weight
         return weight
+
+    def _get_deliverable_lines(self):
+        return self.order_line.filtered_domain(self._get_deliverable_lines_domain())
+
+    @api.model
+    def _get_deliverable_lines_domain(self):
+        return Domain([
+            ("product_id.type", "=", "consu"),
+            ("is_delivery", "=", False),
+            ("display_type", "=", False),
+            ("product_uom_qty", ">", 0),
+        ])
 
     def _update_order_line_info(self, product_id, quantity, **kwargs):
         """Override of `sale` to recompute the delivery prices.
