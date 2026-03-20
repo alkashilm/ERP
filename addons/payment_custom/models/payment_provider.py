@@ -49,16 +49,13 @@ class PaymentProvider(models.Model):
     def _get_custom_pending_payment_instructions(self):
         """Return bank details configured on the provider.
 
-        :return: A dictionary containing the beneficiary name and bank account details.
+        :return: A dictionary containing the beneficiary name and bank account number.
         :rtype: dict
         """
-        if self.custom_mode == "wire_transfer":
-            bank_account = self.bank_account_id
-            return {
-                "beneficiary": bank_account.holder_name,
-                "bank_account": bank_account.display_name,
-            }
-        return {}
+        if self.custom_mode != "wire_transfer":
+            return {}
+        bank_account = self.bank_account_id
+        return {"beneficiary": bank_account.holder_name, "bank_account": bank_account.display_name}
 
     # === SETUP METHODS === #
 

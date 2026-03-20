@@ -29,7 +29,7 @@
             <group name="payment_followup" position="after">
                 <group
                     string="Payment Followup"
-                    name="payment_followup_custom"
+                    name="payment_followup_wire_transfer"
                     invisible="not (code == 'custom' and custom_mode == 'wire_transfer')"
                 >
                     <field
