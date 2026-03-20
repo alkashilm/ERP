@@ -13,7 +13,14 @@ import {
     DomainSelectorAutocomplete,
     DomainSelectorSingleAutocomplete,
 } from "@web/core/tree_editor/tree_editor_autocomplete";
-import { Input, InRange, List, Range, Select } from "@web/core/tree_editor/tree_editor_components";
+import {
+    Input,
+    InRange,
+    List,
+    Range,
+    RelativeRange,
+    Select,
+} from "@web/core/tree_editor/tree_editor_components";
 import { disambiguate, getResModel, isId } from "@web/core/tree_editor/utils";
 import { unique } from "@web/core/utils/arrays";
 
@@ -69,9 +76,21 @@ const STRING_EDITOR = {
         value,
         update,
         placeholder: placeholderForInput(displayPlaceholder),
+        type: "text",
     }),
     isSupported: (value) => typeof value === "string",
     defaultValue: () => "",
+};
+
+const NUMBER_EDITOR = {
+    component: Input,
+    extractProps: ({ value, update }) => ({
+        value,
+        update,
+        type: "number",
+    }),
+    isSupported: (value) => typeof value === "number",
+    defaultValue: () => 0,
 };
 
 function makeSelectEditor(options, params = {}) {
@@ -168,6 +187,22 @@ function getPartialValueEditorInfo(fieldDef, operator, params = {}) {
                     !editorInfo.isSupported(value[0]) || !editorInfo.isSupported(value[1]),
             };
         }
+        case "relative": {
+            const relativeInput = NUMBER_EDITOR;
+            const relativeSelect = makeSelectEditor(RelativeRange.options, params);
+            return {
+                component: RelativeRange,
+                extractProps: ({ value, update }) => ({
+                    value,
+                    update,
+                    relativeInput,
+                    relativeSelect,
+                }),
+                isSupported: (value) => Array.isArray(value) && value.length === 2,
+                defaultValue: () => [1, "day"],
+                stringify: (value) => `${value[0]} ${value[1]}`,
+            };
+        }
         case "in range": {
             return {
                 component: InRange,
@@ -176,6 +211,7 @@ function getPartialValueEditorInfo(fieldDef, operator, params = {}) {
                     update,
                     valueTypeEditorInfo: makeSelectEditor(InRange.options, params),
                     betweenEditorInfo: getValueEditorInfo(fieldDef, "between", params),
+                    relativeEditorInfo: getValueEditorInfo(fieldDef, "relative", params),
                 }),
                 isSupported: (value) =>
                     Array.isArray(value) &&
