@@ -13,7 +13,10 @@
             </DropdownItem>
         </t>
         <t t-name="add_note_button" position="after">
-            <DropdownItem onSelected="() => this.env.onSaveSectionTemplate(record)">
+            <DropdownItem
+                onSelected="() => this.env.onSaveSectionTemplate(record)"
+                attrs="{ 'class': this.disableSaveAsTemplateButton(record) ? 'disabled' : '' }"
+            >
                 <i class="me-1 fa fa-fw fa-save"/>
                 <span>Save as Template</span>
             </DropdownItem>
