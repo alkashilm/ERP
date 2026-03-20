@@ -45,6 +45,7 @@ class DeliveryCarrier(models.Model):
         default='fixed',
         required=True,
     )
+    supports_cash_on_delivery = fields.Boolean(compute="_compute_supports_cash_on_delivery")
     allow_cash_on_delivery = fields.Boolean(
         string="Cash on Delivery",
         help="Allow customers to choose Cash on Delivery as their payment method.",
@@ -134,6 +135,11 @@ class DeliveryCarrier(models.Model):
     def _compute_can_generate_return(self):
         for carrier in self:
             carrier.can_generate_return = False
+
+    @api.depends('delivery_type')
+    def _compute_supports_cash_on_delivery(self):
+        for carrier in self:
+            carrier.supports_cash_on_delivery = carrier.delivery_type in {'base_on_rule', 'fixed'}
 
     @api.depends('delivery_type')
     def _compute_supports_shipping_insurance(self):
