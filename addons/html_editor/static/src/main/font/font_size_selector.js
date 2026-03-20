@@ -10,7 +10,7 @@ import { getCSSVariableValue, getHtmlStyle } from "@html_editor/utils/formatting
 import { useDropdownAutoVisibility } from "@html_editor/dropdown_autovisibility_hook";
 import { useChildRef } from "@web/core/utils/hooks";
 
-const MAX_FONT_SIZE = 144;
+export const MAX_FONT_SIZE = 200;
 
 export class FontSizeSelector extends Component {
     static template = "html_editor.FontSizeSelector";

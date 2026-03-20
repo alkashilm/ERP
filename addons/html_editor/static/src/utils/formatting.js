@@ -117,8 +117,30 @@ export const formatsSpecs = {
         addStyle: (node, props) => {
             node.style["font-size"] = props.size;
             removeClass(node, ...FONT_SIZE_CLASSES);
+
+            // Track responsive font-size spans
+            const isFontSizeResponsive = props.size && props.size.startsWith("clamp(");
+            node.classList.toggle("o_rfs", isFontSizeResponsive);
+
+            if (isFontSizeResponsive) {
+                // A "&nbsp;" inside the span would prevent text wrapping.
+                // Replacing it with a regular space.
+                const walker = node.ownerDocument.createTreeWalker(
+                    node,
+                    NodeFilter.SHOW_TEXT
+                );
+                let textNode;
+                while ((textNode = walker.nextNode())) {
+                    if (textNode.nodeValue.includes("\u00A0")) {
+                        textNode.nodeValue = textNode.nodeValue.replace(/\u00A0/g, " ");
+                    }
+                }
+            }
         },
-        removeStyle: (node) => removeStyle(node, "font-size"),
+        removeStyle: (node) => {
+            removeStyle(node, "font-size");
+            removeClass(node, "o_rfs");
+        },
     },
     setFontSizeClassName: {
         isFormatted: (node, props) =>
@@ -145,6 +167,7 @@ export const formatsSpecs = {
             ),
         addStyle: (node, props) => {
             node.style.removeProperty("font-size");
+            removeClass(node, "o_rfs");
             node.classList.add(props.className);
         },
         removeStyle: (node) => {
