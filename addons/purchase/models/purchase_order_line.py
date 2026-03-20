@@ -327,7 +327,20 @@ class PurchaseOrderLine(models.Model):
                 ):
                     line.order_id.message_post_with_source(
                         'purchase.track_po_line_template',
-                        render_values={'line': line, 'product_qty': values['product_qty']},
+                        render_values={'line': line, 'product_qty': float_round(values['product_qty'], precision_digits=precision)},
+                        subtype_xmlid='mail.mt_note',
+                    )
+
+        if 'price_unit' in values:
+            precision = self.env['decimal.precision'].precision_get('Product Unit')
+            for line in self:
+                if (
+                    line.order_id.state == 'purchase'
+                    and float_compare(line.price_unit, values['price_unit'], precision_digits=precision) != 0
+                ):
+                    line.order_id.message_post_with_source(
+                        'purchase.track_po_line_template',
+                        render_values={'line': line, 'price_unit': float_round(values['price_unit'], precision_digits=precision)},
                         subtype_xmlid='mail.mt_note',
                     )
 
